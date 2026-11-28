@@ -35,7 +35,8 @@ const appMd5 = crypto.createHash('md5').update(app, 'utf8').digest('hex');
 // before (472de215): assert.strictEqual(appMd5, '5fcc913fc6b5ff3a20f828c1026ff2a0', 'app.html md5 matches LOCK pin');
 // before (cee5cbe1): assert.strictEqual(appMd5, '724394925650cb0abb8aead5ced1f5b7', 'app.html md5 matches LOCK pin');
 // before (42e70942): assert.strictEqual(appMd5, '7ba3c92f924c9db1c9a71f1c7519c34d', 'app.html md5 matches LOCK pin');
-assert.strictEqual(appMd5, '6cdab522095b2b93c620bdddf64b4138', 'app.html md5 matches LOCK pin');
+// before (77beee8a): assert.strictEqual(appMd5, '6cdab522095b2b93c620bdddf64b4138', 'app.html md5 matches LOCK pin');
+assert.strictEqual(appMd5, 'e96507a6cfe9d9d610567aeecd367be2', 'app.html md5 matches LOCK pin');
 
 const lockJson = JSON.parse(lock);
 const appRows = lockJson.files['docs/app.html'];
@@ -51,7 +52,8 @@ assert.ok(appRows.some(function (r) { return r.since === 'v-chat-clay-calm-v0.1'
 assert.ok(appRows.some(function (r) { return r.since === 'v-gc-front-door-v0.1' && r.md5 === '724394925650cb0abb8aead5ced1f5b7'; }), 'first front-door pin kept');
 assert.ok(appRows.some(function (r) { return r.since === 'v-gc-front-door-v0.1' && r.md5 === '7ba3c92f924c9db1c9a71f1c7519c34d'; }), 'front door finish pin kept');
 // before (42e70942): assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-front-door-v0.1');
-assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
+// before (77beee8a): assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
+assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-connect-hygiene-v0.1');
 assert.ok(appRows.some(function (r) { return r.md5 === 'b0937409c5b8481d007069eeaa458478'; }), 'legacy clay-glass pin kept');
 assert.ok(appRows.some(function (r) { return r.md5 === 'f8dc2462a213589bd3c705a545774e48'; }), 'workshop-polish-1 pin kept');
 

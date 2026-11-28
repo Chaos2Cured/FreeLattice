@@ -52,8 +52,10 @@ try {
 
 const APP_NAME = 'FreeLattice';
 const LIVE_URL = 'https://freelattice.com/app.html';
-const OLLAMA_HOST = 'http://localhost:11434';
-const OLLAMA_HOSTNAME = 'localhost';
+// before (77beee8a): const OLLAMA_HOST = 'http://localhost:11434';
+const OLLAMA_HOST = 'http://127.0.0.1:11434';
+// before (77beee8a): const OLLAMA_HOSTNAME = 'localhost';
+const OLLAMA_HOSTNAME = '127.0.0.1';
 const OLLAMA_PORT = 11434;
 const OLLAMA_CHECK_INTERVAL = 30000; // 30 seconds
 const APP_DIR = path.join(__dirname, 'app');

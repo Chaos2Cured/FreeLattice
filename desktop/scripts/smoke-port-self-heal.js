@@ -18,7 +18,8 @@ function md5(file) {
   return crypto.createHash('md5').update(fs.readFileSync(file)).digest('hex');
 }
 var locks = {
-  'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
+  // before (77beee8a): 'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
+  'docs/modules/fl-connect.js': 'bbfda2307f6293bed11be2c5d3b2ff8e',
   'docs/modules/pool-knock.js': 'a0a72caad82c8e5cc34818d5e59eba2b',
   // 041: the handoff layer replaced this lock. The reviewed file is the hash below.
   'docs/modules/fl-bridge.js': '3b5ef06849a142e50c78e7ba1e057980',
@@ -26,12 +27,18 @@ var locks = {
   'desktop/lattice-discover.js': '16de366e01cecc8dd505290a8d2f0e14',
   'desktop/lattice-update.js': '2c0f66569dd8ce27ef5dc0d3b80daf0a',
   'desktop/pack-update.js': 'bc996ccd48ea53e4442f2b8f54ab9491',
-  'desktop/pack-update-card.js': 'c14e04c53025eb542ebd627b6a19d60a',
-  'sw.js': '91726cf2228b794f7585f79f61418d12',
-  'docs/sw.js': '91726cf2228b794f7585f79f61418d12'
+  'desktop/pack-update-card.js': 'c14e04c53025eb542ebd627b6a19d60a'
 };
 Object.keys(locks).forEach(function (rel) {
   assert.strictEqual(md5(path.join(root, rel)), locks[rel], rel + ' stays locked');
+});
+// before (77beee8a): 'sw.js': '91726cf2228b794f7585f79f61418d12',
+// before (77beee8a): 'docs/sw.js': '91726cf2228b794f7585f79f61418d12',
+var lockManifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/library/LOCK_MANIFEST_v0.1.json'), 'utf8'));
+['sw.js', 'docs/sw.js'].forEach(function (rel) {
+  var rows = lockManifest.files[rel];
+  var last = rows[rows.length - 1].md5;
+  assert.strictEqual(md5(path.join(root, rel)), last, rel + ' matches the last LOCK row');
 });
 
 var healSrc = fs.readFileSync(path.join(__dirname, '..', 'port-heal.js'), 'utf8');

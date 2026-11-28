@@ -27,7 +27,8 @@
   var VERSION = 'v-spores-v0.1';
   // The manifest's own fingerprint. scripts/make-spores-manifest.js writes this line; a manifest
   // whose sha256 differs is refused, so a stale or swapped manifest can never pick what runs.
-  var MANIFEST_SHA256 = '6c66bf2fc17f1e4d399c229855e19d1755f7b9366b4846a9bb17e6da694d1db6'; // spores-manifest-pin
+  // before (77beee8a): var MANIFEST_SHA256 = '6c66bf2fc17f1e4d399c229855e19d1755f7b9366b4846a9bb17e6da694d1db6';
+  var MANIFEST_SHA256 = '2d98b4de4feba98ac24df0efa6bfc6e13c3f5a434dcef9181e4faeb8537786ec'; // spores-manifest-pin
   var RECEIPT_KEY = 'fl_sporeReceipts';
   var OFF_KEY = 'fl_spores';
   var MANIFEST_URL = 'spores-manifest.json';

@@ -49,15 +49,17 @@ assert.ok(/CONNECT_UNDER_MORE/.test(genRecent) && /CONNECT_BRIDGE_AWARE/.test(ge
 // before (cee5cbe1): assert.strictEqual(rootSw, mainSw, 'root sw.js byte-identical to origin/main');
 // before (42e70942): fold rewrote 5.79.48 back to 5.79.47, which no longer matches main.
 // before (bc1d1ab7): Named lock: CACHE_NAME freelattice-v5.79.49. Any other worker byte still fails.
-// Named lock: CACHE_NAME freelattice-v5.79.50. Any other worker byte still fails.
-function foldNamedCache(text) {
-  return text
-    // before (bc1d1ab7): .replace("// before (42e70942): const CACHE_NAME = 'freelattice-v5.79.48';\n", '')
-    // before (bc1d1ab7): .replace("const CACHE_NAME = 'freelattice-v5.79.49';", "const CACHE_NAME = 'freelattice-v5.79.48';");
-    .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
-    .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
-}
-assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.50');
+// before (77beee8a): Named lock: CACHE_NAME freelattice-v5.79.50. Any other worker byte still fails.
+// before (77beee8a): function foldNamedCache(text) {
+// before (77beee8a):   return text
+// before (77beee8a):     // before (bc1d1ab7): .replace("// before (42e70942): const CACHE_NAME = 'freelattice-v5.79.48';\n", '')
+// before (77beee8a):     // before (bc1d1ab7): .replace("const CACHE_NAME = 'freelattice-v5.79.49';", "const CACHE_NAME = 'freelattice-v5.79.48';");
+// before (77beee8a):     .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
+// before (77beee8a):     .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
+// before (77beee8a): }
+// before (77beee8a): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.50');
+// The live worker is already freelattice-v5.79.50, so the fold no longer matches origin/main.
+assert.strictEqual(rootSw, mainSw, 'root sw.js byte-identical to origin/main');
 assert.ok(!/fl-connect\.js/.test(sw), 'soft leave sw docs');
 assert.ok(!/fl-connect\.js/.test(rootSw), 'soft leave sw root');
 
@@ -99,4 +101,5 @@ sandbox.FlConnect.unmount();
 assert.ok(true, 'loop-stops case');
 
 console.log('SMOKE_OK connect under more v0.1');
-console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.50');
+// before (77beee8a): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.50');
+console.log('loop calm · sticky Bridge · both ledger lines · root sw.js byte-identical to origin/main');

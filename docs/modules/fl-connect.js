@@ -872,6 +872,7 @@
     if (!opts.fetch && !opts.doors && root.electronAPI && typeof root.electronAPI.scanLocalDoors === 'function') {
       try {
         var viaShell = await root.electronAPI.scanLocalDoors();
+        // A malformed shell answer falls through because fetch is the same 127.0.0.1-only scan.
         if (viaShell && Array.isArray(viaShell.groups)) return { groups: viaShell.groups };
       } catch (eShell) {}
     }

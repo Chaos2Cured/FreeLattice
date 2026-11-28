@@ -58,7 +58,8 @@ const flVersionMatch = appHtml.match(/const\s+FL_VERSION\s*=\s*'([^']+)'/);
 const flVersion = flVersionMatch ? flVersionMatch[1] : null;
 
 // Extract SW cache version
-const swCacheMatch = swJs.match(/const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/);
+// before (77beee8a): const swCacheMatch = swJs.match(/const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/);
+const swCacheMatch = swJs.match(/^\s*const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
 const swVersion = swCacheMatch ? swCacheMatch[1] : null;
 
 // Extract display version
@@ -3918,9 +3919,11 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   var swRoot = '';
   try { swRoot = fsRC.readFileSync(pathRC.join(__dirname, '..', 'sw.js'), 'utf8'); } catch (e) {}
 
-  var swDocsMatch = swDocs.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  // before (77beee8a):   var swDocsMatch = swDocs.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  var swDocsMatch = swDocs.match(/^\s*const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/m);
   var swDocsVer = swDocsMatch ? swDocsMatch[1] : null;
-  var swRootMatch = swRoot.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  // before (77beee8a):   var swRootMatch = swRoot.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  var swRootMatch = swRoot.match(/^\s*const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/m);
   var swRootVer = swRootMatch ? swRootMatch[1] : null;
 
   var versionJsonContentS9 = '';
