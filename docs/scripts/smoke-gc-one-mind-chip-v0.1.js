@@ -96,6 +96,56 @@ function host(v) {
   return JSON.parse(JSON.stringify(v));
 }
 
+const focusState = { el: null };
+function fakeEl(tag) {
+  const node = {
+    tag: tag,
+    id: '',
+    className: '',
+    hidden: false,
+    textContent: '',
+    type: '',
+    children: [],
+    attrs: {},
+    listeners: {},
+    parentNode: null,
+    setAttribute: function (k, v) { this.attrs[k] = String(v); },
+    getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    appendChild: function (c) { c.parentNode = this; this.children.push(c); return c; },
+    removeChild: function (c) {
+      const i = this.children.indexOf(c);
+      if (i >= 0) this.children.splice(i, 1);
+    },
+    addEventListener: function (type, fn) {
+      (this.listeners[type] = this.listeners[type] || []).push(fn);
+    },
+    focus: function () { focusState.el = this; },
+    querySelectorAll: function (sel) {
+      const out = [];
+      function walk(n) {
+        n.children.forEach(function (c) {
+          if (sel === 'button' && c.tag === 'button') out.push(c);
+          walk(c);
+        });
+      }
+      walk(this);
+      return out;
+    }
+  };
+  Object.defineProperty(node, 'firstChild', {
+    get: function () { return node.children[0] || null; }
+  });
+  return node;
+}
+function findId(node, id) {
+  if (node.id === id) return node;
+  for (let i = 0; i < node.children.length; i++) {
+    const hit = findId(node.children[i], id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 (async function () {
   const seen = [];
   const recording = loadConnect({
@@ -159,9 +209,133 @@ function host(v) {
   stick.FlConnect.remember({ name: 'quiet', base: 'http://127.0.0.1:11434', port: 11434 });
   stick.FlConnect.markUserChoice('quiet', 'ollama');
   assert.strictEqual(stick._store.fl_ollamaModel, 'quiet', 'the choice sticks');
+  // before (77beee8a): assert.strictEqual(stick._store.fl_isLocal, 'true', 'local stays on');
   assert.strictEqual(stick._store.fl_isLocal, 'true', 'local stays on');
+  assert.strictEqual(stick._store.fl_provider, 'ollama', 'provider is ollama');
+  assert.strictEqual(stick._store.fl_ollamaHost, '127.0.0.1:11434', 'host is the door that was remembered');
   assert.ok(!Object.prototype.hasOwnProperty.call(stick._store, 'fl_apiKey'), 'no key written');
   assert.ok(!Object.prototype.hasOwnProperty.call(stick._store, 'fl_clay'), 'clay untouched');
+
+  const chosen = [];
+  const sourced = loadConnect({
+    FLActiveModel: {
+      set: function (name, provider, source) {
+        chosen.push({ name: name, provider: provider, source: source });
+      }
+    }
+  });
+  sourced.FlConnect.remember({ name: 'quiet', base: 'http://127.0.0.1:11434', port: 11434 });
+  assert.strictEqual(chosen.length, 1, 'remember marks the choice');
+  assert.strictEqual(chosen[0].name, 'quiet', 'marked name');
+  assert.strictEqual(chosen[0].provider, 'ollama', 'marked provider');
+  assert.strictEqual(chosen[0].source, 'user', 'FLActiveModel source is user');
+  assert.strictEqual(sourced._store.fl_provider, 'ollama', 'remembered provider');
+  assert.strictEqual(sourced._store.fl_isLocal, 'true', 'remembered local');
+  assert.strictEqual(sourced._store.fl_ollamaModel, 'quiet', 'remembered model');
+  assert.strictEqual(sourced._store.fl_ollamaHost, '127.0.0.1:11434', 'remembered host');
+
+  const sheetSrc = between(app, 'var flMindSheetOpen = false;', 'const BrowseModels');
+  const store = {};
+  const ls = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem: function (k, v) { store[k] = String(v); },
+    removeItem: function (k) { delete store[k]; }
+  };
+  const connectSb = loadConnect();
+  connectSb.localStorage = ls;
+  const rememberLog = [];
+  const realRemember = connectSb.FlConnect.remember;
+  connectSb.FlConnect.remember = function (mind) {
+    rememberLog.push(mind);
+    return realRemember.call(connectSb, mind);
+  };
+  const active = [];
+  connectSb.FLActiveModel = {
+    set: function (name, provider, source) { active.push({ name: name, provider: provider, source: source }); }
+  };
+  const dismissed = { banner: 0, toast: 0 };
+  const body = fakeEl('body');
+  const chipEl = fakeEl('div');
+  chipEl.id = 'modelSwitcherBtn';
+  body.appendChild(chipEl);
+  focusState.el = chipEl;
+  const doc = {
+    body: body,
+    _listeners: {},
+    createElement: function (tag) { return fakeEl(tag); },
+    getElementById: function (id) { return findId(body, id); },
+    addEventListener: function (type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
+    querySelectorAll: function () { return []; }
+  };
+  Object.defineProperty(doc, 'activeElement', {
+    get: function () { return focusState.el; },
+    set: function (v) { focusState.el = v; }
+  });
+  const mind = {
+    localStorage: ls,
+    document: doc,
+    state: {},
+    PROVIDERS: { lmstudio: { url: '' } },
+    ModelSwitcher: { updateLabel: function () {} },
+    owDismissSuggestion: function () { dismissed.banner += 1; },
+    FlOnboarding: { dismissToast: function () { dismissed.toast += 1; } },
+    console: console
+  };
+  mind.window = mind;
+  mind.FlConnect = connectSb.FlConnect;
+  vm.runInNewContext(sheetSrc, mind, { filename: 'mind-sheet.js' });
+  assert.strictEqual(ls.getItem('fl_ollamaHost'), null, 'host starts absent');
+  mind.flMindPick(1234, 'local-one', 'v1');
+  assert.strictEqual(rememberLog.length, 0, 'a v1 pick does not call remember');
+  assert.strictEqual(ls.getItem('fl_ollamaHost'), null, 'a v1 pick leaves fl_ollamaHost absent');
+  assert.strictEqual(ls.getItem('fl_lmstudioHost'), '127.0.0.1:1234', 'v1 host is stored');
+  assert.strictEqual(ls.getItem('fl_provider'), 'lmstudio', 'v1 provider');
+  assert.strictEqual(ls.getItem('fl_isLocal'), 'true', 'v1 stays local');
+  assert.strictEqual(active.length, 1, 'v1 calls markUserChoice once');
+  assert.strictEqual(active[0].source, 'user', 'v1 markUserChoice source is user');
+  assert.strictEqual(active[0].provider, 'lmstudio', 'v1 markUserChoice provider');
+  assert.strictEqual(dismissed.banner, 1, 'v1 hides the offer');
+  assert.strictEqual(dismissed.toast, 1, 'v1 hides the toast');
+  assert.strictEqual(doc.activeElement, chipEl, 'a pick returns focus to the chip');
+
+  const hostBefore = ls.getItem('fl_ollamaHost');
+  mind.flMindPick(11434, 'quiet', 'tags');
+  assert.strictEqual(rememberLog.length, 1, 'an ollama pick calls remember');
+  assert.strictEqual(ls.getItem('fl_ollamaHost'), '127.0.0.1:11434', 'an ollama pick writes the host');
+  assert.notStrictEqual(ls.getItem('fl_ollamaHost'), hostBefore, 'the ollama host is the new door');
+  assert.strictEqual(active[active.length - 1].source, 'user', 'ollama markUserChoice source is user');
+
+  connectSb.FlConnect.scanLocalDoors = function () {
+    return Promise.resolve({ groups: [{ port: 11434, shape: 'tags', label: 'on this computer, port 11434', models: ['quiet', 'spark'] }] });
+  };
+  mind.flMindSheetToggle();
+  await new Promise(function (r) { setTimeout(r, 0); });
+  const sheet = doc.getElementById('flMindSheet');
+  assert.strictEqual(sheet.getAttribute('aria-modal'), 'true', 'sheet is aria-modal');
+  const names = sheet.querySelectorAll('button').map(function (b) { return b.textContent; });
+  assert.deepStrictEqual(names, ['Close', 'quiet', 'spark', 'Scan again', 'A saved key'], 'sheet buttons');
+  assert.strictEqual(doc.activeElement.textContent, 'Close', 'first focus is Close');
+  function key(name, shift) {
+    const ev = { key: name, shiftKey: !!shift, preventDefault: function () { ev.defaultPrevented = true; } };
+    doc._listeners.keydown.forEach(function (fn) { fn(ev); });
+  }
+  key('Tab', false);
+  assert.strictEqual(doc.activeElement.textContent, 'quiet', 'Tab moves to the next button');
+  key('Tab', true);
+  assert.strictEqual(doc.activeElement.textContent, 'Close', 'Shift+Tab moves back');
+  key('Tab', true);
+  assert.strictEqual(doc.activeElement.textContent, 'A saved key', 'Shift+Tab wraps to the last button');
+  key('Tab', false);
+  assert.strictEqual(doc.activeElement.textContent, 'Close', 'Tab wraps to Close');
+  key('Escape', false);
+  assert.strictEqual(sheet.hidden, true, 'Escape closes the sheet');
+  assert.strictEqual(doc.activeElement, chipEl, 'Escape returns focus to the chip');
+  mind.flMindSheetToggle();
+  await new Promise(function (r) { setTimeout(r, 0); });
+  assert.strictEqual(doc.getElementById('flMindSheet').hidden, false, 'chip opens the sheet again');
+  mind.flMindSheetToggle();
+  assert.strictEqual(doc.getElementById('flMindSheet').hidden, true, 'a second chip tap closes the sheet');
+  assert.strictEqual(doc.activeElement, chipEl, 'a second chip tap returns focus');
 
   const live = read('sw.js').match(/^\s*const CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
   // before (bc1d1ab7): assert.strictEqual(live && live[1], '5.79.49', 'live cache');

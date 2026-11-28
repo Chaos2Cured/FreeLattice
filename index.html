@@ -3204,7 +3204,8 @@ footer .license {
 }
 .model-switcher-btn {
   background: var(--bg-tertiary);
-  color: var(--text-muted);
+  /* before (77beee8a):   color: var(--text-muted); */
+  color: var(--text-secondary);
   border: none;
   padding: 8px 12px;
   font-size: 0.78rem;
@@ -3224,7 +3225,8 @@ footer .license {
   left: 12px;
   right: 12px;
   bottom: 12px;
-  z-index: 80;
+  /* before (77beee8a):   z-index: 80; */
+  z-index: 9999;
   max-height: 70vh;
   overflow: auto;
   background: var(--bg-secondary, #141720);
@@ -15589,6 +15591,27 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 <link rel="stylesheet" href="modules/fl-card-glow.css">
 <link rel="stylesheet" href="modules/card-glow.css">
 <link rel="stylesheet" href="css/chat-bottom-clarity.css">
+<style id="v-gc-mind-sheet-polish-v0.1">
+/* before (77beee8a): .container is block, so #aiSetupBanner and #ollamaSuggestBanner paint before the composer */
+#tab-chat > .container { display: flex; flex-direction: column; }
+#tab-chat > .container > .section:has(#chatInput) { order: -1; }
+#tab-chat > .container > #ollamaSuggestBanner,
+#tab-chat > .container > #aiSetupBanner { order: 2; }
+/* before (77beee8a): .chat-container { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 12px; } */
+#tab-chat .chat-container { display: flex; flex-direction: column; }
+#tab-chat .chat-input-row,
+#tab-chat #flChatCalmLine { order: -1; }
+@media (max-width: 600px) {
+  .fl-mind-sheet {
+    /* before (77beee8a):   bottom: 12px; */
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 8px);
+    max-height: calc(100vh - 64px - env(safe-area-inset-bottom, 0px) - 16px);
+    max-height: calc(100dvh - 64px - env(safe-area-inset-bottom, 0px) - 16px);
+    overflow: auto;
+  }
+  #flChatCalmLine .model-switcher-wrap { order: -1; }
+}
+</style>
 <link rel="stylesheet" href="css/play-room.css" id="fl-play-room-css">
 <link rel="stylesheet" href="css/snowflake.css" id="fl-snowflake-css">
 <script src="modules/market-attach.js" defer></script>
@@ -27914,6 +27937,7 @@ function switchTab(tabId) {
       if (mount && window.FlConnect && typeof FlConnect.mount === 'function') FlConnect.mount(mount);
     } catch (eConn) {}
   }
+  if (typeof flMobileNavSync === 'function') flMobileNavSync();
 }
 
 // ── Return Greeting — the home noticed you were gone ──
@@ -34765,6 +34789,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       switchTab('garden');
     }
   })();
+  if (typeof flMobileNavSync === 'function') flMobileNavSync();
 
   // Update memory button label with count
   (function() {
@@ -56184,6 +56209,12 @@ const ModelSwitcher = (function() {
   function init() {
     updateLabel();
     // before (42e70942): chip.addEventListener('click', function () { if (typeof window.openProviderModal === 'function') window.openProviderModal(); });
+    // before (42e70942):     if (chip && !chip.getAttribute('data-fl-provider-door')) {
+    // before (42e70942):       chip.setAttribute('data-fl-provider-door', '1');
+    // before (42e70942):       chip.addEventListener('click', function () {
+    // before (42e70942):         if (typeof window.openProviderModal === 'function') window.openProviderModal();
+    // before (42e70942):       });
+    // before (42e70942):         if (typeof window.openProviderModal === 'function') window.openProviderModal();
     var chip = document.getElementById('modelSwitcherBtn');
     if (chip && !chip.getAttribute('data-fl-mind-sheet')) {
       chip.setAttribute('data-fl-mind-sheet', '1');
@@ -56233,16 +56264,24 @@ function flMindSheetEl() {
   el.id = 'flMindSheet';
   el.className = 'fl-mind-sheet';
   el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'On this computer');
   el.hidden = true;
   document.body.appendChild(el);
   return el;
 }
 
+function flMindSheetReturnFocus() {
+  var chip = document.getElementById('modelSwitcherBtn');
+  if (!chip || !chip.focus) return;
+  try { chip.focus({ preventScroll: true }); } catch (eBack) {}
+}
+
 function flMindSheetClose() {
   flMindSheetOpen = false;
   var el = document.getElementById('flMindSheet');
   if (el) el.hidden = true;
+  flMindSheetReturnFocus();
 }
 
 function flMindPick(port, name, shape) {
@@ -56250,8 +56289,13 @@ function flMindPick(port, name, shape) {
   name = String(name || '');
   if (!port || !name) return;
   var base = 'http://127.0.0.1:' + port;
-  if (window.FlConnect && typeof FlConnect.remember === 'function') {
-    FlConnect.remember({ name: name, base: base, port: port });
+  // before (77beee8a):   if (window.FlConnect && typeof FlConnect.remember === 'function') {
+  // before (77beee8a):     FlConnect.remember({ name: name, base: base, port: port });
+  // before (77beee8a):   }
+  if (shape !== 'v1') {
+    if (window.FlConnect && typeof FlConnect.remember === 'function') {
+      FlConnect.remember({ name: name, base: base, port: port });
+    }
   }
   if (shape === 'v1') {
     try {
@@ -56275,6 +56319,8 @@ function flMindPick(port, name, shape) {
   if (window.ModelSwitcher && typeof ModelSwitcher.updateLabel === 'function') {
     try { ModelSwitcher.updateLabel(); } catch (eL) {}
   }
+  if (typeof owDismissSuggestion === 'function') owDismissSuggestion();
+  if (typeof FlOnboarding !== 'undefined' && FlOnboarding && typeof FlOnboarding.dismissToast === 'function') FlOnboarding.dismissToast();
   flMindSheetClose();
 }
 
@@ -56321,7 +56367,11 @@ function flMindSheetFill(result) {
   var keyRow = document.createElement('button');
   keyRow.type = 'button';
   keyRow.textContent = 'A saved key';
+  // before (77beee8a):   keyRow.addEventListener('click', function () {
+  // before (77beee8a):     if (typeof window.openProviderModal === 'function') window.openProviderModal();
+  // before (77beee8a):   });
   keyRow.addEventListener('click', function () {
+    flMindSheetClose();
     if (typeof window.openProviderModal === 'function') window.openProviderModal();
   });
   el.appendChild(keyRow);
@@ -56347,8 +56397,28 @@ function flMindSheetToggle() {
   if (!flMindSheetKeyBound) {
     flMindSheetKeyBound = true;
     document.addEventListener('keydown', function (ev) {
-      if (!flMindSheetOpen) return;
-      if (ev && ev.key === 'Escape') flMindSheetClose();
+      if (!flMindSheetOpen || !ev) return;
+      if (ev.key === 'Escape') {
+        if (ev.preventDefault) ev.preventDefault();
+        flMindSheetClose();
+        return;
+      }
+      if (ev.key !== 'Tab') return;
+      var sheet = document.getElementById('flMindSheet');
+      if (!sheet || !sheet.querySelectorAll) return;
+      var buttons = sheet.querySelectorAll('button');
+      if (!buttons || !buttons.length) return;
+      var list = [];
+      var i;
+      for (i = 0; i < buttons.length; i++) list.push(buttons[i]);
+      var idx = list.indexOf(document.activeElement);
+      var next;
+      if (ev.shiftKey) next = idx <= 0 ? list[list.length - 1] : list[idx - 1];
+      else next = (idx < 0 || idx >= list.length - 1) ? list[0] : list[idx + 1];
+      if (ev.preventDefault) ev.preventDefault();
+      if (next && next.focus) {
+        try { next.focus({ preventScroll: true }); } catch (eTab) {}
+      }
     });
   }
   if (flMindSheetOpen) {
@@ -70132,6 +70202,20 @@ var TelegramNotify = {
 };
 
 // ── Mobile Bottom Navigation ──
+function flMobileNavSync() {
+  var panel = document.querySelector('.tab-panel.active');
+  var tabId = (panel && panel.id && panel.id.indexOf('tab-') === 0) ? panel.id.slice(4) : '';
+  document.querySelectorAll('.fl-mobile-nav-btn').forEach(function (b) { b.classList.remove('active'); });
+  var btn = tabId ? document.getElementById('mnav-' + tabId) : null;
+  if (btn) btn.classList.add('active');
+  else if (tabId) {
+    var moreBtn = document.getElementById('mnav-more');
+    if (moreBtn) moreBtn.classList.add('active');
+  }
+}
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof flMobileNavSync === 'function') flMobileNavSync();
+});
 function flMobileNav(tabId) {
   var sheet = document.getElementById('flMobileMoreSheet');
   if (sheet) sheet.classList.remove('open');

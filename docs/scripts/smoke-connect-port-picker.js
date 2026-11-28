@@ -130,7 +130,8 @@ function foldNamedCache(text) {
     .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
     .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
 }
-assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.50');
+// before (77beee8a): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.50');
+assert.strictEqual(rootSw, mainSw, 'sw matches origin/main');
 assert.strictEqual(indexHtml, app, 'index identical to docs/app.html');
 assert.ok(!/fl-connect\.js/.test(rootSw), 'soft leave sw');
 
