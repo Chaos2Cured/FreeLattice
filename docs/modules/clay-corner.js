@@ -135,6 +135,7 @@
     } catch (eMutePaint) {}
     if (!on) settle();
     else drawNow(lastForm, lastMood);
+    if (box && box.style.display !== 'none') place();
   }
   function setOn(yes) {
     var boxs = storage();
@@ -171,19 +172,105 @@
     }
     return false;
   }
+  function shownRect(n) {
+    if (!n || !n.getBoundingClientRect) return null;
+    if (box && box.contains && box.contains(n)) return null;
+    var r = n.getBoundingClientRect();
+    if (!r || r.width < 8 || r.height < 8) return null;
+    try {
+      if (n.hidden) return null;
+      var cs = root.getComputedStyle ? root.getComputedStyle(n) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return null;
+    } catch (e) {}
+    return r;
+  }
+  function rectHitArea(a, b) {
+    if (!a || !b) return 0;
+    var left = Math.max(a.left, b.left);
+    var right = Math.min(a.right, b.right);
+    var top = Math.max(a.top, b.top);
+    var bottom = Math.min(a.bottom, b.bottom);
+    if (right <= left || bottom <= top) return 0;
+    return (right - left) * (bottom - top);
+  }
+  function overlapAmount() {
+    if (!box || !box.getBoundingClientRect || !root.document) return 0;
+    var rect = box.getBoundingClientRect();
+    if (!rect || rect.width < 8 || rect.height < 8) return 0;
+    var area = 0;
+    var nodes = [];
+    try { nodes = root.document.querySelectorAll('button, input, textarea, select'); } catch (e) { nodes = []; }
+    var i;
+    for (i = 0; i < nodes.length; i++) area += rectHitArea(rect, shownRect(nodes[i]));
+    // Page title is header h1. Garden title is .garden-title.
+    // LP chip is #latticePointsBadge (and #lwIndicator when the wallet chip is open).
+    // Tab strip is #flTabNav. Phone nav is #flMobileNav.
+    var sels = ['header h1', '.garden-title', '#latticePointsBadge', '#lwIndicator', '#flTabNav', '#flMobileNav'];
+    for (i = 0; i < sels.length; i++) {
+      var elx = null;
+      try { elx = root.document.querySelector(sels[i]); } catch (e2) { elx = null; }
+      area += rectHitArea(rect, shownRect(elx));
+    }
+    return area;
+  }
+  function applyPlace(side, bottomPx) {
+    box.style.top = 'auto';
+    box.style.bottom = bottomPx + 'px';
+    if (side === 'left') {
+      box.style.left = '12px';
+      box.style.right = 'auto';
+    } else {
+      box.style.right = '12px';
+      box.style.left = 'auto';
+    }
+  }
   function place() {
     if (!box) return;
-    box.style.right = '12px';
-    box.style.left = 'auto';
-    box.style.top = 'auto';
-    var steps = ['72px', '160px', '248px'];
-    var s;
-    for (s = 0; s < steps.length; s++) {
-      box.style.bottom = steps[s];
-      if (!overlaps()) return;
+    // before (77beee8a):
+    //   box.style.right = '12px';
+    //   box.style.left = 'auto';
+    //   box.style.top = 'auto';
+    //   var steps = ['72px', '160px', '248px'];
+    //   var s;
+    //   for (s = 0; s < steps.length; s++) {
+    //     box.style.bottom = steps[s];
+    //     if (!overlaps()) return;
+    //   }
+    //   box.style.bottom = 'auto';
+    //   box.style.top = '72px';
+    var viewW = 1024;
+    try {
+      if (typeof root.innerWidth === 'number' && root.innerWidth > 0) viewW = root.innerWidth;
+    } catch (eW) {}
+    var phone = viewW <= 600;
+    var navHeight = 0;
+    if (phone && root.document && root.document.getElementById) {
+      var navEl = null;
+      try { navEl = root.document.getElementById('flMobileNav'); } catch (eNav) { navEl = null; }
+      var navRect = shownRect(navEl);
+      if (navRect && navRect.height) navHeight = navRect.height;
     }
-    box.style.bottom = 'auto';
-    box.style.top = '72px';
+    var steps = phone
+      ? [navHeight + 12, navHeight + 100, navHeight + 188, navHeight + 276]
+      : [72, 160, 248];
+    var sides = ['right', 'left'];
+    var best = null;
+    var bestArea = Infinity;
+    var si;
+    var s;
+    var area;
+    for (si = 0; si < sides.length; si++) {
+      for (s = 0; s < steps.length; s++) {
+        applyPlace(sides[si], steps[s]);
+        area = overlapAmount();
+        if (area === 0) return;
+        if (area < bestArea) {
+          bestArea = area;
+          best = { side: sides[si], bottom: steps[s] };
+        }
+      }
+    }
+    if (best) applyPlace(best.side, best.bottom);
   }
   function context(info) {
     info = info || {};
@@ -297,7 +384,11 @@
       st.id = 'flClayCornerStyle';
       st.textContent = '#fl-clay-corner{position:fixed;right:12px;bottom:72px;width:128px;max-width:128px;z-index:30;box-sizing:border-box;overflow:hidden;}' +
         '#fl-clay-corner canvas{display:block;width:112px;height:112px;margin:0 auto;}' +
-        '#fl-clay-corner button{display:block;width:100%;min-height:44px;min-width:44px;box-sizing:border-box;margin:4px 0 0;}';
+        '#fl-clay-corner button{display:block;width:100%;min-height:44px;min-width:44px;box-sizing:border-box;margin:4px 0 0;}' +
+        '#fl-clay-corner-yes{display:block;width:100%;min-height:44px;padding:8px 14px;border-radius:22px;font-family:var(--font, Georgia, serif);font-size:0.82rem;line-height:1.25;color:var(--accent, #d4a017);background:rgba(10,14,26,0.88);border:1px solid var(--accent, #d4a017);border-style:solid;appearance:none;cursor:pointer;}' +
+        '#fl-clay-corner-yes:hover{background:rgba(28,22,10,0.94);}' +
+        '#fl-clay-corner-yes:active{background:rgba(6,6,12,0.96);}' +
+        '#fl-clay-corner-yes:focus-visible{outline:2px solid var(--accent, #d4a017);outline-offset:2px;box-shadow:inset 0 0 0 2px var(--accent, #d4a017);}';
       if (doc.head) doc.head.appendChild(st);
     }
     box = el('div', '');
@@ -309,6 +400,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     yesBtn = el('button', 'Yes, show the clay corner');
     yesBtn.type = 'button';
+    yesBtn.id = 'fl-clay-corner-yes';
     yesBtn.style.minHeight = '44px';
     // before (099323d4): pauseBtn = el('button', 'Pause'); pauseBtn.type = 'button'; pauseBtn.style.minHeight = '44px'; its click called pause(), which calls setOn(false).
     yesBtn.addEventListener('click', function () { setOn(true); });

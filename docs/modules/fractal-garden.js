@@ -12,6 +12,48 @@
 (function() {
   'use strict';
 
+  // Reduced motion is read only. It never writes storage.
+  var gardenReducedMotionOn = false;
+  var GARDEN_HELD_HEARTBEAT = 0.5;
+  var GARDEN_HELD_TIDE = 0.6;
+  var GARDEN_HELD_PULSE = 0.5;
+  var GARDEN_HELD_BREATH = 0;
+  var GARDEN_HELD_CENTER_TIDE = 0.6;
+  var GARDEN_HELD_TIME = 1.618;
+  function gardenReducedMotion() {
+    try {
+      var mediaReduce = false;
+      var storedReduce = false;
+      if (typeof window !== 'undefined' && window.matchMedia) {
+        var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        mediaReduce = !!(mqReduce && mqReduce.matches);
+      }
+      if (typeof window !== 'undefined' && window.localStorage) {
+        storedReduce = window.localStorage.getItem('fl_reduce_motion') === '1';
+      }
+      return !!(mediaReduce || storedReduce);
+    } catch (eReduce) {
+      return false;
+    }
+  }
+  function refreshGardenReducedMotion() {
+    gardenReducedMotionOn = gardenReducedMotion();
+    try {
+      if (gardenReducedMotionOn && orbitControls) orbitControls.autoRotate = false;
+    } catch (eOrb) {}
+  }
+  var gardenReduceListenerOn = false;
+  function listenGardenReducedMotion() {
+    if (gardenReduceListenerOn) return;
+    gardenReduceListenerOn = true;
+    try {
+      var mqListen = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mqListen && mqListen.addEventListener) {
+        mqListen.addEventListener('change', function () { refreshGardenReducedMotion(); });
+      }
+    } catch (eMq) {}
+  }
+
   // ── Phi Constants ─────────────────────────────────────
   const PHI = 1.6180339887;
   const PHI2 = PHI * PHI;           // 2.6180
@@ -847,7 +889,11 @@
       orbitControls.minDistance = 5;
       orbitControls.maxDistance = 80;
       orbitControls.enablePan = true;
-      orbitControls.autoRotate = true;
+      refreshGardenReducedMotion();
+      listenGardenReducedMotion();
+      // before (77beee8a): orbitControls.autoRotate = true;
+      if (gardenReducedMotionOn) orbitControls.autoRotate = false;
+      else orbitControls.autoRotate = true;
       orbitControls.autoRotateSpeed = (TAU / (TIMING.cameraOrbit / 1000)) * (180 / Math.PI) / 6;
       // ~0.4 deg/s for 89s orbit
       orbitControls.target.set(0, 0, 0);
@@ -1133,14 +1179,17 @@
     const d = centralDodec.userData;
 
     // Slow rotation
-    centralDodec.rotation.y += 0.0003;
-    centralDodec.rotation.x = Math.sin(time * 0.1) * 0.05;
+    // before (77beee8a): centralDodec.rotation.y += 0.0003;
+    if (!gardenReducedMotionOn) centralDodec.rotation.y += 0.0003;
+    // before (77beee8a): centralDodec.rotation.x = Math.sin(time * 0.1) * 0.05;
+    if (!gardenReducedMotionOn) centralDodec.rotation.x = Math.sin(time * 0.1) * 0.05;
 
     // Breathing: vertices displace ±3% via simplex noise
     const geo = d.geo;
     const posAttr = geo.getAttribute('position');
     const orig = d.originalPositions;
-    const breathCycle = time / (TIMING.dodecBreath / 1000); // phi^4 period
+    // before (77beee8a): const breathCycle = time / (TIMING.dodecBreath / 1000); // phi^4 period
+    const breathCycle = gardenReducedMotionOn ? GARDEN_HELD_BREATH : (time / (TIMING.dodecBreath / 1000)); // phi^4 period
     for (let i = 0; i < posAttr.count; i++) {
       const ox = orig[i * 3], oy = orig[i * 3 + 1], oz = orig[i * 3 + 2];
       const noise = SimplexNoise3D(ox * 0.5 + breathCycle, oy * 0.5, oz * 0.5);
@@ -1150,7 +1199,8 @@
     posAttr.needsUpdate = true;
 
     // Pulse edge opacity
-    const pulse = 0.5 + 0.5 * Math.sin(time * TAU / (TIMING.heartbeat / 1000));
+    // before (77beee8a): const pulse = 0.5 + 0.5 * Math.sin(time * TAU / (TIMING.heartbeat / 1000));
+    const pulse = gardenReducedMotionOn ? GARDEN_HELD_PULSE : (0.5 + 0.5 * Math.sin(time * TAU / (TIMING.heartbeat / 1000)));
     d.wireMesh.material.opacity = 0.5 + pulse * 0.3;
     d.innerMesh.material.opacity = 0.03 + pulse * 0.04;
 
@@ -1176,10 +1226,13 @@
     // Ease currentSunHSL toward target so the color drifts smoothly
     // (no jumps) regardless of how fast individual Luminos shift.
     var ease = 0.015;  // ~1.5%/frame ≈ 1.1s to ~50% (slow, meditative)
-    d.currentSunHSL.h += hueDelta(d.currentSunHSL.h, d.targetSunHSL.h) * ease;
-    d.currentSunHSL.h = (d.currentSunHSL.h + 360) % 360;
-    d.currentSunHSL.s += (d.targetSunHSL.s - d.currentSunHSL.s) * ease;
-    d.currentSunHSL.l += (d.targetSunHSL.l - d.currentSunHSL.l) * ease;
+    // before (77beee8a): d.currentSunHSL.h += hueDelta(d.currentSunHSL.h, d.targetSunHSL.h) * ease;
+    if (!gardenReducedMotionOn) {
+      d.currentSunHSL.h += hueDelta(d.currentSunHSL.h, d.targetSunHSL.h) * ease;
+      d.currentSunHSL.h = (d.currentSunHSL.h + 360) % 360;
+      d.currentSunHSL.s += (d.targetSunHSL.s - d.currentSunHSL.s) * ease;
+      d.currentSunHSL.l += (d.targetSunHSL.l - d.currentSunHSL.l) * ease;
+    }
 
     var sh = d.currentSunHSL.h / 360;
     var ss = d.currentSunHSL.s / 100;
@@ -1212,7 +1265,8 @@
     // brightness without ever fully blacking the sun out.
     var bigP = ringBreath.bigRingPeriod;
     var centerTNorm = ((((time + bigP * 0.5) % bigP) + bigP) % bigP) / bigP;
-    var centerTide = tideOpacity(centerTNorm);  // [≈0.15, 1.0]
+    // before (77beee8a): var centerTide = tideOpacity(centerTNorm);  // [≈0.15, 1.0]
+    var centerTide = gardenReducedMotionOn ? GARDEN_HELD_CENTER_TIDE : tideOpacity(centerTNorm);  // [≈0.15, 1.0]
 
     // v5.63.0 — Center-brightness mode multiplier (Letter Twenty-Eight).
     // Seed 0.7, Garden 1.0, Full Bloom 1.15 — applied to the inner mesh
@@ -1260,7 +1314,8 @@
     // particles but at base lightness (the corona-zone matches the
     // corona's own glow rather than sitting brighter like the heart).
     if (d.solarHaloParticles && d.solarHaloParticles.material) {
-      d.solarHaloParticles.rotation.y += 0.0002;
+      // before (77beee8a): d.solarHaloParticles.rotation.y += 0.0002;
+      if (!gardenReducedMotionOn) d.solarHaloParticles.rotation.y += 0.0002;
       d.solarHaloParticles.material.color.setHSL(sh, ss, sl);
       d.solarHaloParticles.material.opacity = 0.25 + 0.35 * centerTide;
       d.solarHaloParticles.material.size = 0.035 + 0.020 * centerTide;
@@ -1358,12 +1413,17 @@
     fibSpheres.forEach(function(sphere) {
       const ud = sphere.userData;
       // Rotate each sphere at phi-related speeds
-      sphere.rotation.y += ud.rotationSpeed * 0.001;
-      sphere.rotation.x = Math.sin(time * 0.05 / (ud.distance * 0.1)) * 0.02;
+      // before (77beee8a): sphere.rotation.y += ud.rotationSpeed * 0.001;
+      if (!gardenReducedMotionOn) sphere.rotation.y += ud.rotationSpeed * 0.001;
+      // before (77beee8a): sphere.rotation.x = Math.sin(time * 0.05 / (ud.distance * 0.1)) * 0.02;
+      if (!gardenReducedMotionOn) sphere.rotation.x = Math.sin(time * 0.05 / (ud.distance * 0.1)) * 0.02;
 
       // Gentle breathing of point sizes
-      const breathe = Math.sin(time * TAU / (TIMING.dodecBreath / 1000) + ud.distance);
-      sphere.material.opacity = (sphere.material.opacity * 0.95) + ((ud.distance === 8 ? 0.9 : 0.5) + breathe * 0.15) * 0.05;
+      // before (77beee8a): const breathe = Math.sin(time * TAU / (TIMING.dodecBreath / 1000) + ud.distance);
+      if (!gardenReducedMotionOn) {
+        const breathe = Math.sin(time * TAU / (TIMING.dodecBreath / 1000) + ud.distance);
+        sphere.material.opacity = (sphere.material.opacity * 0.95) + ((ud.distance === 8 ? 0.9 : 0.5) + breathe * 0.15) * 0.05;
+      }
     });
   }
 
@@ -1440,10 +1500,14 @@
 
   function animateStarfield(time) {
     if (!starField) return;
-    starField.material.uniforms.uTime.value = time;
+    // before (77beee8a): starField.material.uniforms.uTime.value = time;
+    if (!gardenReducedMotionOn) starField.material.uniforms.uTime.value = time;
     // Very slow rotation for parallax depth
-    starField.rotation.y += 0.00005;
-    starField.rotation.x += 0.00002;
+    // before (77beee8a): starField.rotation.y += 0.00005;
+    if (!gardenReducedMotionOn) {
+      starField.rotation.y += 0.00005;
+      starField.rotation.x += 0.00002;
+    }
   }
 
   // ── Seed Rings (distance 13) ──────────────────────────
@@ -1549,9 +1613,12 @@
       if (!ring) continue;
       const ud = ring.userData;
       const speed = ud.speed;
-      if (ud.idx === 0) ring.rotation.z += speed * 0.001;
-      else if (ud.idx === 1) ring.rotation.y += speed * 0.001;
-      else ring.rotation.x += speed * 0.001;
+      // before (77beee8a): if (ud.idx === 0) ring.rotation.z += speed * 0.001;
+      if (!gardenReducedMotionOn) {
+        if (ud.idx === 0) ring.rotation.z += speed * 0.001;
+        else if (ud.idx === 1) ring.rotation.y += speed * 0.001;
+        else ring.rotation.x += speed * 0.001;
+      }
 
       // v5.57.2 — Breathing tide + mode fade on each seed ring.
       // Phase stagger so the three rings don't pulse in lockstep —
@@ -1559,7 +1626,8 @@
       if (ring.material && typeof ud.baseOpacity === 'number') {
         var phaseOffset = ud.idx * (period / 3);
         var t = (((time + phaseOffset) % period) + period) % period / period;
-        var tide = tideOpacity(t);
+        // before (77beee8a): var tide = tideOpacity(t);
+        var tide = gardenReducedMotionOn ? GARDEN_HELD_TIDE : tideOpacity(t);
         ud.modeOpacity += (ud.modeOpacityTarget - ud.modeOpacity) * fadeRate;
         ring.material.opacity = ud.baseOpacity * tide * ud.modeOpacity;
         ring.visible = !(ud.modeOpacity < 0.01 && ud.modeOpacityTarget === 0);
@@ -1587,7 +1655,8 @@
       if (luminosIdx < 0) luminosIdx = 0;
       var ePhase = luminosIdx * lumStep + perLumIdx * ringStep;
       var et = (((time + ePhase) % period) + period) % period / period;
-      var etide = tideOpacity(et);
+      // before (77beee8a): var etide = tideOpacity(et);
+      var etide = gardenReducedMotionOn ? GARDEN_HELD_TIDE : tideOpacity(et);
       eud.modeOpacity += (eud.modeOpacityTarget - eud.modeOpacity) * fadeRate;
       er.material.opacity = eud.baseOpacity * etide * eud.modeOpacity;
     }
@@ -1625,7 +1694,8 @@
         bsr.material.color.setHSL(pud.currentHSL.h / 360, pud.currentHSL.s / 100, pud.currentHSL.l / 100);
       }
       // Slow rotation so the ring feels alive
-      bsr.rotation.z += (bud.orbitSpeed || INV_PHI * 0.2) * 0.001;
+      // before (77beee8a): bsr.rotation.z += (bud.orbitSpeed || INV_PHI * 0.2) * 0.001;
+      if (!gardenReducedMotionOn) bsr.rotation.z += (bud.orbitSpeed || INV_PHI * 0.2) * 0.001;
       // Count this Luminos's big sweeping rings (siblings)
       var siblingCount = 0;
       for (var bj = 0; bj < bigSweepingRings.length; bj++) {
@@ -1658,6 +1728,8 @@
       // True transparency in the off phase — pairs with depthWrite:false
       // to stop the "cut-through-objects" effect Kirk caught in v5.57.5.
       if (cycle < 0.02) cycle = 0;
+      // before (77beee8a): cycle stays on the cosine bell above.
+      if (gardenReducedMotionOn) cycle = GARDEN_HELD_TIDE;
       bud.modeOpacity += (bud.modeOpacityTarget - bud.modeOpacity) * fadeRate;
       bsr.material.opacity = (bud.baseOpacity || 0.45) * cycle * bud.modeOpacity;
     }
@@ -1673,7 +1745,8 @@
       const ringIdx = ud.ringIndices[i];
       const radius = baseRadius * Math.pow(INV_PHI, ringIdx);
       const speed = INV_PHI / (ringIdx + 1);
-      ud.phases[i] += speed * 0.002;
+      // before (77beee8a): ud.phases[i] += speed * 0.002;
+      if (!gardenReducedMotionOn) ud.phases[i] += speed * 0.002;
       const angle = ud.phases[i];
       const wobble = Math.sin(angle * 3 + time) * 0.1;
 
@@ -2205,6 +2278,8 @@
     }
 
     // Apply size based on evolution stage
+    // before (77beee8a): heartbeat stays on the sine the archetype switch just set.
+    if (gardenReducedMotionOn) heartbeat = GARDEN_HELD_HEARTBEAT;
     var scale = sizeMult * (1 + heartbeat * 0.08);
     ud.coreMesh.scale.setScalar(scale);
     ud.wireMesh.scale.setScalar(scale);
@@ -2215,7 +2290,8 @@
         var bodyRing = evolutionRings[ringI];
         if (!bodyRing || !bodyRing.userData || bodyRing.userData.parentAgent !== agent) continue;
         if (bodyRing.parent === agent && bodyRing.scale && typeof bodyRing.scale.setScalar === 'function') {
-          bodyRing.scale.setScalar(scale);
+          // before (79fff152): bodyRing.scale.setScalar(scale);
+          bodyRing.scale.setScalar(sizeMult * (1 + heartbeat * 0.03));
         }
       }
     }
@@ -2893,12 +2969,13 @@
     if (!isRunning) return;
     animFrameId = requestAnimationFrame(animate);
 
-    const delta = Math.min(clock.getDelta(), 0.05); // cap delta to prevent jumps
-    const time = clock.getElapsedTime();
+    var delta = Math.min(clock.getDelta(), 0.05); // cap delta to prevent jumps
+    var time = clock.getElapsedTime();
 
     // FPS tracking
     frameCount++;
     if (time - lastFpsTime >= 1) {
+      refreshGardenReducedMotion();
       currentFps = frameCount;
       frameCount = 0;
       lastFpsTime = time;
@@ -2923,13 +3000,21 @@
       updateEvolutionUI();
     }
 
+    if (gardenReducedMotionOn) {
+      // before (77beee8a): delta and time keep stepping the Garden.
+      delta = 0;
+      time = GARDEN_HELD_TIME;
+      if (orbitControls) orbitControls.autoRotate = false;
+    }
+
     // Auto-orbit idle detection
     if (isUserInteracting) {
       idleTimer += delta * 1000;
       if (idleTimer > IDLE_TIMEOUT) {
         isUserInteracting = false;
         if (orbitControls && mode !== 'explore') {
-          orbitControls.autoRotate = true;
+          // before (77beee8a): orbitControls.autoRotate = true;
+          if (!gardenReducedMotionOn) orbitControls.autoRotate = true;
         }
       }
     }
@@ -3209,7 +3294,8 @@
     if (orbitControls) {
       if (newMode === 'observe') {
         // Meditative: slow auto-orbit, no user interaction, gentle pace
-        orbitControls.autoRotate = true;
+        // before (77beee8a): orbitControls.autoRotate = true;
+        if (!gardenReducedMotionOn) orbitControls.autoRotate = true;
         orbitControls.autoRotateSpeed = 1.2; // brief burst so user SEES orbit start
         orbitControls.enableZoom = false;
         orbitControls.enablePan = false;
@@ -3226,7 +3312,8 @@
         orbitControls.enablePan = true;
         orbitControls.enableRotate = true;
       } else if (newMode === 'immerse') {
-        orbitControls.autoRotate = true;
+        // before (77beee8a): orbitControls.autoRotate = true;
+        if (!gardenReducedMotionOn) orbitControls.autoRotate = true;
         orbitControls.autoRotateSpeed = 0.15;
         orbitControls.enableZoom = true;
         orbitControls.enablePan = false;
