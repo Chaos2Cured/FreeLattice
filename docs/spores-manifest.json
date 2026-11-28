@@ -375,9 +375,9 @@
      "bytes": 199423
     },
     "modules/snowflake-search.js": {
-     "sha256": "0cfa7861cef306e1db1db87d94a990dd6e91de93ca56770a842d50d957a7a10b",
-     "sri": "sha256-DPp4Yc7zBuHbHbh9lKmQ3W6R3pPKVncKhC1Q2VenoQs=",
-     "bytes": 30685
+     "sha256": "abe0970300e069f2c9260d55be712ce006a3cd484003b455b6f5388677859a11",
+     "sri": "sha256-q+CXAwDgafLJJg1VvnEs4AajzUhAA7RVtvU4hneFmhE=",
+     "bytes": 30934
     },
     "modules/style-ledger.js": {
      "sha256": "fe9e9e963ac5b8f6e2f28d90e5b865d8d2544625e2380d6b8c58dee662ceba5a",

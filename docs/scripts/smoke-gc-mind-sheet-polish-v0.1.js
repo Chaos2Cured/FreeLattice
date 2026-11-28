@@ -30,10 +30,13 @@ function liveLines(src) {
 
 const app = read('docs/app.html');
 const index = read('index.html');
+const snow = read('docs/modules/snowflake-search.js');
 assert.strictEqual(app, index, 'twins match');
 
 assert.ok(app.indexOf('/* before (77beee8a):   z-index: 80; */') !== -1, 'old sheet z-index stays');
-assert.ok(/\.fl-mind-sheet \{[\s\S]*?z-index:\s*9999;/.test(app), 'sheet z-index is 9999');
+// before (28fefa17): assert.ok(/\.fl-mind-sheet \{[\s\S]*?z-index:\s*9999;/.test(app), 'sheet z-index is 9999');
+assert.ok(app.indexOf('/* before (28fefa17):   z-index: 9999; */') !== -1, 'bare 9999 stays as a before comment');
+assert.ok(/\.fl-mind-sheet \{[\s\S]*?z-index:\s*var\(--fl-z-sheet,\s*9999\);/.test(app), 'sheet z-index uses the named scale');
 const phone = between(app, '@media (max-width: 600px) {\n  .fl-mind-sheet {', '}');
 assert.ok(phone.indexOf('/* before (77beee8a):   bottom: 12px; */') !== -1, 'old phone bottom stays');
 assert.ok(phone.indexOf('bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 8px);') !== -1, 'phone sheet lifts above the nav');
@@ -82,12 +85,58 @@ assert.ok(/DOMContentLoaded[\s\S]{0,180}flMobileNavSync\(\)/.test(app), 'load sy
 assert.ok(app.indexOf('// before (42e70942):     if (chip && !chip.getAttribute(\'data-fl-provider-door\')) {') !== -1, 'old provider-door guard stays');
 assert.ok(app.indexOf('// before (42e70942):       chip.setAttribute(\'data-fl-provider-door\', \'1\');') !== -1, 'old provider-door mark stays');
 assert.ok(app.indexOf('// before (42e70942):         if (typeof window.openProviderModal === \'function\') window.openProviderModal();') !== -1, 'old chip key line stays');
-const chip = between(app, "var chip = document.getElementById('modelSwitcherBtn');", '// Close on outside click');
+const initOld = between(app, 'function init() {', '// Close on outside click').split('\n').filter(function (line) {
+  return line.indexOf('// before (42e70942):') !== -1;
+}).map(function (line) {
+  return line.slice(line.indexOf('// before (42e70942):') + '// before (42e70942):'.length);
+});
+assert.ok(initOld.length >= 11, 'old init lines are each present');
+var brace = 0;
+var paren = 0;
+var bi;
+var oldJoined = initOld.join('\n');
+for (bi = 0; bi < oldJoined.length; bi++) {
+  var ch = oldJoined.charAt(bi);
+  if (ch === '{') brace += 1;
+  else if (ch === '}') brace -= 1;
+  else if (ch === '(') paren += 1;
+  else if (ch === ')') paren -= 1;
+  assert.ok(brace >= 0 && paren >= 0, 'before (42e70942) never goes negative');
+}
+assert.strictEqual(brace, 0, 'before (42e70942) braces balance');
+assert.strictEqual(paren, 0, 'before (42e70942) parens balance');
+var modalLines = initOld.filter(function (line) { return line.indexOf('window.openProviderModal()') !== -1; });
+assert.strictEqual(modalLines.length, 2, 'openProviderModal once for click and once for keydown');
+assert.ok(oldJoined.indexOf("addEventListener('click', function () { if (typeof") === -1, 'no compressed openProviderModal line');
+assert.ok(app.indexOf('// before (77beee8a):       if (!flMindSheetOpen) return;') !== -1, 'old escape guard stays');
+assert.ok(app.indexOf('// before (77beee8a):       if (ev && ev.key === \'Escape\') flMindSheetClose();') !== -1, 'old escape close stays');
+const chip = between(app, "chip.setAttribute('data-fl-mind-sheet', '1');", '// Close on outside click');
 assert.ok(chip.indexOf('openProviderModal') === -1, 'the live chip does not open the provider modal');
 assert.ok(chip.indexOf('flMindSheetToggle()') !== -1, 'the live chip still opens the sheet');
 
 assert.ok(app.indexOf('id="v-gc-mind-sheet-polish-v0.1"') !== -1, 'composer order lives in this layer');
-assert.ok(app.indexOf('#tab-chat > .container > .section:has(#chatInput) { order: -1; }') !== -1, 'chat section comes before the offer');
-assert.ok(app.indexOf('#tab-chat .chat-input-row,\n#tab-chat #flChatCalmLine { order: -1; }') !== -1, 'composer comes before the transcript');
+// before (28fefa17): assert.ok(app.indexOf('#tab-chat > .container > .section:has(#chatInput) { order: -1; }') !== -1, 'chat section comes before the offer');
+// before (28fefa17): assert.ok(app.indexOf('#tab-chat .chat-input-row,\n#tab-chat #flChatCalmLine { order: -1; }') !== -1, 'composer comes before the transcript');
+assert.ok(app.indexOf('@supports selector(:has(*))') !== -1, 'order rules sit inside :has() support');
+assert.ok(app.indexOf('#tab-chat > .container > .section:has(#chatInput) { order: -1; }') !== -1, 'chat section still comes first when :has() exists');
+assert.ok(app.indexOf('#tab-chat .chat-input-row,\n  #tab-chat #flChatCalmLine { order: -1; }') !== -1, 'no-mind default still paints the composer first');
+assert.ok(app.indexOf('/* before (28fefa17): #tab-chat .chat-input-row, #tab-chat #flChatCalmLine { order: -1; }') !== -1, 'old unconditional composer rule stays as a before comment');
+assert.ok(app.indexOf('#tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flChatCalmLine { order: -4; }') !== -1, 'a connected mind keeps the chip on top');
+assert.ok(app.indexOf('#tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #chatMessages { order: -2; }') !== -1, 'a connected mind paints the transcript before the composer');
+assert.ok(app.indexOf('/* before (28fefa17): #tab-chat > .container:has(> #aiSetupBanner[style*="none"]) .chat-container > #flChatCalmLine { order: -4; } */') !== -1, 'Hypha direct-child flag stays as a before comment');
+assert.ok(app.indexOf('#flSnowflakeHeal:has(> #flSnowflakeHealLine:empty) { display: none; }') !== -1, 'empty heal row stays hidden');
+assert.ok(app.indexOf('#tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHeal { order: -1; }') !== -1, 'a connected mind paints the heal note under the composer');
+assert.ok(snow.indexOf('// before (77beee8a): row.parentNode.insertBefore(healHost, row.nextSibling);') !== -1, 'old heal anchor stays');
+assert.ok(snow.indexOf('composer.parentNode.insertBefore(healHost, composer.nextSibling)') !== -1, 'heal note follows the composer');
+assert.ok(app.indexOf('#ollamaSuggestBanner.show ~ #aiSetupBanner { display: none !important; }') !== -1, 'one status slot: the offer hides the setup card');
+assert.ok(app.indexOf('--fl-z-sheet: 9999;') !== -1, 'sheet z is named');
+assert.ok(app.indexOf('--fl-z-nav: 9998;') !== -1, 'named nav stays at 9998');
+assert.ok(app.indexOf('--fl-z-dialog: 10000;') !== -1, 'named dialogs stay at 10000');
+assert.ok(app.indexOf('z-index: var(--fl-z-sheet, 9999);') !== -1, 'sheet uses the named z with a number fallback');
+assert.ok(app.indexOf('padding-bottom: 143px;') !== -1, 'phone transcript keeps room for the fixed composer');
+assert.ok(app.indexOf('function flChatStatusSlot()') !== -1, 'status slot move stays idempotent');
+assert.ok(app.indexOf('function flMindSheetYieldToDialogs()') !== -1, 'a lower dialog closes the sheet');
+assert.ok(app.indexOf("'confirmOverlay'") !== -1, 'the confirm dialog is one of the lower dialogs');
+assert.ok(app.indexOf("slot.id = 'flChatStatusSlot'") !== -1, 'slot keeps its id');
 
 console.log('smoke-gc-mind-sheet-polish-v0.1: PASS');
