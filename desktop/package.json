@@ -24,6 +24,7 @@
     },
     "files": [
       "main.js",
+      "local-scan.js",
       "preload.js",
       "lattice-keys.js",
       "lattice-ledger.js",

@@ -165,6 +165,7 @@ assert.ok(/Gift Grove/.test(app) && /Exchange Ring/.test(app) && /Quest Lamp/.te
 assert.ok(app === idx, 'index matches app');
 assert.ok(fs.existsSync(path.join(docs, 'modules/science-garden.js')), 'the older in-app Science Garden stays');
 // before (42e70942): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), 'aaff2bf1b037656989a9e1a89bb05908', 'fl-connect untouched');
-assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), '57c3ec867aff3964f6b587f8ed8ea3d0', 'fl-connect one mind scan pin');
+// before (bc1d1ab7): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), '57c3ec867aff3964f6b587f8ed8ea3d0', 'fl-connect one mind scan pin');
+assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), 'fe3bbc816d211037ccae401c1a82a5a6', 'fl-connect desktop scan pin');
 
 console.log('SMOKE_OK science garden seed v0');
