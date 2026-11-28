@@ -121,17 +121,21 @@ function liveCache(rel) {
 }
 // before (42e70942): assert.strictEqual(liveCache('sw.js'), '5.79.48', 'root cache name');
 // before (42e70942): assert.strictEqual(liveCache('docs/sw.js'), '5.79.48', 'docs cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.49', 'root cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.49', 'docs cache name');
+// before (bc1d1ab7): assert.strictEqual(liveCache('sw.js'), '5.79.49', 'root cache name');
+// before (bc1d1ab7): assert.strictEqual(liveCache('docs/sw.js'), '5.79.49', 'docs cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.50', 'root cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.50', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {
   var rows = lock.files[rel];
   assert.strictEqual(rows[rows.length - 1].md5, md5(read(rel)), rel + ' last lock row');
   // before (42e70942): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-front-door-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
+  // before (bc1d1ab7): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-desktop-catch-up-v0.1');
   assert.ok(rows.some(function (r) { return r.md5 === '5740728cf3ffa8a52f8b992d3811863e'; }), rel + ' keeps the 5.79.47 row');
   assert.ok(rows.some(function (r) { return r.md5 === '99873ef035dec3924742ae5eac0573e0'; }), rel + ' keeps the 5.79.48 row');
+  assert.ok(rows.some(function (r) { return r.md5 === '5a7b81d2c0845474a3cde222e10f529f'; }), rel + ' keeps the 5.79.49 row');
 });
 
 console.log('smoke-gc-front-door-v0.1: PASS');

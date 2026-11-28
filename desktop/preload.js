@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
    */
   getOllamaStatus: () => ipcRenderer.invoke('get-ollama-status'),
 
+  // v-gc-desktop-catch-up-v0.1: minds already on this computer. GET only. The page does not choose the host.
+  scanLocalDoors: () => ipcRenderer.invoke('scan-local-doors'),
+
   /**
    * Get the FreeLattice desktop app version.
    * @returns {Promise<string>} version string (e.g., "4.6.0")

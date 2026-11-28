@@ -107,13 +107,15 @@ try {
     const mainText = execFileSync('git', ['show', 'origin/main:' + rel], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     // before (42e70942): .replace("// before (cee5cbe1): const CACHE_NAME = 'freelattice-v5.79.47';\n", '')
     // before (42e70942): .replace("const CACHE_NAME = 'freelattice-v5.79.48';", "const CACHE_NAME = 'freelattice-v5.79.47';");
+    // before (bc1d1ab7): .replace("// before (42e70942): const CACHE_NAME = 'freelattice-v5.79.48';\n", '')
+    // before (bc1d1ab7): .replace("const CACHE_NAME = 'freelattice-v5.79.49';", "const CACHE_NAME = 'freelattice-v5.79.48';");
     const folded = live
-      .replace("// before (42e70942): const CACHE_NAME = 'freelattice-v5.79.48';\n", '')
-      .replace("const CACHE_NAME = 'freelattice-v5.79.49';", "const CACHE_NAME = 'freelattice-v5.79.48';");
+      .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
+      .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
     return folded === mainText;
   }
   if (changed.includes('sw.js') || changed.includes('docs/sw.js')) {
-    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.49');
+    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.50');
   }
   assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
   // Brick-scoped: binds only while the Love Logic v3 page itself is in the diff (#119).

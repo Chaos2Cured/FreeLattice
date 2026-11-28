@@ -164,7 +164,8 @@ function host(v) {
   assert.ok(!Object.prototype.hasOwnProperty.call(stick._store, 'fl_clay'), 'clay untouched');
 
   const live = read('sw.js').match(/^\s*const CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
-  assert.strictEqual(live && live[1], '5.79.49', 'live cache');
+  // before (bc1d1ab7): assert.strictEqual(live && live[1], '5.79.49', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.50', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const twin = crypto.createHash('md5').update(app, 'utf8').digest('hex');

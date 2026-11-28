@@ -867,6 +867,14 @@
 
   async function scanLocalDoors(opts) {
     opts = opts || {};
+    // v-gc-desktop-catch-up-v0.1: Desktop can read local doors the page cannot.
+    // before (bc1d1ab7): the scan always used fetch.
+    if (!opts.fetch && !opts.doors && root.electronAPI && typeof root.electronAPI.scanLocalDoors === 'function') {
+      try {
+        var viaShell = await root.electronAPI.scanLocalDoors();
+        if (viaShell && Array.isArray(viaShell.groups)) return { groups: viaShell.groups };
+      } catch (eShell) {}
+    }
     var fetchImpl = opts.fetch || (typeof fetch === 'function' ? fetch : null);
     if (!fetchImpl) return { groups: [] };
     var ms = opts.timeoutMs || LOCAL_SCAN_MS;

@@ -22,6 +22,7 @@ const latticeImport = require('./lattice-import');
 const latticeSwarm = require('./lattice-swarm');
 const latticePair = require('./lattice-pair');
 const latticeUpdate = require('./lattice-update'); // v-desktop-update-button-v0.1
+const localScan = require('./local-scan'); // v-gc-desktop-catch-up-v0.1
 const packUpdate = require('./pack-update'); // v-desktop-update-buttons-v0.2
 const latticeDiscover = require('./lattice-discover'); // v-desktop-pooling-v0.1
 const portHeal = require('./port-heal'); // v-port-self-heal-v0.1
@@ -1391,6 +1392,11 @@ function openBridgeSettings() {
 function setupIPC() {
   ipcMain.handle('get-ollama-status', () => {
     return ollamaConnected;
+  });
+
+  // v-gc-desktop-catch-up-v0.1: minds already on this computer. The page does not choose the host.
+  ipcMain.handle('scan-local-doors', function () {
+    return localScan.scanLocalDoors({ timeoutMs: 700 });
   });
 
   ipcMain.handle('get-app-version', () => {
