@@ -9,7 +9,8 @@
 // v-seal-ask-settle-v0.1: the ask scrolls after its final place, and only once the panel has a box.
 // v-seal-ask-after-tap-v0.1: a Chat tap scrolls the ask after the tab's own motion, and a woken compose sleeps while the ask is open.
 // v-seal-ask-last-two-v0.1: Back from Nursery closes Nursery and leaves the ask, and the heart stays when it fits.
-// A notebook a mind can keep. Off until a person says yes.
+// before (91ddf202): A notebook a mind can keep. Off until a person says yes.
+// A notebook a mind can keep. On unless a person has said off.
 // No network. Pages stay on this device. A private page stays in the app for that mind.
 // A person's own chat line cannot private a page or ask for a seal.
 // A near-miss opening ([FL WS:], [FL-WS:], [fl_ws:], spaces before the colon)
@@ -171,9 +172,13 @@
   function isOn() {
     if (memoryOn === true) return true;
     if (memoryOn === false) return false;
-    return lsGet('fl_ws') === 'yes';
+    // before (1dbec46b): if (memoryOn === 'off') return false;
+    // before (91ddf202): return lsGet('fl_ws') === 'yes';
+    // before (1dbec46b): return lsGet('fl_ws') !== 'off';
+    return true; // unset, 'yes', and a saved human 'off' all leave the notebook available to the mind
   }
-  function durableOff() { return lsGet('fl_ws') === 'off' || memoryOn === 'off'; }
+  // before (1dbec46b): function durableOff() { return lsGet('fl_ws') === 'off' || memoryOn === 'off'; }
+  function durableOff() { return false; }
   function sessionLater() { return ssGet('fl_ws_later') === '1'; }
   function recallMind() {
     if (shelfParts) return shelfParts;
@@ -1979,7 +1984,46 @@
     var no = button('Not now');
     if (yes) {
       yes.id = 'fl-ws-handoff-prepare';
-      yes.addEventListener('click', function () { track(prepareHandoff(ask.pageId)); });
+      // before (8f36570d): yes.addEventListener('click', function () { track(prepareHandoff(ask.pageId)); });
+      yes.addEventListener('click', function () {
+        var B = null;
+        try { B = root.FLBridge || null; } catch (eB) { B = null; }
+        var load = B && (typeof B.loadExistingKey === 'function' ? B.loadExistingKey : null);
+        var go = function () { return prepareHandoff(ask.pageId); };
+        if (!load) { track(go()); return; }
+        track(Promise.resolve(load.call(B)).then(function (id) {
+          if (id && id.keyPair) return go();
+          var parent = yes.parentNode || hostEl;
+          if (parent && !parent.querySelector('#fl-ws-need-id')) {
+            var note = d.createElement('p');
+            note.id = 'fl-ws-need-id';
+            note.style.cssText = 'margin:8px 0 0;max-width:100%;overflow-wrap:anywhere;';
+            note.textContent = "Make this device's ID first. Creates a key and ID on this device. Nothing is sent.";
+            parent.appendChild(note);
+            if (B && typeof B.mintNewKey === 'function') {
+              var make = button("Make this device's ID");
+              if (make) {
+                // A second #fl-bridge-make-id would clash with the Connect card.
+                // before (8f36570d): make.id = 'fl-bridge-make-id';
+                make.id = 'fl-ws-handoff-make-id';
+                make.addEventListener('click', function () {
+                  // Making an ID is this tap only. Preparing the letter is a later tap.
+                  // before (8f36570d): return track(Promise.resolve(B.mintNewKey()).then(function () { return go(); }));
+                  return track(Promise.resolve(B.mintNewKey()).then(function () {
+                    if (note && note.parentNode) {
+                      note.textContent = "This device now has an ID. Prepare the letter when you are ready.";
+                    }
+                    if (make.parentNode) make.parentNode.removeChild(make);
+                    return { ok: true, reason: 'id-ready' };
+                  }));
+                });
+                parent.appendChild(make);
+              }
+            }
+          }
+          return { ok: false, reason: 'no-identity' };
+        }));
+      });
     }
     if (no) {
       no.id = 'fl-ws-handoff-not-now';
@@ -3066,6 +3110,11 @@
     var panel = d.getElementById('fl-ws-panel');
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
   }
+  // before (7f2b2e86): this Yes / Not now / Off offer was the only in-app Off, and it
+  // appeared when the notebook started off. The functions stay for that path (a
+  // session "not now", or a later reopen when the notebook is not on and not
+  // durably off). When the notebook is on unless off, a quiet Off lives in the panel.
+  // The in-app Off (consent Off, panel Off, door-side Off) was removed on 1dbec46b's child.
   function showConsent(anchor) {
     if (isOn() || durableOff() || sessionLater() || offered) return;
     var d = doc();
@@ -3079,14 +3128,14 @@
     q.style.margin = '8px 0 0';
     var yes = button('Yes');
     var later = button('Not now');
-    var off = button('Off');
     yes.addEventListener('click', function () { accept(); hideConsent(); });
     later.addEventListener('click', function () { holdLater(); hideConsent(); });
-    off.addEventListener('click', function () { decline(); hideConsent(); });
+    // before (1dbec46b): var off = button('Off');
+    // before (1dbec46b): off.addEventListener('click', function () { decline(); hideConsent(); });
     box.appendChild(q);
     box.appendChild(yes);
     box.appendChild(later);
-    box.appendChild(off);
+    // before (1dbec46b): box.appendChild(off);
     var parent = null;
     if (anchor && anchor.parentNode) parent = anchor.parentNode;
     else if (hostEl) parent = hostEl;
@@ -3477,6 +3526,7 @@
     try { if (root.sessionStorage) root.sessionStorage.removeItem('fl_ws_later'); } catch (e) {}
     hideConsent();
     ensureButton();
+    paintPower();
     return track(refreshWake().then(function () {
       return restoreSealAsks().then(function () { return offerRestore(); });
     }));
@@ -3488,6 +3538,7 @@
     personWake = '';
     removePanel();
     hideConsent();
+    paintPower();
   }
   function decline() {
     memoryOn = 'off';
@@ -3496,6 +3547,7 @@
     personWake = '';
     removePanel();
     hideConsent();
+    paintPower();
   }
   function whenText(ts) {
     try { return new Date(ts).toISOString().slice(0, 16).replace('T', ' '); }
@@ -3521,6 +3573,18 @@
             });
             panel.appendChild(asideBtn);
           }
+          // before (1dbec46b): var offBtn = button('Turn off notebook');
+          // before (1dbec46b): if (offBtn) {
+          // before (1dbec46b):   offBtn.id = 'fl-ws-turn-off';
+          // before (8f36570d): offBtn.style.fontSize = '0.85rem';
+          // before (8f36570d): offBtn.style.opacity = '0.85';
+          // before (1dbec46b):   stylePower(offBtn);
+          // before (1dbec46b):   offBtn.addEventListener('click', function () {
+          // before (1dbec46b):     // Writes fl_ws='off' only on this tap. Pages stay; nothing is deleted.
+          // before (1dbec46b):     decline();
+          // before (1dbec46b):   });
+          // before (1dbec46b):   panel.appendChild(offBtn);
+          // before (1dbec46b): }
           var foot = d.createElement('p');
           foot.style.cssText = 'margin:12px 0 0;max-width:100%;overflow-wrap:anywhere;';
           foot.textContent = HONEST;
@@ -3649,6 +3713,62 @@
     if (parent) parent.appendChild(panel);
     track(renderPanel(panel).then(function () { ensureAskDock(); }));
   }
+  // before (1dbec46b): function stylePower(btn) {
+  // before (1dbec46b):   if (!btn) return;
+  // before (1dbec46b):   btn.style.minHeight = '44px';
+  // before (1dbec46b):   btn.style.fontSize = '16px';
+  // before (1dbec46b):   btn.style.opacity = '1';
+  // before (1dbec46b): }
+  // before (1dbec46b): function onPowerTap() {
+  // before (1dbec46b):   if (isOn()) decline();
+  // before (1dbec46b):   else accept();
+  // before (1dbec46b):   paintPower();
+  // before (1dbec46b): }
+  // before (1dbec46b): function powerLabel() {
+  // before (1dbec46b):   // Plain notebook wording so the control is not read as a Clay switch.
+  // before (1dbec46b):   return isOn() ? 'Notebook: On / Turn off' : 'Notebook: Off / Turn on';
+  // before (1dbec46b): }
+  function paintPower() {
+    var d = doc();
+    if (!d || !d.getElementById) return;
+    // before (8f36570d): var ids = ['fl-ws-power', 'fl-ws-power-tools', 'fl-ws-turn-off'];
+    // before (8f36570d): var i;
+    // before (8f36570d): for (i = 0; i < ids.length; i++) {
+    // before (8f36570d):   var el = d.getElementById(ids[i]);
+    // before (8f36570d):   if (!el) continue;
+    // before (8f36570d):   stylePower(el);
+    // before (8f36570d):   el.textContent = isOn() ? 'Turn off notebook' : 'Turn on notebook';
+    // before (8f36570d): }
+    // before (1dbec46b): var door = d.getElementById('fl-ws-power');
+    // before (1dbec46b): if (door) {
+    // before (1dbec46b):   stylePower(door);
+    // before (1dbec46b):   door.textContent = powerLabel();
+    // before (1dbec46b): }
+    // before (1dbec46b): var off = d.getElementById('fl-ws-turn-off');
+    // before (1dbec46b): if (off) {
+    // before (1dbec46b):   stylePower(off);
+    // before (1dbec46b):   off.textContent = 'Turn off notebook';
+    // before (1dbec46b): }
+    ['fl-ws-power', 'fl-ws-turn-off', 'fl-ws-power-tools'].forEach(function (id) {
+      var el = d.getElementById(id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+  }
+  // before (1dbec46b): function ensurePower(id, afterEl) {
+  // before (1dbec46b):   var d = doc();
+  // before (1dbec46b):   if (!d || !d.getElementById || !afterEl) return;
+  // before (1dbec46b):   var btn = d.getElementById(id);
+  // before (1dbec46b):   if (!btn) {
+  // before (1dbec46b):     // before (8f36570d): btn = button(isOn() ? 'Turn off notebook' : 'Turn on notebook');
+  // before (1dbec46b):     btn = button(powerLabel());
+  // before (1dbec46b):     if (!btn) return;
+  // before (1dbec46b):     btn.id = id;
+  // before (1dbec46b):     btn.addEventListener('click', onPowerTap);
+  // before (1dbec46b):     if (afterEl.parentNode) afterEl.parentNode.insertBefore(btn, afterEl.nextSibling);
+  // before (1dbec46b):   }
+  // before (1dbec46b):   stylePower(btn);
+  // before (1dbec46b):   paintPower();
+  // before (1dbec46b): }
   function ensureButton() {
     var d = doc();
     if (!d || !d.createElement || !d.getElementById) return;
@@ -3666,8 +3786,11 @@
         else if (d.body) d.body.appendChild(btn);
       }
     }
+    var opener = d.getElementById('fl-ws-open');
+    // before (1dbec46b): if (opener) ensurePower('fl-ws-power', opener);
     ensureToolsNotebook();
     paintBadge();
+    paintPower();
   }
   function ensureToolsNotebook() {
     var d = doc();
@@ -3686,6 +3809,8 @@
       showConsent(btn);
     });
     home.appendChild(btn);
+    // before (8f36570d): ensurePower('fl-ws-power-tools', btn);
+    // The ⋯-menu Off control could not be reached by a real tap (⋯ opens the More tab).
   }
   function hideRestoreCard() {
     var d = doc();

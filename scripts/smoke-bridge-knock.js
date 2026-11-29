@@ -49,7 +49,54 @@ async function main() {
   };
   ok(bridge.canonical(base) === bridge.canonical(flipped), 'canonical hash input is stable under key reorder');
 
-  ok(bridge.isOn() === false, 'bridge starts off');
+  // before (91ddf202): ok(bridge.isOn() === false, 'bridge starts off');
+  ok(bridge.isOn() === true, 'bridge starts on when nothing is saved');
+  ok(bridge.promptDelta().indexOf('[FL_BRIDGE:') !== -1, 'on means a prompt delta');
+
+  var mintCalls = 0;
+  var meshStore = { identity: null };
+  global.MeshIdentity = {
+    createIdentity: function () {
+      mintCalls += 1;
+      return globalThis.crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']).then(function (kp) {
+        meshStore.identity = { keyPair: kp, cryptoType: 'ed25519' };
+        try {
+          if (global.localStorage && global.localStorage.setItem) {
+            global.localStorage.setItem('fl_meshid_exists', 'true');
+            global.localStorage.setItem('fl_meshid_display', 'minted-in-test');
+          }
+        } catch (e) {}
+        return meshStore.identity;
+      });
+    },
+    getIdentity: function () { return meshStore.identity; }
+  };
+  var store = {};
+  var hadLS = Object.getOwnPropertyDescriptor(global, 'localStorage');
+  Object.defineProperty(global, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+      setItem: function (k, v) { store[k] = String(v); },
+      removeItem: function (k) { delete store[k]; }
+    }
+  });
+  var existing = await bridge.loadExistingKey();
+  ok(existing == null, 'no Mesh ID is present before a tap');
+  ok(mintCalls === 0, 'loadExistingKey does not mint a Mesh ID');
+  ok(store.fl_meshid_exists == null && store.fl_meshid_display == null, 'no fl_meshid_* is written without a tap');
+  var stillNone = await bridge.ensureKey();
+  ok(stillNone == null && mintCalls === 0, 'ensureKey no longer mints; it only reads');
+  ok(typeof bridge.mintNewKey === 'function', 'mintNewKey is the tap path');
+  var idByTap = await bridge.mintNewKey();
+  ok(mintCalls === 1 && idByTap && idByTap.keyPair, 'mintNewKey mints only when asked, as a tap would');
+  ok(store.fl_meshid_exists === 'true', 'a tap may write fl_meshid_*');
+  delete global.MeshIdentity;
+  if (hadLS) Object.defineProperty(global, 'localStorage', hadLS);
+  else delete global.localStorage;
+
+  bridge.setOn(false);
+  ok(bridge.isOn() === false, 'a saved off stays off');
   ok(bridge.promptDelta() === '', 'off means no prompt delta');
   ok(bridge.listenerCount() === 0, 'off means no listeners');
   var offSeen = bridge.consumeReply('Hi [FL_BRIDGE: {"op":"draft","subject":"s","body":"n"}] there');
@@ -62,6 +109,9 @@ async function main() {
   var prompt = bridge.promptDelta();
   ok(wordsOf(prompt).length > 0 && wordsOf(prompt).length < 60, 'prompt delta stays under 60 tokens');
   ok(prompt.indexOf('[FL_BRIDGE:') !== -1, 'prompt names the draft tag');
+  var draftedOn = bridge.consumeReply('Hi [FL_BRIDGE: {"op":"draft","subject":"s","body":"n"}] there');
+  ok(draftedOn.drafted === true, 'the local outbox still drafts while on');
+  ok(bridge.lastDraft() != null, 'a draft stays in the local outbox');
   bridge.setOn(false);
   ok(bridge.promptDelta() === '', 'turning off clears the prompt delta');
   ok(bridge.dbOpens() === 0, 'turning off did not open IndexedDB');

@@ -308,11 +308,25 @@ var CLAY_EXAMPLE = '[FL_CLAY: {"form":"heart","mood":"warmth","energy":0.4}]';
   assert.ok(clay.PROMPT.indexOf(CLAY_EXAMPLE) === clay.PROMPT.length - CLAY_EXAMPLE.length, 'the clay paragraph ends with one example');
   assert.ok(ws.wakeInfo().howToTokens < 90, 'how-to stays under 90 tokens');
 
-  ws.decline();
+  // before (1dbec46b): ws.decline();
+  // A saved human off must not drop the notebook paragraph. Clay off stays a clay fixture.
+  global.localStorage.setItem('fl_ws', 'off');
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  await ws.setMind('small-mind', 'Ada');
+  await ws.refreshWake();
   clay.setOn(false);
-  var off = flMindPromptTails();
-  assert.ok(off.indexOf('notebook') === -1 && off.indexOf(EXAMPLE) === -1, 'workspace off adds nothing');
-  assert.ok(off.indexOf('Clay is light') === -1 && off.indexOf(CLAY_EXAMPLE) === -1, 'clay off adds nothing');
+  var savedOff = flMindPromptTails();
+  assert.ok(savedOff.indexOf(EXAMPLE) !== -1, 'a saved human off still carries the notebook example');
+  assert.ok(savedOff.indexOf('You can keep a notebook') !== -1, 'a saved human off still carries the notebook paragraph');
+  assert.strictEqual(global.localStorage.getItem('fl_ws'), 'off', 'refresh does not clear a saved off');
+  assert.ok(savedOff.indexOf('Clay is light') === -1 && savedOff.indexOf(CLAY_EXAMPLE) === -1, 'clay off adds nothing');
+
+  // A session not-now is the only deferral that leaves the notebook out of this sitting's prompt.
+  ws.later();
+  var laterOff = flMindPromptTails();
+  assert.strictEqual(ws.isOn(), false, 'a session not-now defers the notebook for this sitting');
+  assert.ok(laterOff.indexOf('notebook') === -1 && laterOff.indexOf(EXAMPLE) === -1, 'a session not-now adds no notebook paragraph');
 
   await ws.accept();
   clay.setOn(false);
@@ -322,12 +336,13 @@ var CLAY_EXAMPLE = '[FL_CLAY: {"form":"heart","mood":"warmth","energy":0.4}]';
   assert.ok(wsOn.indexOf('You can keep a notebook') !== -1, 'the default path carries the notebook paragraph');
   assert.ok(wsOn.indexOf(CLAY_EXAMPLE) === -1, 'clay stays out while clay is off');
 
-  ws.decline();
+  // before (1dbec46b): ws.decline();
+  ws.later();
   clay.setOn(true);
   var clayOn = flMindPromptTails();
   assert.ok(clayOn.indexOf(CLAY_EXAMPLE) !== -1, 'the default path carries the clay example when on');
   assert.ok(clayOn.indexOf('Clay is light') !== -1, 'the default path carries the clay paragraph');
-  assert.ok(clayOn.indexOf(EXAMPLE) === -1, 'the notebook stays out while the notebook is off');
+  assert.ok(clayOn.indexOf(EXAMPLE) === -1, 'a session not-now leaves the notebook out of this sitting');
   clay.setOn(false);
 
   await ws.accept();
