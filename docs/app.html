@@ -15619,6 +15619,12 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 .mkt-detail-overlay,
 .skm-creator-overlay,
 .fl-tab-ctx-menu { z-index: var(--fl-z-dialog, 10000); }
+/* before (460e24b1): .rt-file-preview-overlay { z-index: 9999; } */
+/* before (460e24b1): .fl-mobile-more-sheet { z-index: 9999; } */
+/* before (460e24b1): .fl-propose-modal-backdrop { z-index: 9999; } */
+.rt-file-preview-overlay,
+.fl-mobile-more-sheet,
+div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
 /* One quiet slot. The suggest offer comes first in the DOM, so it wins while it shows. */
 #ollamaSuggestBanner.show ~ #aiSetupBanner { display: none !important; }
 /* before (77beee8a): .fl-snow-heal { margin: 8px 12px; padding: 8px; border-radius: 12px; border: 1px solid rgba(186, 206, 230, 0.55); background: rgba(16, 18, 36, 0.95); } */
@@ -15672,6 +15678,17 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
   /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHeal { order: -1; } */
   /* the empty heal bar is hidden until it has a line */
   #flSnowflakeHeal:has(> #flSnowflakeHealLine:empty) { display: none; }
+  /* before (460e24b1): with no mind the empty transcript (about 500px) sat above the composer, so Send began at y 1243 at 1280x800 and y 1303 at 768x1024, below the fold */
+  /* before (460e24b1): .chat-container stayed display: block at every width, so #chatMessages always painted before .chat-input-row */
+  /* No mind and nothing said yet: the composer paints right after the honest pills and the empty transcript follows it. DOM order and Tab order stay as they are (the transcript holds no stops while empty). */
+  @media (min-width: 601px) {
+    #tab-chat > .container:not(:has(#aiSetupBanner[style*="none"])) .chat-container:not(:has(#chatMessages .chat-message:not(.system))) {
+      display: flex;
+      flex-direction: column;
+    }
+    #tab-chat > .container:not(:has(#aiSetupBanner[style*="none"])) .chat-container:not(:has(#chatMessages .chat-message:not(.system))) > #chatMessages { order: 1; }
+    #tab-chat > .container:not(:has(#aiSetupBanner[style*="none"])) .chat-container:not(:has(#chatMessages .chat-message:not(.system))) > .chat-input-row ~ *:not(#flSnowflakeHeal) { order: 2; }
+  }
   @media (max-width: 600px) {
     /* before (e79c189f): #flSnowflakeHeal stayed in flow, so a note at 390 sat under the transcript instead of beside the fixed composer */
     #tab-chat #flSnowflakeHeal:not(:has(> #flSnowflakeHealLine:empty)) {
@@ -15716,7 +15733,8 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  #ollamaSuggestBanner .ollama-suggest-actions { flex: 0 0 auto; }
+  /* before (460e24b1): #ollamaSuggestBanner .ollama-suggest-actions { flex: 0 0 auto; } had no scroll-margin, so with the install bar up Yes and Dismiss sat under the fixed composer */
+  #ollamaSuggestBanner .ollama-suggest-actions { flex: 0 0 auto; scroll-margin-bottom: calc(64px + 148px + 56px + env(safe-area-inset-bottom, 0px) + 8px); }
   #ollamaSuggestBanner .suggest-yes,
   #ollamaSuggestBanner .suggest-dismiss { min-height: 44px; padding: 4px 10px; }
 }
@@ -56675,17 +56693,24 @@ function flMindSheetYieldToDialogs() {
     if (typeof MutationObserver !== 'function') return;
     if (document.documentElement.getAttribute('data-fl-sheet-yield') === '1') return;
     document.documentElement.setAttribute('data-fl-sheet-yield', '1');
+    // before (e79c189f): var ids = ['confirmOverlay', 'wizardOverlay', 'corsHelpOverlay', 'supportOverlay', 'suggestOverlay', 'newConvOverlay', 'meshPublishModal', 'quickHelpOverlay', 'meshIdOnboarding', 'rtFilePreviewOverlay', 'flMobileMoreSheet', 'flProposeBackdrop'];
+    // before (e79c189f): ids.forEach(function (id) {
+    // before (e79c189f):   var el = document.getElementById(id);
+    // before (e79c189f):   if (!el) return;
     function watchEl(el) {
       if (!el || el.getAttribute('data-fl-sheet-watch') === '1') return;
       el.setAttribute('data-fl-sheet-watch', '1');
       var watch = new MutationObserver(function () {
         try {
           if (!flMindSheetOpen) return;
+          // before (e79c189f): var shown = !el.hidden && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
+          // before (e79c189f): if (shown) flMindSheetClose();
           if (flMindSheetElShown(el)) flMindSheetClose({ keepFocus: true });
         } catch (eYield) {}
       });
       watch.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
     }
+    // before (e79c189f): });   (closed the ids.forEach above; the ids now come from flMindSheetDialogIds())
     flMindSheetDialogIds().forEach(function (id) { watchEl(document.getElementById(id)); });
     if (!document.body) return;
     var born = new MutationObserver(function (recs) {
@@ -56706,6 +56731,32 @@ function flMindSheetYieldToDialogs() {
   } catch (eWatch) {}
 }
 
+// Phone only: when the suggest offer (or the install bar above it) shows, bring Yes and Dismiss clear of the fixed composer and the round help buttons above it (64px nav + 148px composer + 56px buttons).
+// It only scrolls the page a little. It never presses Yes, Dismiss or Install, and it writes nothing.
+function flChatSuggestInReach() {
+  try {
+    if (typeof MutationObserver !== 'function') return;
+    var banner = document.getElementById('ollamaSuggestBanner');
+    if (!banner || document.documentElement.getAttribute('data-fl-suggest-reach') === '1') return;
+    document.documentElement.setAttribute('data-fl-suggest-reach', '1');
+    var reach = function () {
+      try {
+        if (!(window.matchMedia && window.matchMedia('(max-width: 600px)').matches)) return;
+        if (!banner.classList.contains('show')) return;
+        var actions = banner.querySelector('.ollama-suggest-actions');
+        if (!actions || !actions.scrollIntoView) return;
+        var rect = actions.getBoundingClientRect();
+        if (!rect.height || rect.bottom <= window.innerHeight - 268) return;
+        actions.scrollIntoView({ block: 'nearest' });
+      } catch (eReach) {}
+    };
+    new MutationObserver(reach).observe(banner, { attributes: true, attributeFilter: ['class'] });
+    var install = document.getElementById('flInstallBanner');
+    if (install) new MutationObserver(reach).observe(install, { attributes: true, attributeFilter: ['style'] });
+    reach();
+  } catch (eSuggest) {}
+}
+
 function flChatFoldBoot() {
   var tries = 0;
   var tick = function () {
@@ -56716,6 +56767,8 @@ function flChatFoldBoot() {
     try { ordered = flChatReadingOrder(); } catch (eOrder) { ordered = false; }
     try { flChatHealTitle(); } catch (eTitle) {}
     try { flMindSheetYieldToDialogs(); } catch (eYieldBoot) {}
+    try { flChatSuggestInReach(); } catch (eReachBoot) {}
+    // before (e79c189f): if (!placed && tries < 8 && typeof setTimeout === 'function') setTimeout(tick, 40 * tries);
     if (!(placed && ordered) && tries < 8 && typeof setTimeout === 'function') setTimeout(tick, 40 * tries);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);

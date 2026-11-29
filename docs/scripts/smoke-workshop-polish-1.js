@@ -38,7 +38,8 @@ const appMd5 = crypto.createHash('md5').update(app, 'utf8').digest('hex');
 // before (77beee8a): assert.strictEqual(appMd5, '6cdab522095b2b93c620bdddf64b4138', 'app.html md5 matches LOCK pin');
 // before (28fefa17): assert.strictEqual(appMd5, '1e7832ba375be7d759e83a49e8aba8d8', 'app.html md5 matches LOCK pin');
 // before (e79c189f): assert.strictEqual(appMd5, '06c8ea4f8fc9da3f13e18269eebac84a', 'app.html md5 matches LOCK pin');
-assert.strictEqual(appMd5, '97a1b0069e6c2ed58c6555f0135992c5', 'app.html md5 matches LOCK pin');
+// before (460e24b1): assert.strictEqual(appMd5, '97a1b0069e6c2ed58c6555f0135992c5', 'app.html md5 matches LOCK pin');
+assert.strictEqual(appMd5, '29788813f73e3675c1b0834b5c1c0103', 'app.html md5 matches LOCK pin');
 
 const lockJson = JSON.parse(lock);
 const appRows = lockJson.files['docs/app.html'];
@@ -57,7 +58,8 @@ assert.ok(appRows.some(function (r) { return r.since === 'v-gc-front-door-v0.1' 
 // before (77beee8a): assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
 // before (28fefa17): assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-mind-sheet-polish-v0.1');
 // before (e79c189f): assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-mind-sheet-polish-v0.2');
-assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-mind-sheet-polish-v0.3');
+// before (460e24b1): assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-mind-sheet-polish-v0.3');
+assert.strictEqual(appRows[appRows.length - 1].since, 'v-gc-mind-sheet-polish-v0.4');
 assert.ok(appRows.some(function (r) { return r.md5 === 'b0937409c5b8481d007069eeaa458478'; }), 'legacy clay-glass pin kept');
 assert.ok(appRows.some(function (r) { return r.md5 === 'f8dc2462a213589bd3c705a545774e48'; }), 'workshop-polish-1 pin kept');
 

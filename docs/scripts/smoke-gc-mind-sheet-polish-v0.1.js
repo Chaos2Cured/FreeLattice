@@ -155,4 +155,32 @@ assert.ok(app.indexOf('fl-tab-ctx-menu') !== -1, 'the tab menu yields the sheet'
 assert.ok(app.indexOf('keepFocus: true') !== -1, 'an open dialog keeps its own focus');
 assert.ok(app.indexOf("slot.id = 'flChatStatusSlot'") !== -1, 'slot keeps its id');
 
+// Fix 3 (460e24b1 -> this head): no-mind Send on screen at 768 and 1280, suggest in reach on a phone, dialog layer, before lines.
+const noMindRule = '#tab-chat > .container:not(:has(#aiSetupBanner[style*="none"])) .chat-container:not(:has(#chatMessages .chat-message:not(.system)))';
+assert.ok(app.indexOf('@media (min-width: 601px) {\n    ' + noMindRule + ' {\n      display: flex;\n      flex-direction: column;') !== -1, 'no mind and nothing said: the composer paints before the empty transcript on wide screens');
+assert.ok(app.indexOf(noMindRule + ' > #chatMessages { order: 1; }') !== -1, 'the empty transcript paints after the composer');
+assert.ok(app.indexOf(noMindRule + ' > .chat-input-row ~ *:not(#flSnowflakeHeal) { order: 2; }') !== -1, 'the lower toggles stay below, the heal note stays under the composer');
+assert.ok(app.indexOf('/* before (460e24b1): with no mind the empty transcript (about 500px) sat above the composer, so Send began at y 1243 at 1280x800 and y 1303 at 768x1024, below the fold */') !== -1, 'the old no-mind Send position stays as a before comment');
+assert.ok(app.indexOf('/* before (460e24b1): .chat-container stayed display: block at every width, so #chatMessages always painted before .chat-input-row */') !== -1, 'the old block layout stays as a before comment');
+assert.ok(app.indexOf('/* before (460e24b1): .rt-file-preview-overlay { z-index: 9999; } */') !== -1, 'file preview old z stays');
+assert.ok(app.indexOf('/* before (460e24b1): .fl-mobile-more-sheet { z-index: 9999; } */') !== -1, 'phone More sheet old z stays');
+assert.ok(app.indexOf('/* before (460e24b1): .fl-propose-modal-backdrop { z-index: 9999; } */') !== -1, 'proposal backdrop old z stays');
+assert.ok(app.indexOf('div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }') !== -1, 'those three join the dialog layer');
+assert.ok(app.indexOf('scroll-margin-bottom: calc(64px + 148px + 56px + env(safe-area-inset-bottom, 0px) + 8px);') !== -1, 'suggest actions clear the fixed composer and round buttons');
+const reach = between(app, 'function flChatSuggestInReach() {', 'function flChatFoldBoot() {');
+assert.ok(reach.indexOf("scrollIntoView({ block: 'nearest' })") !== -1, 'the offer scrolls into reach, nothing more');
+assert.ok(!/\.click\(|owAcceptSuggestion|owDismissSuggestion|flInstallPWA|localStorage|setItem/.test(reach), 'reach never presses Yes, Dismiss or Install and writes nothing');
+assert.ok(app.indexOf('try { flChatSuggestInReach(); } catch (eReachBoot) {}') !== -1, 'boot starts the reach watcher');
+const oldYield = [
+  "// before (e79c189f): var ids = ['confirmOverlay', 'wizardOverlay', 'corsHelpOverlay', 'supportOverlay', 'suggestOverlay', 'newConvOverlay', 'meshPublishModal', 'quickHelpOverlay', 'meshIdOnboarding', 'rtFilePreviewOverlay', 'flMobileMoreSheet', 'flProposeBackdrop'];",
+  '// before (e79c189f): ids.forEach(function (id) {',
+  '// before (e79c189f):   var el = document.getElementById(id);',
+  '// before (e79c189f):   if (!el) return;',
+  "// before (e79c189f): var shown = !el.hidden && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';",
+  '// before (e79c189f): if (shown) flMindSheetClose();',
+  "// before (e79c189f): if (!placed && tries < 8 && typeof setTimeout === 'function') setTimeout(tick, 40 * tries);"
+];
+oldYield.forEach(function (line) { assert.ok(app.indexOf(line) !== -1, 'rewritten yield/boot line is kept: ' + line.slice(0, 60)); });
+assert.ok(noMindRule.indexOf('tabindex') === -1 && app.indexOf('tabindex="1"') === -1, 'no tabindex hacks');
+
 console.log('smoke-gc-mind-sheet-polish-v0.1: PASS');
