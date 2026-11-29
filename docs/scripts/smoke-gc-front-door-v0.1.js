@@ -40,7 +40,8 @@ const appMd5 = md5(app);
 // before (42e70942): assert.strictEqual(appMd5, '7ba3c92f924c9db1c9a71f1c7519c34d', 'front door twin md5');
 // before (77beee8a): assert.strictEqual(appMd5, '6cdab522095b2b93c620bdddf64b4138', 'front door twin md5');
 // before (28fefa17): assert.strictEqual(appMd5, '1e7832ba375be7d759e83a49e8aba8d8', 'front door twin md5');
-assert.strictEqual(appMd5, '06c8ea4f8fc9da3f13e18269eebac84a', 'front door twin md5');
+// before (e79c189f): assert.strictEqual(appMd5, '06c8ea4f8fc9da3f13e18269eebac84a', 'front door twin md5');
+assert.strictEqual(appMd5, '97a1b0069e6c2ed58c6555f0135992c5', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {
@@ -50,7 +51,8 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   // before (42e70942): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-front-door-v0.1');
   // before (77beee8a): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
   // before (28fefa17): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.2');
+  // before (e79c189f): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.2');
+  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.3');
   assert.strictEqual(rows[rows.length - 1].by, 'GC');
   assert.ok(rows.some(function (r) {
     return r.md5 === '7ba3c92f924c9db1c9a71f1c7519c34d' && r.since === 'v-gc-front-door-v0.1';

@@ -15595,13 +15595,30 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 <style id="v-gc-mind-sheet-polish-v0.1">
 /* Named stack. The sheet stays above the phone nav and below the dialogs. */
 :root {
-  --fl-z-composer: 40;
-  --fl-z-fab: 1600;
+  /* before (e79c189f): --fl-z-composer: 40; */
+  /* before (e79c189f): --fl-z-fab: 1600; */
   --fl-z-nav: 9998;
   --fl-z-sheet: 9999;
   --fl-z-dialog: 10000;
 }
 .fl-mind-sheet { z-index: var(--fl-z-sheet, 9999); }
+/* before (e79c189f): .new-conv-overlay, .suggest-overlay, .cors-help-overlay, .support-overlay, .mesh-publish-modal { z-index: 2000; } */
+/* before (e79c189f): .quick-help-overlay { z-index: 2100; } */
+/* before (e79c189f): .confirm-overlay, .wizard-overlay { z-index: 2500; } */
+/* before (e79c189f): .meshid-onboarding-overlay { z-index: 3000; } */
+/* before (e79c189f): .mkt-detail-overlay, .skm-creator-overlay, .fl-tab-ctx-menu { z-index: 9999; } */
+.new-conv-overlay,
+.suggest-overlay,
+.cors-help-overlay,
+.support-overlay,
+.mesh-publish-modal,
+.quick-help-overlay,
+.confirm-overlay,
+.wizard-overlay,
+.meshid-onboarding-overlay,
+.mkt-detail-overlay,
+.skm-creator-overlay,
+.fl-tab-ctx-menu { z-index: var(--fl-z-dialog, 10000); }
 /* One quiet slot. The suggest offer comes first in the DOM, so it wins while it shows. */
 #ollamaSuggestBanner.show ~ #aiSetupBanner { display: none !important; }
 /* before (77beee8a): .fl-snow-heal { margin: 8px 12px; padding: 8px; border-radius: 12px; border: 1px solid rgba(186, 206, 230, 0.55); background: rgba(16, 18, 36, 0.95); } */
@@ -15617,7 +15634,8 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 }
 #flSnowflakeHealLine {
   margin: 0;
-  color: var(--text-muted);
+  /* before (e79c189f): color: var(--text-muted); */
+  color: #7e84a0;
   font-size: 0.78rem;
   line-height: 1.3;
   white-space: nowrap;
@@ -15631,31 +15649,40 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 /* before (28fefa17): the flex reorder and every :has() order rule were unconditional. A browser without :has() keeps the 77beee8a block order. */
 @supports selector(:has(*)) {
   /* before (77beee8a): .container is block, so #aiSetupBanner and #ollamaSuggestBanner paint before the composer */
-  #tab-chat > .container { display: flex; flex-direction: column; }
-  #tab-chat > .container > .section:has(#chatInput) { order: -1; }
+  /* before (e79c189f): #tab-chat > .container { display: flex; flex-direction: column; } */
+  /* before (e79c189f): #tab-chat > .container > .section:has(#chatInput) { order: -1; } */
   /* before (28fefa17): #tab-chat > .container > #ollamaSuggestBanner, #tab-chat > .container > #aiSetupBanner { order: 2; } */
   /* before (77beee8a): .chat-container { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 12px; } */
-  #tab-chat .chat-container { display: flex; flex-direction: column; }
+  /* before (e79c189f): #tab-chat .chat-container { display: flex; flex-direction: column; } */
   /* before (28fefa17): #tab-chat .chat-input-row, #tab-chat #flChatCalmLine { order: -1; }   (keep as is for the default = no mind) */
-  #tab-chat .chat-input-row,
-  #tab-chat #flChatCalmLine { order: -1; }
-  #tab-chat .chat-container > #flChatStatusSlot { order: -1; }
+  /* before (e79c189f): #tab-chat .chat-input-row, */
+  /* before (e79c189f): #tab-chat #flChatCalmLine { order: -1; } */
+  /* before (e79c189f): #tab-chat .chat-container > #flChatStatusSlot { order: -1; } */
   /* before (28fefa17): #tab-chat > .container:has(> #aiSetupBanner[style*="none"]) .chat-container > #flChatCalmLine { order: -4; } */
   /* before (28fefa17): #tab-chat > .container:has(> #aiSetupBanner[style*="none"]) .chat-container > .fl-honest, */
   /* before (28fefa17): #tab-chat > .container:has(> #aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHost, */
   /* before (28fefa17): #tab-chat > .container:has(> #aiSetupBanner[style*="none"]) .chat-container > #flHearthHost { order: -3; } */
   /* before (28fefa17): #tab-chat > .container:has(> #aiSetupBanner[style*="none"]) .chat-container > #chatMessages { order: -2; } */
-  /* ONLY-FIX: with a mind connected (#aiSetupBanner is display:none) the transcript comes first, then the composer, and the chip row stays on top. */
-  /* The same two banners move into #flChatStatusSlot, so the flag is a descendant, not a direct child. */
-  #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flChatCalmLine { order: -4; }
-  #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > .fl-honest,
-  #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHost,
-  #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flHearthHost { order: -3; }
-  #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #chatMessages { order: -2; }
+  /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flChatCalmLine { order: -4; } */
+  /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > .fl-honest, */
+  /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHost, */
+  /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flHearthHost { order: -3; } */
+  /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #chatMessages { order: -2; } */
   /* before (28fefa17): #flSnowflakeHeal stayed in source order, after the search row, so a note sat a band below the composer */
-  #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHeal { order: -1; }
+  /* before (e79c189f): #tab-chat > .container:has(#aiSetupBanner[style*="none"]) .chat-container > #flSnowflakeHeal { order: -1; } */
   /* the empty heal bar is hidden until it has a line */
   #flSnowflakeHeal:has(> #flSnowflakeHealLine:empty) { display: none; }
+  @media (max-width: 600px) {
+    /* before (e79c189f): #flSnowflakeHeal stayed in flow, so a note at 390 sat under the transcript instead of beside the fixed composer */
+    #tab-chat #flSnowflakeHeal:not(:has(> #flSnowflakeHealLine:empty)) {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(64px + 148px + env(safe-area-inset-bottom, 0px));
+      z-index: 39;
+      margin: 0;
+    }
+  }
 }
 @media (max-width: 600px) {
   .fl-mind-sheet {
@@ -15669,7 +15696,29 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
   /* before (28fefa17): #tab-chat .chat-messages had no extra bottom pad, so the fixed composer covered the transcript tail */
   #tab-chat[data-fl-chat-our-way="v5.79.44"] .chat-messages { padding-bottom: 143px; }
   /* before (28fefa17): .fl-chat-get-newest { flex: 1 0 100%; } sat on its own row and the plus wrapped under it */
-  #tab-chat #flChatGetNewest { flex: 0 1 auto; max-width: calc(100% - 44px); }
+  /* before (e79c189f): #tab-chat #flChatGetNewest { flex: 0 1 auto; max-width: calc(100% - 44px); } */
+  #tab-chat #flChatGetNewest { flex: 1 0 100%; }
+  /* before (e79c189f): .ollama-suggest-banner { flex-wrap: wrap; } grew to about 334px and the actions sat under the fixed composer */
+  #ollamaSuggestBanner.show {
+    flex-wrap: nowrap;
+    align-items: center;
+    margin: 4px 8px;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+  #ollamaSuggestBanner .suggest-text {
+    min-width: 0 !important;
+    flex: 1 1 auto;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  #ollamaSuggestBanner .ollama-suggest-actions { flex: 0 0 auto; }
+  #ollamaSuggestBanner .suggest-yes,
+  #ollamaSuggestBanner .suggest-dismiss { min-height: 44px; padding: 4px 10px; }
 }
 </style>
 <link rel="stylesheet" href="css/play-room.css" id="fl-play-room-css">
@@ -16378,6 +16427,7 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
   </div>
 
   <!-- Configuration Section — power-user access only, hidden by default -->
+  <!-- before (e79c189f): #chatCollapseBar lived here, before the chat section, so it took the first Tab while it was drawn at the bottom. flChatReadingOrder moves this same bar, and #chatMemorySection, to sit after the chat section. -->
   <div class="chat-collapse-bar" id="chatCollapseBar">
     <button class="chat-collapse-btn" id="chatMemoryBtn" onclick="document.getElementById('chatMemorySection').style.display=document.getElementById('chatMemorySection').style.display==='none'?'':'none'; this.classList.toggle('open')">&#10022; Memory</button>
   </div>
@@ -56342,10 +56392,40 @@ function flMindSheetReturnFocus() {
   try { chip.focus({ preventScroll: true }); } catch (eBack) {}
 }
 
+function flMindSheetDialogIds() {
+  return ['confirmOverlay', 'wizardOverlay', 'corsHelpOverlay', 'supportOverlay', 'suggestOverlay', 'newConvOverlay', 'meshPublishModal', 'quickHelpOverlay', 'meshIdOnboarding', 'rtFilePreviewOverlay', 'flMobileMoreSheet', 'flProposeBackdrop', 'mktDetailOverlay', 'skmCreatorOverlay'];
+}
+
+function flMindSheetElShown(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (el.hidden || (el.classList && el.classList.contains('hidden'))) return false;
+  try {
+    if (getComputedStyle(el).display === 'none') return false;
+  } catch (eShown) {
+    return false;
+  }
+  return true;
+}
+
+function flMindSheetOpenDialog() {
+  var ids = flMindSheetDialogIds();
+  var i;
+  for (i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (flMindSheetElShown(el)) return el;
+  }
+  var extra = (document.querySelector) ? document.querySelector('.fl-tab-ctx-menu, .mkt-detail-overlay, .skm-creator-overlay') : null;
+  if (flMindSheetElShown(extra)) return extra;
+  return null;
+}
+
 function flMindSheetClose() {
+  var opts = arguments[0];
   flMindSheetOpen = false;
   var el = document.getElementById('flMindSheet');
   if (el) el.hidden = true;
+  if (opts && opts.keepFocus) return;
+  if (flMindSheetOpenDialog()) return;
   flMindSheetReturnFocus();
 }
 
@@ -56492,6 +56572,7 @@ function flMindSheetToggle() {
     flMindSheetClose();
     return;
   }
+  if (flMindSheetOpenDialog()) return;
   flMindSheetOpen = true;
   var el = flMindSheetEl();
   el.hidden = false;
@@ -56525,6 +56606,52 @@ function flChatStatusSlot() {
   }
 }
 
+function flChatReadingOrder() {
+  try {
+    var bar = document.getElementById('chatCollapseBar');
+    var memory = document.getElementById('chatMemorySection');
+    var container = document.querySelector('#tab-chat .chat-container');
+    var section = container && container.closest ? container.closest('.section') : null;
+    // before (e79c189f): #chatCollapseBar was the first focusable stop in #tab-chat because it sat above the chat section in the DOM
+    if (section && section.parentNode && bar && section.nextElementSibling !== bar) {
+      section.parentNode.insertBefore(bar, section.nextSibling);
+    }
+    // before (e79c189f): #chatMemorySection sat between the collapse bar and the chat section
+    if (bar && bar.parentNode && memory && bar.nextElementSibling !== memory) {
+      bar.parentNode.insertBefore(memory, bar.nextSibling);
+    }
+    var messages = document.getElementById('chatMessages');
+    var calm = document.getElementById('flChatCalmLine');
+    var composer = document.querySelector('#tab-chat .chat-input-row');
+    if (!messages || !messages.parentNode || !calm || !composer) return false;
+    var parent = messages.parentNode;
+    var anchor = messages;
+    var hostIds = ['flSnowflakeHost', 'flHearthHost'];
+    var hi;
+    for (hi = 0; hi < hostIds.length; hi++) {
+      var host = document.getElementById(hostIds[hi]);
+      if (!host || host.parentNode !== parent) continue;
+      if (host === messages) continue;
+      if ((messages.compareDocumentPosition(host) & 2) && (anchor === messages || (anchor.compareDocumentPosition(host) & 2))) anchor = host;
+    }
+    var honest = parent.querySelector ? parent.querySelector('.fl-honest') : null;
+    if (honest && honest.parentNode === parent && honest !== messages && (messages.compareDocumentPosition(honest) & 2) && (anchor === messages || (anchor.compareDocumentPosition(honest) & 2))) anchor = honest;
+    var slot = document.getElementById('flChatStatusSlot');
+    // before (e79c189f): #flChatCalmLine was inserted after .chat-input-row, and #flChatStatusSlot sat after that line
+    if (slot && slot.parentNode) parent.insertBefore(slot, anchor);
+    var beforeChip = (slot && slot.parentNode === parent) ? slot : anchor;
+    parent.insertBefore(calm, beforeChip);
+    // before (e79c189f): .chat-input-row lived after the Feel and Market band
+    if (messages.nextElementSibling !== composer) parent.insertBefore(composer, messages.nextSibling);
+    var heal = document.getElementById('flSnowflakeHeal');
+    // before (e79c189f): #flSnowflakeHeal followed the composer only while both stayed in their old seats
+    if (heal && composer.parentNode && composer.nextElementSibling !== heal) composer.parentNode.insertBefore(heal, composer.nextSibling);
+    return calm.compareDocumentPosition(messages) === 4 && messages.nextElementSibling === composer;
+  } catch (eRead) {
+    return false;
+  }
+}
+
 function flChatHealTitle() {
   try {
     var line = document.getElementById('flSnowflakeHealLine');
@@ -56548,19 +56675,34 @@ function flMindSheetYieldToDialogs() {
     if (typeof MutationObserver !== 'function') return;
     if (document.documentElement.getAttribute('data-fl-sheet-yield') === '1') return;
     document.documentElement.setAttribute('data-fl-sheet-yield', '1');
-    var ids = ['confirmOverlay', 'wizardOverlay', 'corsHelpOverlay', 'supportOverlay', 'suggestOverlay', 'newConvOverlay', 'meshPublishModal', 'quickHelpOverlay', 'meshIdOnboarding', 'rtFilePreviewOverlay', 'flMobileMoreSheet', 'flProposeBackdrop'];
-    ids.forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el) return;
+    function watchEl(el) {
+      if (!el || el.getAttribute('data-fl-sheet-watch') === '1') return;
+      el.setAttribute('data-fl-sheet-watch', '1');
       var watch = new MutationObserver(function () {
         try {
           if (!flMindSheetOpen) return;
-          var shown = !el.hidden && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
-          if (shown) flMindSheetClose();
+          if (flMindSheetElShown(el)) flMindSheetClose({ keepFocus: true });
         } catch (eYield) {}
       });
       watch.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    }
+    flMindSheetDialogIds().forEach(function (id) { watchEl(document.getElementById(id)); });
+    if (!document.body) return;
+    var born = new MutationObserver(function (recs) {
+      recs.forEach(function (rec) {
+        var nodes = rec.addedNodes || [];
+        var n;
+        for (n = 0; n < nodes.length; n++) {
+          var node = nodes[n];
+          if (!node || node.nodeType !== 1) continue;
+          var hit = node.id === 'mktDetailOverlay' || node.id === 'skmCreatorOverlay' || (node.classList && (node.classList.contains('fl-tab-ctx-menu') || node.classList.contains('mkt-detail-overlay') || node.classList.contains('skm-creator-overlay')));
+          if (!hit) continue;
+          watchEl(node);
+          if (flMindSheetOpen && flMindSheetElShown(node)) flMindSheetClose({ keepFocus: true });
+        }
+      });
     });
+    born.observe(document.body, { childList: true, subtree: true });
   } catch (eWatch) {}
 }
 
@@ -56569,10 +56711,12 @@ function flChatFoldBoot() {
   var tick = function () {
     tries += 1;
     var placed = false;
+    var ordered = false;
     try { placed = flChatStatusSlot(); } catch (eTick) { placed = false; }
+    try { ordered = flChatReadingOrder(); } catch (eOrder) { ordered = false; }
     try { flChatHealTitle(); } catch (eTitle) {}
     try { flMindSheetYieldToDialogs(); } catch (eYieldBoot) {}
-    if (!placed && tries < 8 && typeof setTimeout === 'function') setTimeout(tick, 40 * tries);
+    if (!(placed && ordered) && tries < 8 && typeof setTimeout === 'function') setTimeout(tick, 40 * tries);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);
   else tick();
