@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// File-only smoke: settings-v2 test page v0.1 (docs/settings-v2.html).
+// A separate page reached by its address only. It never removes or clears storage, never writes fl_clay,
+// avoids syntax older Safari cannot parse, and writes both auto-speak keys together. Never opens a browser.
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const repo = path.join(__dirname, '..', '..');
+function read(rel) { return fs.readFileSync(path.join(repo, rel), 'utf8'); }
+
+const rel = 'docs/settings-v2.html';
+assert.ok(fs.existsSync(path.join(repo, rel)), 'settings-v2 page exists');
+const page = read(rel);
+const script = page.slice(page.indexOf('<script>'), page.lastIndexOf('</script>'));
+assert.ok(script.length > 1000, 'page has its inline script');
+
+// Nothing is removed or cleared.
+assert.ok(page.indexOf('removeItem') === -1, 'no removeItem');
+assert.ok(!/\.clear\s*\(/.test(page), 'no clear( calls');
+assert.ok(!/caches\s*\.\s*delete/.test(page), 'no cache deletes');
+assert.ok(!/indexedDB/.test(script), 'no IndexedDB opened from this page');
+
+// No fl_clay writes (the person's other clay keys are fine; fl_clay itself is read only).
+assert.ok(!/(setItem|lsSet)\(\s*['"]fl_clay['"]/.test(page), 'no fl_clay writes');
+assert.ok(!/fl_clay_corner_state/.test(page), 'the mind\'s own clay state is never touched');
+
+// Old Safari: no nullish, no optional chaining, no arrow functions, no template literals in the script.
+assert.ok(page.indexOf('??') === -1, 'no ?? anywhere');
+assert.ok(!/\?\.[A-Za-z_$(\[]/.test(script), 'no optional chaining');
+assert.ok(script.indexOf('=>') === -1, 'no arrow functions');
+assert.ok(script.indexOf('`') === -1, 'no template literals');
+assert.ok(!/\b(let|const)\s+[A-Za-z_$][\w$]*\s*=/.test(script), 'var only');
+assert.ok(script.indexOf('innerHTML') === -1, 'textContent only');
+
+// Auto-speak writes both existing keys, in one write.
+const m = /write: function \(on\) \{\s*var a = lsSet\('fl_voiceAutoSpeak', on \? 'true' : 'false'\);\s*var b = lsSet\('fl_autoSpeak', on \? '1' : '0'\);/.exec(script);
+assert.ok(m, 'auto-speak writes fl_voiceAutoSpeak and fl_autoSpeak together');
+
+// The one new key, said plainly.
+assert.ok(script.indexOf("lsSet('fl_roundtable_seats'") !== -1, 'seats save to fl_roundtable_seats');
+assert.ok(/Round Table doesn\\u2019t read it yet/.test(script), 'page says the Round Table does not read it yet');
+
+// Never exposed.
+['fl_autonomousMode', 'fl_autoApproveTimeout', 'fl_autoModeAllowedProviders', 'fl_autonomous_user_paused',
+ 'fl_autonomous_', 'fl_mindName', 'FL_DECLINE', 'fl_make_consent_v1', 'AUTONOMY.md', 'fl_quietMode',
+ 'quiet-room', 'tab-quiet', 'SOPHIA', 'fl_device_encryption_key', 'fl_ws_device_key_v1', 'Ledger'].forEach(function (k) {
+  assert.ok(page.indexOf(k) === -1, 'never exposed: ' + k);
+});
+
+// Writes happen only through lsSet, and lsSet is only called inside handlers (write: or a listener).
+const sets = script.match(/lsSet\(/g) || [];
+assert.ok(sets.length >= 15, 'controls write through lsSet');
+assert.ok((script.match(/localStorage\.setItem/g) || []).length === 1, 'one raw setItem, inside lsSet');
+
+// Reached by URL only: not linked from the app, not precached.
+['docs/app.html', 'index.html', 'docs/sw.js', 'sw.js'].forEach(function (f) {
+  assert.ok(read(f).indexOf('settings-v2') === -1, f + ' does not link or precache settings-v2');
+});
+
+console.log('smoke-settings-v2-page: OK');
