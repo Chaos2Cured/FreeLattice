@@ -36,10 +36,10 @@ function liveLines(src) {
 var live = liveLines(script);
 assert.ok(live.indexOf("lsSet('fl_trainer_auto'") === -1, 'trainer auto is display-only');
 assert.ok(script.indexOf('before (2af0b40a): switchRow(s4, {') !== -1, 'old trainer switch kept as a before comment');
-assert.ok(live.indexOf("lsGet('fl_clay_corner') === 'yes'") !== -1, 'clay corner follows the app: unset is off');
-assert.ok(live.indexOf("lsGet('fl_ws') === 'yes'") !== -1, 'notebook follows the app: unset is off');
-assert.ok(live.indexOf("lsGet('fl_bridge_on') === '1'") !== -1, 'slow letters follow the app: unset is off');
-assert.ok(page.indexOf('Planned to be on by default soon.') !== -1, 'planned-on line');
+assert.ok(live.indexOf("lsGet('fl_clay_corner') !== 'no'") !== -1, 'clay corner is on when unset');
+assert.ok(live.indexOf("lsGet('fl_ws') !== 'off'") !== -1, 'notebook is on when unset');
+assert.ok(live.indexOf("lsGet('fl_bridge_on') !== '0'") !== -1, 'slow letters are on when unset');
+assert.ok(page.indexOf('Planned to be on by default soon.') === -1, 'no planned-on line');
 assert.ok(page.indexOf('This pauses learning and sharing only.') !== -1, 'learning-pause scope line');
 assert.ok(/background:\s*#7e86a8/.test(page), 'off-track is at least 3:1 against the panel');
 assert.ok(/a:focus, button:focus/.test(page), 'focus fallback for older Safari');

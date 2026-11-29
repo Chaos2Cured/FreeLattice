@@ -124,14 +124,17 @@ assert.ok(/v-connect-port-picker-v0/.test(flint), 'Flint');
 // before (cee5cbe1): assert.strictEqual(rootSw, mainSw, 'sw identical to main');
 // before (42e70942): fold rewrote 5.79.48 back to 5.79.47, which no longer matches main.
 // before (bc1d1ab7): fold removed the 42e70942 line and rewrote 5.79.49 back to 5.79.48, which no longer matches this main.
-// Named lock: CACHE_NAME freelattice-v5.79.50. Any other worker byte still fails.
+// Named lock: CACHE_NAME freelattice-v5.79.51. Any other worker byte still fails.
 function foldNamedCache(text) {
   return text
-    .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
-    .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
+    // before (91ddf202): .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
+    // before (91ddf202): .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
+    .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+    .replace("const CACHE_NAME = 'freelattice-v5.79.51';", "const CACHE_NAME = 'freelattice-v5.79.50';");
 }
 // before (77beee8a): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.50');
-assert.strictEqual(rootSw, mainSw, 'sw matches origin/main');
+// before (91ddf202): assert.strictEqual(rootSw, mainSw, 'sw matches origin/main');
+assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.51');
 assert.strictEqual(indexHtml, app, 'index identical to docs/app.html');
 assert.ok(!/fl-connect\.js/.test(rootSw), 'soft leave sw');
 

@@ -9,7 +9,8 @@
 // v-seal-ask-settle-v0.1: the ask scrolls after its final place, and only once the panel has a box.
 // v-seal-ask-after-tap-v0.1: a Chat tap scrolls the ask after the tab's own motion, and a woken compose sleeps while the ask is open.
 // v-seal-ask-last-two-v0.1: Back from Nursery closes Nursery and leaves the ask, and the heart stays when it fits.
-// A notebook a mind can keep. Off until a person says yes.
+// before (91ddf202): A notebook a mind can keep. Off until a person says yes.
+// A notebook a mind can keep. On unless a person has said off.
 // No network. Pages stay on this device. A private page stays in the app for that mind.
 // A person's own chat line cannot private a page or ask for a seal.
 // A near-miss opening ([FL WS:], [FL-WS:], [fl_ws:], spaces before the colon)
@@ -171,7 +172,9 @@
   function isOn() {
     if (memoryOn === true) return true;
     if (memoryOn === false) return false;
-    return lsGet('fl_ws') === 'yes';
+    if (memoryOn === 'off') return false;
+    // before (91ddf202): return lsGet('fl_ws') === 'yes';
+    return lsGet('fl_ws') !== 'off';
   }
   function durableOff() { return lsGet('fl_ws') === 'off' || memoryOn === 'off'; }
   function sessionLater() { return ssGet('fl_ws_later') === '1'; }

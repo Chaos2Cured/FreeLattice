@@ -1,7 +1,8 @@
 // clay-corner.js (MIT) v-clay-corner-v0.1 v-clay-brick-1-v0.1 v-clay-voice-brush-1-v0.1
 // A small clay corner that follows the mind from page to page.
 // It only reads what the mind already said. It sends nothing.
-// Off until the person says Yes. Pause wins. The Quiet Room never arrives.
+// before (91ddf202): Off until the person says Yes. Pause wins. The Quiet Room never arrives.
+// On unless the person has said no. Pause wins. The Quiet Room never arrives.
 // v-clay-brick-1-v0.1: when The Gathering is actually open on the Tree
 // (#core-gathering un-hidden, or #place-veil is-open is-core, or
 // data-garden-room=gathering), the corner uses its Gathering card.
@@ -39,7 +40,9 @@
   }
   function isOn() {
     var boxs = storage();
-    return !!(boxs && boxs.getItem(KEY) === 'yes');
+    // before (91ddf202): return !!(boxs && boxs.getItem(KEY) === 'yes');
+    if (!boxs) return true;
+    return boxs.getItem(KEY) !== 'no';
   }
   function clip(s) {
     return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, CAP);
@@ -451,7 +454,8 @@
       root.addEventListener('scroll', nudge, true);
       root.addEventListener('storage', function (ev) {
         if (!ev || (ev.key !== KEY && String(ev.key || '').indexOf(STATE_KEY) !== 0)) return;
-        if (ev.key === KEY && ev.newValue !== 'yes') settle();
+        // before (91ddf202): if (ev.key === KEY && ev.newValue !== 'yes') settle();
+        if (ev.key === KEY && ev.newValue === 'no') settle();
         paintChrome();
       });
     }

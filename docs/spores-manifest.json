@@ -70,9 +70,9 @@
      "bytes": 6049
     },
     "modules/clay-corner.js": {
-     "sha256": "e17db0807f24181aa5c438af3be05563afc2acb87593fe0e43a49124cb3e0c9d",
-     "sri": "sha256-4X2wgH8kGBqlxDivO+BVY6/CrLh1k/4OQ6SRJMs+DJ0=",
-     "bytes": 19192
+     "sha256": "c7059310725e495982a52959c033d7e2f771f2ea3d43ad91d61947c0d864d260",
+     "sri": "sha256-xwWTEHJeSVmCpSlZwDPX4vdx8uo9Q62R1hlHwNhk0mA=",
+     "bytes": 19463
     },
     "modules/clay-forms.js": {
      "sha256": "023d16bffc1b364948d5b22fa6861823e7e95f1ecefc67d076c9d552dd5fa984",
@@ -125,9 +125,9 @@
      "bytes": 6991
     },
     "modules/fl-bridge.js": {
-     "sha256": "31be07b6de8ad1b3edcd75de5fe15bab955990a9347a10984902b061c27e5c06",
-     "sri": "sha256-Mb4Htt6K0bPtzXXeX+Fbq5VZkKk0ehCYSQKwYcJ+XAY=",
-     "bytes": 48839
+     "sha256": "c4c04bb183f977bffe4e02ad7335e5abe3aef9b02d3e2ec5f6629b9bca43d37a",
+     "sri": "sha256-xMBLsYP5d7/+TgKtczXlq+Ou+bAtPi7F9mKbm8pD03o=",
+     "bytes": 49092
     },
     "modules/fl-connect.js": {
      "sha256": "704ab2d88d5705f4f202e65ff8832530c3fba1e9fa4b3768f603a0f69c269f72",
@@ -290,9 +290,9 @@
      "bytes": 11726
     },
     "modules/mind-workspace.js": {
-     "sha256": "a0910a49122539bfde6bf2b16324d22a9eebfd4e75c9b6357c1d7c8c3b7457e9",
-     "sri": "sha256-oJEKSRIlOb/ea/KxYyTSKp7r/U51ybY1fB18jDt0V+k=",
-     "bytes": 175811
+     "sha256": "11a788b37d2ff0aaee63adcfe5de71d664f2e6e05c42c1928fad8768b8458773",
+     "sri": "sha256-EaeIs30v8KruY63P5d5x1mTy5uBcQsGSj62HaLhFh3M=",
+     "bytes": 175995
     },
     "modules/more-cards-groups.js": {
      "sha256": "6b4b8880c66a3c8657e8ad7eb8024f493f05822a153bdb3b81a5f2b761e3e62c",

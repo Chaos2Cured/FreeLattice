@@ -1,6 +1,7 @@
 // fl-bridge.js (MIT) v-bridge-knock-v0.1
 // v-workspace-handoff-v0.1 v-tree-workspace-handoff-v0.1
-// Slow letters to Celeste. Default off. This file never calls the network.
+// before (91ddf202): Slow letters to Celeste. Default off. This file never calls the network.
+// Slow letters to Celeste. On unless a person has said off. This file never calls the network.
 // A letter is sealed here. A person sends it, by their own mail app or by the desktop door.
 (function (root, factory) {
   var api = factory(root);
@@ -55,7 +56,8 @@
 
   var dbOpens = 0;
   var armedListeners = 0;
-  var onMem = false;
+  // before (91ddf202): var onMem = false;
+  var onMem = true;
   var keyMem = null;
   var mem = { outbox: {}, inbox: {}, consent: {} };
   var booted = false;
@@ -75,7 +77,8 @@
   function isOn() {
     var ls = storage();
     if (!ls) return onMem;
-    try { return ls.getItem(ON_KEY) === '1'; } catch (e) { return false; }
+    // before (91ddf202): try { return ls.getItem(ON_KEY) === '1'; } catch (e) { return false; }
+    try { return ls.getItem(ON_KEY) !== '0'; } catch (e) { return true; }
   }
 
   function setOn(v) {

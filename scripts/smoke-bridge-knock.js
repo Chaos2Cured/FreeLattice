@@ -49,7 +49,11 @@ async function main() {
   };
   ok(bridge.canonical(base) === bridge.canonical(flipped), 'canonical hash input is stable under key reorder');
 
-  ok(bridge.isOn() === false, 'bridge starts off');
+  // before (91ddf202): ok(bridge.isOn() === false, 'bridge starts off');
+  ok(bridge.isOn() === true, 'bridge starts on when nothing is saved');
+  ok(bridge.promptDelta().indexOf('[FL_BRIDGE:') !== -1, 'on means a prompt delta');
+  bridge.setOn(false);
+  ok(bridge.isOn() === false, 'a saved off stays off');
   ok(bridge.promptDelta() === '', 'off means no prompt delta');
   ok(bridge.listenerCount() === 0, 'off means no listeners');
   var offSeen = bridge.consumeReply('Hi [FL_BRIDGE: {"op":"draft","subject":"s","body":"n"}] there');

@@ -1,5 +1,6 @@
 // smoke-workspace-core.js (MIT) v-workspace-core-v0.1
-// Node only. The notebook stays off until a person says yes.
+// before (91ddf202): Node only. The notebook stays off until a person says yes.
+// Node only. The notebook is on unless a person has said off.
 var fs = require('fs');
 var path = require('path');
 var assert = require('assert');
@@ -206,57 +207,29 @@ async function drain() {
 }
 
 (async function () {
-  check(ws.isOn() === false, 'starts off');
-  check(ws.promptDelta() === '', 'off means no prompt delta');
-  check(ws.dbOpens() === 0, 'off means no IndexedDB open');
-  check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
+  // before (91ddf202): check(ws.isOn() === false, 'starts off');
+  check(ws.isOn() === true, 'starts on when nothing is saved');
   var opener = document.getElementById('fl-ws-open');
   check(!!opener && opener.style.minHeight === '44px', 'notebook button is 44px');
+  check(document.getElementById('fl-ws-consent') == null, 'no consent offer when the notebook is already on');
+
+  ws.decline();
+  check(ws.isOn() === false, 'a saved off stays off');
+  check(ws.promptDelta() === '', 'off means no prompt delta');
+  check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
+
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  check(ws.isOn() === false, 'off survives a reset');
+  check(ws.dbOpens() === 0, 'off means no IndexedDB open after reset');
 
   var seen = ws.consumeReply('Hello [FL_WS: {"op":"write","title":"Today","text":"secret"}] there');
   check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while off');
   check(seen.visible.indexOf('secret') === -1, 'the tag body does not stay visible');
   check(seen.visible.indexOf('Hello') !== -1 && seen.visible.indexOf('there') !== -1, 'words around the tag stay');
-  check(document.getElementById('fl-ws-consent') != null, 'consent offer appears');
-  var consentCount = 0;
-  walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount += 1; });
-  ws.consumeReply('Again [FL_WS: {"op":"open","title":"Other"}]');
-  var consentCount2 = 0;
-  walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount2 += 1; });
-  check(consentCount2 === consentCount, 'consent offer appears once');
-  check(ws.dbOpens() === 0, 'offer does not open IndexedDB');
-  await drain();
-  check(ws.dbOpens() === 0, 'stripped tag stores nothing');
-
-  var buttons = [];
-  walk(document.getElementById('fl-ws-consent'), function (node) {
-    if (node.tagName === 'BUTTON') buttons.push(node);
-  });
-  check(buttons.length === 3 && buttons.every(function (b) { return b.style.minHeight === '44px'; }), 'consent buttons are 44px');
-  buttons[1].click();
-  check(document.getElementById('fl-ws-consent') == null, 'not now hides the offer');
-  ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"no"}]');
-  check(document.getElementById('fl-ws-consent') == null, 'not now does not ask again this session');
-  check(ws.dbOpens() === 0, 'not now stores nothing');
-
-  global.sessionStorage.removeItem('fl_ws_later');
-  ws.resetForSmoke();
-  ws.bindClock(function () { return now; });
-  ws.consumeReply('[FL_WS: {"op":"open","title":"Next"}]');
-  check(document.getElementById('fl-ws-consent') != null, 'not now asks again next session');
-
-  buttons = [];
-  walk(document.getElementById('fl-ws-consent'), function (node) {
-    if (node.tagName === 'BUTTON') buttons.push(node);
-  });
-  buttons[2].click();
-  check(ws.isOn() === false, 'off stays off');
-  ws.resetForSmoke();
-  ws.bindClock(function () { return now; });
-  ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"still no"}]');
   check(document.getElementById('fl-ws-consent') == null, 'off never asks again');
-  check(ws.promptDelta() === '', 'off wake is empty');
   check(ws.dbOpens() === 0, 'off still has not opened IndexedDB');
+  check(ws.promptDelta() === '', 'off wake is empty');
   check(document.getElementById('fl-ws-panel') == null, 'panel stays out of the DOM');
 
   global.localStorage.removeItem('fl_ws');
