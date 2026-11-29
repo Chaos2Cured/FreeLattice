@@ -276,7 +276,10 @@
     healLine.id = 'flSnowflakeHealLine';
     healHost.appendChild(healLine);
     var row = d.getElementById('flChatSearchRow');
-    if (row && row.parentNode) row.parentNode.insertBefore(healHost, row.nextSibling);
+    var composer = d.querySelector('.chat-input-row');
+    // before (77beee8a): row.parentNode.insertBefore(healHost, row.nextSibling);
+    if (composer && composer.parentNode) composer.parentNode.insertBefore(healHost, composer.nextSibling);
+    else if (row && row.parentNode) row.parentNode.insertBefore(healHost, row.nextSibling);
     else if (host && host.parentNode) host.parentNode.insertBefore(healHost, host);
     else d.body.appendChild(healHost);
     return healHost;
