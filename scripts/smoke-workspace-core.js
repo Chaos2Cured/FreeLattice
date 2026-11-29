@@ -214,25 +214,45 @@ async function drain() {
   check(document.getElementById('fl-ws-consent') == null, 'no consent offer when the notebook is already on');
   check(global.localStorage.getItem('fl_ws') == null, 'being on by default writes no fl_ws');
 
+  var power = document.getElementById('fl-ws-power');
+  check(!!power && power.style.minHeight === '44px', 'Turn off notebook sits beside the notebook door');
+  check(power.style.fontSize === '16px' && power.style.opacity === '1', 'the Off control is 16px at full opacity');
+  check(power.textContent === 'Turn off notebook', 'Off control label');
+  check(document.getElementById('fl-ws-panel') == null, 'Off is reachable without opening the panel');
+
   opener.click();
   await drain();
   var panel = document.getElementById('fl-ws-panel');
   check(!!panel, 'the notebook panel opens when on');
   var turnOff = document.getElementById('fl-ws-turn-off');
   check(!!turnOff && turnOff.style.minHeight === '44px', 'a quiet Turn off notebook control is in the panel');
-  check(turnOff.textContent === 'Turn off notebook', 'Off control label');
+  check(turnOff.style.fontSize === '16px' && turnOff.style.opacity === '1', 'the panel Off control is 16px at full opacity');
+  check(turnOff.textContent === 'Turn off notebook', 'panel Off control label');
   check(global.localStorage.getItem('fl_ws') == null, 'opening the panel writes no fl_ws');
-  turnOff.click();
+  // Close the panel without writing, then use the door-side control (not two menus deep).
+  opener.click();
+  check(document.getElementById('fl-ws-panel') == null, 'a second tap closes the panel');
+  check(global.localStorage.getItem('fl_ws') == null, 'closing the panel writes no fl_ws');
+  power.click();
   check(ws.isOn() === false, 'a tap on Turn off notebook turns it off');
   check(global.localStorage.getItem('fl_ws') === 'off', 'Off writes fl_ws=off only on a tap');
-  check(document.getElementById('fl-ws-panel') == null, 'Off closes the panel');
+  check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
   check(ws.promptDelta() === '', 'off means no prompt delta');
+  check(power.textContent === 'Turn on notebook', 'the same place offers Turn on notebook once off');
+  check(power.style.fontSize === '16px' && power.style.opacity === '1', 'the On control is 16px at full opacity');
+  power.click();
+  check(ws.isOn() === true, 'a tap on Turn on notebook turns it on');
+  check(global.localStorage.getItem('fl_ws') === 'yes', 'On writes fl_ws=yes only on a tap');
+  power.click();
+  check(ws.isOn() === false, 'Turn off still works after a turn on');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'Off after On writes fl_ws=off');
 
   ws.resetForSmoke();
   ws.bindClock(function () { return now; });
   check(ws.isOn() === false, 'a saved off stays off');
   check(ws.isOn() === false, 'off survives a reset');
-  check(ws.dbOpens() === 0, 'off means no IndexedDB open after reset');
+  check(ws.dbOpens() === 0, 'off means no IndexedDB open');
+  check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
 
   var seen = ws.consumeReply('Hello [FL_WS: {"op":"write","title":"Today","text":"secret"}] there');
   check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while off');
@@ -260,8 +280,10 @@ async function drain() {
   var consentCount2 = 0;
   walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount2 += 1; });
   check(consentCount2 === consentCount, 'consent offer appears once');
+  check(ws.dbOpens() === 0, 'offer does not open IndexedDB');
   check(global.localStorage.getItem('fl_ws') == null, 'the consent offer writes no fl_ws');
   await drain();
+  check(ws.dbOpens() === 0, 'stripped tag stores nothing');
   check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while the offer is up');
 
   var buttons = [];

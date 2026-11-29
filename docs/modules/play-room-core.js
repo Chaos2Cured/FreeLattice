@@ -155,10 +155,16 @@
     return false;
   }
 
+  function noIdFail() {
+    return { ok: false, reason: 'no-identity', line: "Make this device's ID first. Creates a key and ID on this device. Nothing is sent." };
+  }
   function ensureIdentity() {
     var B = root.FLBridge;
-    if (!B || typeof B.ensureKey !== 'function') return Promise.reject(new Error('no-identity'));
-    return Promise.resolve(B.ensureKey()).then(function (id) {
+    // before (87c4a2c4): if (!B || typeof B.ensureKey !== 'function') return Promise.reject(new Error('no-identity'));
+    // before (87c4a2c4): return Promise.resolve(B.ensureKey()).then(function (id) {
+    var load = B && (typeof B.loadExistingKey === 'function' ? B.loadExistingKey : B.ensureKey);
+    if (!B || typeof load !== 'function') return Promise.reject(new Error('no-identity'));
+    return Promise.resolve(load.call(B)).then(function (id) {
       if (!id || !id.keyPair || !id.keyPair.privateKey || !id.keyPair.publicKey) {
         throw new Error('no-identity');
       }
@@ -624,7 +630,11 @@
           });
         });
       });
-    }, function () {
+    // before (87c4a2c4): }, function () {
+    // before (87c4a2c4):   return { ok: false, reason: 'seal', line: 'This device could not seal that yet.' };
+    // before (87c4a2c4): });
+    }, function (err) {
+      if (err && String(err.message || err) === 'no-identity') return noIdFail();
       return { ok: false, reason: 'seal', line: 'This device could not seal that yet.' };
     });
   }
@@ -689,7 +699,11 @@
             });
           });
         });
-      }, function () {
+      // before (87c4a2c4): }, function () {
+      // before (87c4a2c4):   return { ok: false, reason: 'seal', line: 'This device could not seal that yet.' };
+      // before (87c4a2c4): });
+      }, function (err) {
+        if (err && String(err.message || err) === 'no-identity') return noIdFail();
         return { ok: false, reason: 'seal', line: 'This device could not seal that yet.' };
       });
     });

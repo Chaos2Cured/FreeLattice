@@ -85,8 +85,11 @@ async function main() {
   ok(existing == null, 'no Mesh ID is present before a tap');
   ok(mintCalls === 0, 'loadExistingKey does not mint a Mesh ID');
   ok(store.fl_meshid_exists == null && store.fl_meshid_display == null, 'no fl_meshid_* is written without a tap');
-  var idByTap = await bridge.ensureKey();
-  ok(mintCalls === 1 && idByTap && idByTap.keyPair, 'ensureKey mints only when asked, as a tap would');
+  var stillNone = await bridge.ensureKey();
+  ok(stillNone == null && mintCalls === 0, 'ensureKey no longer mints; it only reads');
+  ok(typeof bridge.mintNewKey === 'function', 'mintNewKey is the tap path');
+  var idByTap = await bridge.mintNewKey();
+  ok(mintCalls === 1 && idByTap && idByTap.keyPair, 'mintNewKey mints only when asked, as a tap would');
   ok(store.fl_meshid_exists === 'true', 'a tap may write fl_meshid_*');
   delete global.MeshIdentity;
   if (hadLS) Object.defineProperty(global, 'localStorage', hadLS);

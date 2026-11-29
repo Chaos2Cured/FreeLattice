@@ -1982,7 +1982,35 @@
     var no = button('Not now');
     if (yes) {
       yes.id = 'fl-ws-handoff-prepare';
-      yes.addEventListener('click', function () { track(prepareHandoff(ask.pageId)); });
+      yes.addEventListener('click', function () {
+        var B = null;
+        try { B = root.FLBridge || null; } catch (eB) { B = null; }
+        var load = B && (typeof B.loadExistingKey === 'function' ? B.loadExistingKey : null);
+        var go = function () { return prepareHandoff(ask.pageId); };
+        if (!load) { track(go()); return; }
+        track(Promise.resolve(load.call(B)).then(function (id) {
+          if (id && id.keyPair) return go();
+          var parent = yes.parentNode || hostEl;
+          if (parent && !parent.querySelector('#fl-ws-need-id')) {
+            var note = d.createElement('p');
+            note.id = 'fl-ws-need-id';
+            note.style.cssText = 'margin:8px 0 0;max-width:100%;overflow-wrap:anywhere;';
+            note.textContent = "Make this device's ID first. Creates a key and ID on this device. Nothing is sent.";
+            parent.appendChild(note);
+            if (B && typeof B.mintNewKey === 'function') {
+              var make = button("Make this device's ID");
+              if (make) {
+                make.id = 'fl-bridge-make-id';
+                make.addEventListener('click', function () {
+                  return track(Promise.resolve(B.mintNewKey()).then(function () { return go(); }));
+                });
+                parent.appendChild(make);
+              }
+            }
+          }
+          return { ok: false, reason: 'no-identity' };
+        }));
+      });
     }
     if (no) {
       no.id = 'fl-ws-handoff-not-now';
@@ -3484,6 +3512,7 @@
     try { if (root.sessionStorage) root.sessionStorage.removeItem('fl_ws_later'); } catch (e) {}
     hideConsent();
     ensureButton();
+    paintPower();
     return track(refreshWake().then(function () {
       return restoreSealAsks().then(function () { return offerRestore(); });
     }));
@@ -3495,6 +3524,7 @@
     personWake = '';
     removePanel();
     hideConsent();
+    paintPower();
   }
   function decline() {
     memoryOn = 'off';
@@ -3503,6 +3533,7 @@
     personWake = '';
     removePanel();
     hideConsent();
+    paintPower();
   }
   function whenText(ts) {
     try { return new Date(ts).toISOString().slice(0, 16).replace('T', ' '); }
@@ -3531,8 +3562,7 @@
           var offBtn = button('Turn off notebook');
           if (offBtn) {
             offBtn.id = 'fl-ws-turn-off';
-            offBtn.style.fontSize = '0.85rem';
-            offBtn.style.opacity = '0.85';
+            stylePower(offBtn);
             offBtn.addEventListener('click', function () {
               // Writes fl_ws='off' only on this tap. Pages stay; nothing is deleted.
               decline();
@@ -3667,6 +3697,43 @@
     if (parent) parent.appendChild(panel);
     track(renderPanel(panel).then(function () { ensureAskDock(); }));
   }
+  function stylePower(btn) {
+    if (!btn) return;
+    btn.style.minHeight = '44px';
+    btn.style.fontSize = '16px';
+    btn.style.opacity = '1';
+  }
+  function onPowerTap() {
+    if (isOn()) decline();
+    else accept();
+    paintPower();
+  }
+  function paintPower() {
+    var d = doc();
+    if (!d || !d.getElementById) return;
+    var ids = ['fl-ws-power', 'fl-ws-power-tools', 'fl-ws-turn-off'];
+    var i;
+    for (i = 0; i < ids.length; i++) {
+      var el = d.getElementById(ids[i]);
+      if (!el) continue;
+      stylePower(el);
+      el.textContent = isOn() ? 'Turn off notebook' : 'Turn on notebook';
+    }
+  }
+  function ensurePower(id, afterEl) {
+    var d = doc();
+    if (!d || !d.getElementById || !afterEl) return;
+    var btn = d.getElementById(id);
+    if (!btn) {
+      btn = button(isOn() ? 'Turn off notebook' : 'Turn on notebook');
+      if (!btn) return;
+      btn.id = id;
+      btn.addEventListener('click', onPowerTap);
+      if (afterEl.parentNode) afterEl.parentNode.insertBefore(btn, afterEl.nextSibling);
+    }
+    stylePower(btn);
+    paintPower();
+  }
   function ensureButton() {
     var d = doc();
     if (!d || !d.createElement || !d.getElementById) return;
@@ -3684,8 +3751,11 @@
         else if (d.body) d.body.appendChild(btn);
       }
     }
+    var opener = d.getElementById('fl-ws-open');
+    if (opener) ensurePower('fl-ws-power', opener);
     ensureToolsNotebook();
     paintBadge();
+    paintPower();
   }
   function ensureToolsNotebook() {
     var d = doc();
@@ -3704,6 +3774,7 @@
       showConsent(btn);
     });
     home.appendChild(btn);
+    ensurePower('fl-ws-power-tools', btn);
   }
   function hideRestoreCard() {
     var d = doc();

@@ -304,15 +304,19 @@ function connectHost() {
     // before (91ddf202): assert.strictEqual(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8'), mainSw, 'root sw.js byte-identical to main');
     function foldNamedCache(text) {
       return text
+        // before (87c4a2c4): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+        // before (87c4a2c4): .replace("const CACHE_NAME = 'freelattice-v5.79.51';", "const CACHE_NAME = 'freelattice-v5.79.50';");
         .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
-        .replace("const CACHE_NAME = 'freelattice-v5.79.51';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+        .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+        .replace("const CACHE_NAME = 'freelattice-v5.79.52';", "const CACHE_NAME = 'freelattice-v5.79.50';");
     }
     const rootSwNow = fs.readFileSync(path.join(repo, 'sw.js'), 'utf8');
-    assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.51');
+    // before (87c4a2c4): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.51');
+    assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.52');
     const changed = execSync('git diff --name-only origin/main', { cwd: repo, encoding: 'utf8' }).split('\n');
     // before (91ddf202): assert.ok(!changed.includes('docs/sw.js'), 'docs/sw.js untouched');
     if (changed.includes('docs/sw.js')) {
-      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.51');
+      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.52');
     }
     const added = execSync('git diff origin/main -- docs/app.html docs/modules/fl-connect.js', { cwd: repo, encoding: 'utf8' })
       .split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'));

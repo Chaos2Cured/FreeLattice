@@ -173,16 +173,19 @@ function routes(map) {
 
   const live = read('sw.js').match(/^\s*const CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
   // before (91ddf202): assert.strictEqual(live && live[1], '5.79.50', 'live cache');
-  assert.strictEqual(live && live[1], '5.79.51', 'live cache');
+  // before (87c4a2c4): assert.strictEqual(live && live[1], '5.79.51', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.52', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const worker = crypto.createHash('md5').update(read('sw.js'), 'utf8').digest('hex');
   assert.strictEqual(lock.files['sw.js'].slice(-1)[0].md5, worker, 'sw lock row');
   assert.strictEqual(lock.files['docs/sw.js'].slice(-1)[0].md5, worker, 'docs sw lock row');
   // before (91ddf202): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-gc-desktop-catch-up-v0.1', 'worker since');
-  assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-defaults-on-v0.1', 'worker since');
+  // before (87c4a2c4): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-defaults-on-v0.1', 'worker since');
+  assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-reach-v0.1', 'worker since');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '5a7b81d2c0845474a3cde222e10f529f'; }), 'the chip worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '37eeb440175c86e9559662e7a5be9f32'; }), 'the desktop catch-up worker row stays');
+  assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '07fbf98cde76263454900c2cfe0306fb'; }), 'the defaults-on worker row stays');
 
   console.log('smoke-gc-desktop-catch-up-v0.1: PASS');
 })().catch(function (err) {

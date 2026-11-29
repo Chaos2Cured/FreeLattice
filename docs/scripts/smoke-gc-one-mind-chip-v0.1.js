@@ -340,7 +340,8 @@ function findId(node, id) {
   const live = read('sw.js').match(/^\s*const CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
   // before (bc1d1ab7): assert.strictEqual(live && live[1], '5.79.49', 'live cache');
   // before (91ddf202): assert.strictEqual(live && live[1], '5.79.50', 'live cache');
-  assert.strictEqual(live && live[1], '5.79.51', 'live cache');
+  // before (87c4a2c4): assert.strictEqual(live && live[1], '5.79.51', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.52', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const twin = crypto.createHash('md5').update(app, 'utf8').digest('hex');

@@ -53,6 +53,8 @@
     fpWait: 'The fingerprint is not ready yet.',
     // before (7f2b2e86): the card minted a Mesh ID on load and then showed the fingerprint.
     makeId: "Make this device's ID",
+    makeIdNote: 'Creates a key and ID on this device. Nothing is sent.',
+    needId: "Make this device's ID first.",
     trusted: 'a trusted outside mind'
   };
 
@@ -606,9 +608,31 @@
     });
   }
 
-  // before (7f2b2e86): function ensureKey() read an existing key or minted one, including
-  // MeshIdentity.createIdentity, on the first call. paint() called it on load, so opening
-  // the app with Slow letters on minted a Mesh ID without a tap.
+  // before (7f2b2e86): function ensureKey() {
+  // before (7f2b2e86):   if (keyMem && keyMem.keyPair && keyMem.keyPair.privateKey) return Promise.resolve(keyMem);
+  // before (7f2b2e86):   var live = readLiveIdentity();
+  // before (7f2b2e86):   if (live) { keyMem = live; return Promise.resolve(keyMem); }
+  // before (7f2b2e86):   return readIdbIdentity().then(function (found) {
+  // before (7f2b2e86):     if (found) { keyMem = found; return keyMem; }
+  // before (7f2b2e86):     if (isGarden() && root.TreeKin && typeof root.TreeKin.makeIdentity === 'function') {
+  // before (7f2b2e86):       return Promise.resolve(root.TreeKin.makeIdentity('this device')).then(function (id) {
+  // before (7f2b2e86):         if (id && id.keyPair && id.keyPair.privateKey) {
+  // before (7f2b2e86):           keyMem = { keyPair: id.keyPair, cryptoType: id.cryptoType || 'ed25519', source: 'tree' };
+  // before (7f2b2e86):           return keyMem;
+  // before (7f2b2e86):         }
+  // before (7f2b2e86):         return mintFresh();
+  // before (7f2b2e86):       }, mintFresh);
+  // before (7f2b2e86):     }
+  // before (7f2b2e86):     if (!isGarden() && root.MeshIdentity && typeof root.MeshIdentity.createIdentity === 'function') {
+  // before (7f2b2e86):       return Promise.resolve(root.MeshIdentity.createIdentity()).then(function () {
+  // before (7f2b2e86):         var again = readLiveIdentity();
+  // before (7f2b2e86):         if (again) { keyMem = again; return keyMem; }
+  // before (7f2b2e86):         return mintFresh();
+  // before (7f2b2e86):       }, mintFresh);
+  // before (7f2b2e86):     }
+  // before (7f2b2e86):     return mintFresh();
+  // before (7f2b2e86):   }, mintFresh);
+  // before (7f2b2e86): }
   function loadExistingKey() {
     if (keyMem && keyMem.keyPair && keyMem.keyPair.privateKey) return Promise.resolve(keyMem);
     var live = readLiveIdentity();
@@ -645,10 +669,11 @@
   }
 
   function ensureKey() {
-    return loadExistingKey().then(function (found) {
-      if (found) return found;
-      return mintNewKey();
-    });
+    // before (87c4a2c4): return loadExistingKey().then(function (found) {
+    // before (87c4a2c4):   if (found) return found;
+    // before (87c4a2c4):   return mintNewKey();
+    // before (87c4a2c4): });
+    return loadExistingKey();
   }
 
   function bridgeDb() {
@@ -714,7 +739,9 @@
 
   function sealKnock() {
     if (!isOn()) return Promise.resolve({ ok: false, reason: 'off' });
-    return ensureKey().then(function () {
+    // before (87c4a2c4): return ensureKey().then(function () {
+    return ensureKey().then(function (id) {
+      if (!id || !id.keyPair) return { ok: false, reason: 'no-identity', line: WORDS.needId };
       return loadRows('outbox').then(function () {
         return loadRows('consent');
       }).then(function () {
@@ -901,9 +928,12 @@
   function sealPageLetter(spec) {
     if (!isOn()) return Promise.resolve({ ok: false, reason: 'off', sent: false });
     spec = spec || {};
-    return ensureKey().then(function () {
+    // before (87c4a2c4): return ensureKey().then(function () {
+    return ensureKey().then(function (id) {
+      if (!id || !id.keyPair) return { ok: false, reason: 'no-identity', line: WORDS.needId, sent: false };
       return loadRows('outbox').then(function () { return loadRows('consent'); });
-    }).then(function () {
+    }).then(function (early) {
+      if (early && early.ok === false) return early;
       if (!firstKnockDone()) return { ok: false, reason: 'knock', sent: false };
       var filtered = filterLetter({ body: spec.body == null ? '' : String(spec.body) });
       if (((filtered.held.quiet || 0) + (filtered.held.private || 0) + (filtered.held.key || 0)) > 0 && !filtered.body) {
@@ -943,7 +973,9 @@
       row.held = filtered.held;
       return Promise.resolve({ ok: false, reason: 'held', held: filtered.held, line: heldLine(filtered.held) });
     }
-    return ensureKey().then(function () {
+    // before (87c4a2c4): return ensureKey().then(function () {
+    return ensureKey().then(function (id) {
+      if (!id || !id.keyPair) return { ok: false, reason: 'no-identity', line: WORDS.needId };
       var letter = {
         kind: 'letter',
         subject: row.letter && row.letter.subject || '',
@@ -1261,8 +1293,14 @@
     var panel = el('div');
     panel.id = 'fl-bridge-panel';
     card.appendChild(panel);
-    // before (7f2b2e86): ensureKey().then(...) minted a Mesh ID so the fingerprint could show on load.
-    function appendCompose() {
+    // before (7f2b2e86): ensureKey().then(function () {
+    // before (7f2b2e86):   if (gen !== paintGen) return null;
+    // before (7f2b2e86):   return loadRows('outbox').then(function () { return loadRows('consent'); });
+    // before (7f2b2e86): }).then(function () {
+    // before (7f2b2e86):   if (gen !== paintGen || !keyMem || !keyMem.keyPair) return null;
+    // before (7f2b2e86):   return fingerprintOfKey(keyMem.keyPair.publicKey);
+    // before (7f2b2e86): }).then(function (hex) {
+    function appendCompose(hasId) {
       panel.appendChild(el('label', WORDS.subject));
       var subject = el('input');
       subject.id = 'fl-bridge-subject';
@@ -1282,17 +1320,23 @@
         panel.appendChild(note);
         return paintRows(panel);
       }));
-      tools.appendChild(button(WORDS.sealLetter, 'fl-bridge-seal-letter', function () {
-        var saved = savePersonDraft(subject.value, body.value);
-        return sealDraft(saved.row).then(function (res) {
-          if (res && res.line) {
-            var note = el('p', res.line);
-            note.id = 'fl-bridge-held';
-            panel.appendChild(note);
-          }
-          return paintRows(panel);
-        });
-      }));
+      if (hasId) {
+        tools.appendChild(button(WORDS.sealLetter, 'fl-bridge-seal-letter', function () {
+          var saved = savePersonDraft(subject.value, body.value);
+          return sealDraft(saved.row).then(function (res) {
+            if (res && res.line) {
+              var note = el('p', res.line);
+              note.id = 'fl-bridge-held';
+              panel.appendChild(note);
+            }
+            return paintRows(panel);
+          });
+        }));
+      } else {
+        var need = el('p', WORDS.needId);
+        need.id = 'fl-bridge-need-id';
+        tools.appendChild(need);
+      }
       panel.appendChild(tools);
       if (!hasDoor()) panel.appendChild(el('p', WORDS.doorWeb));
       panel.appendChild(el('label', WORDS.paste));
@@ -1311,8 +1355,11 @@
       var ready = Promise.resolve(null);
       if (!found || !found.keyPair) {
         panel.appendChild(button(WORDS.makeId, 'fl-bridge-make-id', function () {
-          return ensureKey().then(paint);
+          return mintNewKey().then(paint);
         }));
+        var makeNote = el('p', WORDS.makeIdNote);
+        makeNote.id = 'fl-bridge-make-id-note';
+        panel.appendChild(makeNote);
       } else {
         var fp = el('p', WORDS.preparing);
         fp.id = 'fl-bridge-fp';
@@ -1339,7 +1386,7 @@
       }
       return ready.then(function () {
         if (gen !== paintGen) return;
-        appendCompose();
+        appendCompose(!!(found && found.keyPair));
         return paintRows(panel);
       });
     }).catch(function () {
@@ -1385,6 +1432,7 @@
     dbOpens: opens,
     listenerCount: listenerCount,
     loadExistingKey: loadExistingKey,
+    mintNewKey: mintNewKey,
     ensureKey: ensureKey,
     sealKnock: sealKnock,
     sealDraft: sealDraft,
