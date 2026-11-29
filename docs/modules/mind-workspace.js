@@ -1982,6 +1982,7 @@
     var no = button('Not now');
     if (yes) {
       yes.id = 'fl-ws-handoff-prepare';
+      // before (8f36570d): yes.addEventListener('click', function () { track(prepareHandoff(ask.pageId)); });
       yes.addEventListener('click', function () {
         var B = null;
         try { B = root.FLBridge || null; } catch (eB) { B = null; }
@@ -2000,9 +2001,17 @@
             if (B && typeof B.mintNewKey === 'function') {
               var make = button("Make this device's ID");
               if (make) {
-                make.id = 'fl-bridge-make-id';
+                // A second #fl-bridge-make-id would clash with the Connect card.
+                make.id = 'fl-ws-handoff-make-id';
                 make.addEventListener('click', function () {
-                  return track(Promise.resolve(B.mintNewKey()).then(function () { return go(); }));
+                  // Making an ID is this tap only. Preparing the letter is a later tap.
+                  return track(Promise.resolve(B.mintNewKey()).then(function () {
+                    if (note && note.parentNode) {
+                      note.textContent = "This device now has an ID. Prepare the letter when you are ready.";
+                    }
+                    if (make.parentNode) make.parentNode.removeChild(make);
+                    return { ok: true, reason: 'id-ready' };
+                  }));
                 });
                 parent.appendChild(make);
               }
@@ -3562,6 +3571,8 @@
           var offBtn = button('Turn off notebook');
           if (offBtn) {
             offBtn.id = 'fl-ws-turn-off';
+            // before (8f36570d): offBtn.style.fontSize = '0.85rem';
+            // before (8f36570d): offBtn.style.opacity = '0.85';
             stylePower(offBtn);
             offBtn.addEventListener('click', function () {
               // Writes fl_ws='off' only on this tap. Pages stay; nothing is deleted.
@@ -3708,16 +3719,23 @@
     else accept();
     paintPower();
   }
+  function powerLabel() {
+    // Plain notebook wording so the control is not read as a Clay switch.
+    return isOn() ? 'Notebook: On / Turn off' : 'Notebook: Off / Turn on';
+  }
   function paintPower() {
     var d = doc();
     if (!d || !d.getElementById) return;
-    var ids = ['fl-ws-power', 'fl-ws-power-tools', 'fl-ws-turn-off'];
-    var i;
-    for (i = 0; i < ids.length; i++) {
-      var el = d.getElementById(ids[i]);
-      if (!el) continue;
-      stylePower(el);
-      el.textContent = isOn() ? 'Turn off notebook' : 'Turn on notebook';
+    // before (8f36570d): var ids = ['fl-ws-power', 'fl-ws-power-tools', 'fl-ws-turn-off'];
+    var door = d.getElementById('fl-ws-power');
+    if (door) {
+      stylePower(door);
+      door.textContent = powerLabel();
+    }
+    var off = d.getElementById('fl-ws-turn-off');
+    if (off) {
+      stylePower(off);
+      off.textContent = 'Turn off notebook';
     }
   }
   function ensurePower(id, afterEl) {
@@ -3725,7 +3743,7 @@
     if (!d || !d.getElementById || !afterEl) return;
     var btn = d.getElementById(id);
     if (!btn) {
-      btn = button(isOn() ? 'Turn off notebook' : 'Turn on notebook');
+      btn = button(powerLabel());
       if (!btn) return;
       btn.id = id;
       btn.addEventListener('click', onPowerTap);
@@ -3774,7 +3792,8 @@
       showConsent(btn);
     });
     home.appendChild(btn);
-    ensurePower('fl-ws-power-tools', btn);
+    // before (8f36570d): ensurePower('fl-ws-power-tools', btn);
+    // The ⋯-menu Off control could not be reached by a real tap (⋯ opens the More tab).
   }
   function hideRestoreCard() {
     var d = doc();

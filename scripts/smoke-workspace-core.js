@@ -217,8 +217,10 @@ async function drain() {
   var power = document.getElementById('fl-ws-power');
   check(!!power && power.style.minHeight === '44px', 'Turn off notebook sits beside the notebook door');
   check(power.style.fontSize === '16px' && power.style.opacity === '1', 'the Off control is 16px at full opacity');
-  check(power.textContent === 'Turn off notebook', 'Off control label');
+  // before (8f36570d): check(power.textContent === 'Turn off notebook', 'Off control label');
+  check(power.textContent === 'Notebook: On / Turn off', 'Off control is labeled as a notebook control');
   check(document.getElementById('fl-ws-panel') == null, 'Off is reachable without opening the panel');
+  check(document.getElementById('fl-ws-power-tools') == null, 'the unreachable More-menu Off control is not created');
 
   opener.click();
   await drain();
@@ -238,7 +240,8 @@ async function drain() {
   check(global.localStorage.getItem('fl_ws') === 'off', 'Off writes fl_ws=off only on a tap');
   check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
   check(ws.promptDelta() === '', 'off means no prompt delta');
-  check(power.textContent === 'Turn on notebook', 'the same place offers Turn on notebook once off');
+  // before (8f36570d): check(power.textContent === 'Turn on notebook', 'the same place offers Turn on notebook once off');
+  check(power.textContent === 'Notebook: Off / Turn on', 'the same place offers Notebook: Off / Turn on once off');
   check(power.style.fontSize === '16px' && power.style.opacity === '1', 'the On control is 16px at full opacity');
   power.click();
   check(ws.isOn() === true, 'a tap on Turn on notebook turns it on');

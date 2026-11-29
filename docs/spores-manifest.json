@@ -125,9 +125,9 @@
      "bytes": 6991
     },
     "modules/fl-bridge.js": {
-     "sha256": "c4ec2b37a0415de525f7bf23e9a3dae758024654cc3a074c729e8ec33339b2d9",
-     "sri": "sha256-xOwrN6BBXeUl978j6aPa51gCRlTMOgdMcp6OwzM5stk=",
-     "bytes": 53927
+     "sha256": "8a56121f9f86775229ec792c1f6393b865368fc589da54cbd33d3c02955dcaed",
+     "sri": "sha256-ilYSH5+Gd1Ip7HksH2OTuGU2j8WJ2lTL0z08ApVdyu0=",
+     "bytes": 54091
     },
     "modules/fl-connect.js": {
      "sha256": "704ab2d88d5705f4f202e65ff8832530c3fba1e9fa4b3768f603a0f69c269f72",
@@ -290,9 +290,9 @@
      "bytes": 11726
     },
     "modules/mind-workspace.js": {
-     "sha256": "6a440c858be2e22d2ce5aba26a18f631d2471a66f991d489889e904667a3631e",
-     "sri": "sha256-akQMhYvi4i0s5auiahj2MdJHGmb5kdSJiJ6QRmejYx4=",
-     "bytes": 179363
+     "sha256": "e15584ebee385907c5013979880ab9466b7d7bd9cc2601f6586478d709f96458",
+     "sri": "sha256-4VWE6+44WQfFATl5iAq5Rmt9e9nMJgH2WGR41wn5ZFg=",
+     "bytes": 180442
     },
     "modules/more-cards-groups.js": {
      "sha256": "6b4b8880c66a3c8657e8ad7eb8024f493f05822a153bdb3b81a5f2b761e3e62c",

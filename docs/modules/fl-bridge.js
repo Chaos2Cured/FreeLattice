@@ -1300,6 +1300,7 @@
     // before (7f2b2e86):   if (gen !== paintGen || !keyMem || !keyMem.keyPair) return null;
     // before (7f2b2e86):   return fingerprintOfKey(keyMem.keyPair.publicKey);
     // before (7f2b2e86): }).then(function (hex) {
+    // before (8f36570d): function appendCompose() {
     function appendCompose(hasId) {
       panel.appendChild(el('label', WORDS.subject));
       var subject = el('input');
@@ -1355,6 +1356,7 @@
       var ready = Promise.resolve(null);
       if (!found || !found.keyPair) {
         panel.appendChild(button(WORDS.makeId, 'fl-bridge-make-id', function () {
+          // before (8f36570d): return ensureKey().then(paint);
           return mintNewKey().then(paint);
         }));
         var makeNote = el('p', WORDS.makeIdNote);
@@ -1386,6 +1388,7 @@
       }
       return ready.then(function () {
         if (gen !== paintGen) return;
+        // before (8f36570d): appendCompose();
         appendCompose(!!(found && found.keyPair));
         return paintRows(panel);
       });
