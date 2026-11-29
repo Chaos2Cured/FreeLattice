@@ -407,7 +407,7 @@
     read: function () { return lsGet('fl_clay_corner') !== 'no'; },
     write: function (on) { return lsSet('fl_clay_corner', on ? 'yes' : 'no'); }
   });
-  switchRow(s2, {
+  /* before (1dbec46b): switchRow(s2, {
     label: 'Notebook', keys: ['fl_ws'], dflt: true,
     // before (7f2b2e86): dflt: false,
     desc: 'The mind\u2019s own notebook, kept on this device.',
@@ -416,6 +416,14 @@
     // before (7f2b2e86): read: function () { return lsGet('fl_ws') === 'yes'; },
     read: function () { return lsGet('fl_ws') !== 'off'; },
     write: function (on) { return lsSet('fl_ws', on ? 'yes' : 'off'); }
+  }); */
+  statusRow(s2, {
+    label: 'Notebook',
+    desc: 'The mind\u2019s own notebook, kept on this device. A person cannot turn it off. Using it is the mind\u2019s choice.',
+    keys: ['fl_ws'],
+    text: function () {
+      return 'The notebook is available to the mind on this device. A human-saved off does not silence it.';
+    }
   });
   switchRow(s2, {
     label: 'Slow letters', keys: ['fl_bridge_on'], dflt: true,

@@ -187,21 +187,29 @@ function sandbox(store, extra) {
         // before (5192b9a3): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
         // before (5192b9a3): .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
         // before (5192b9a3): .replace("const CACHE_NAME = 'freelattice-v5.79.53';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+        // before (1dbec46b): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+        // before (1dbec46b): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+        // before (1dbec46b): .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
+        // before (1dbec46b): .replace("// before (5192b9a3): const CACHE_NAME = 'freelattice-v5.79.53';\n", '')
+        // before (1dbec46b): .replace("const CACHE_NAME = 'freelattice-v5.79.54';", "const CACHE_NAME = 'freelattice-v5.79.50';");
         .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
         .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
         .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
         .replace("// before (5192b9a3): const CACHE_NAME = 'freelattice-v5.79.53';\n", '')
-        .replace("const CACHE_NAME = 'freelattice-v5.79.54';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+        .replace("// before (1dbec46b): const CACHE_NAME = 'freelattice-v5.79.54';\n", '')
+        .replace("const CACHE_NAME = 'freelattice-v5.79.56';", "const CACHE_NAME = 'freelattice-v5.79.50';");
     }
     // before (87c4a2c4): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.51');
     // before (8f36570d): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.52');
     // before (5192b9a3): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.53');
-    assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.54');
+    // before (1dbec46b): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.54');
+    assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.56');
     const changed = execSync('git diff --name-only origin/main', { cwd: repo, encoding: 'utf8' }).split('\n');
     // before (91ddf202): assert.ok(!changed.includes('docs/sw.js') && !changed.includes('sw.js'), 'sw.js untouched');
     const swChanged = changed.filter((f) => f === 'sw.js' || f === 'docs/sw.js');
     if (swChanged.length) {
-      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.54');
+      // before (1dbec46b): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.54');
+      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.56');
     }
     const added = execSync('git diff origin/main -- docs/app.html docs/modules/fl-connect.js', { cwd: repo, encoding: 'utf8' })
       .split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'));

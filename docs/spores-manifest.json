@@ -290,9 +290,9 @@
      "bytes": 11726
     },
     "modules/mind-workspace.js": {
-     "sha256": "b26bd7a46c5edae87070350c50096ddc4af923c8ecf4102fd05e4f29e1443ecc",
-     "sri": "sha256-smvXpGxe2uhwcDUMUAlt3Er5I8js9BAv0F5PKeFEPsw=",
-     "bytes": 181098
+     "sha256": "fa0cd3bacec7f16ef846fa584ada4d9eb6fda624ad791b0bb9357d2a16d091af",
+     "sri": "sha256-+gzTus7H8W74RvpYStpNnrb9piSteRsLuTV9KhbQka8=",
+     "bytes": 182776
     },
     "modules/more-cards-groups.js": {
      "sha256": "6b4b8880c66a3c8657e8ad7eb8024f493f05822a153bdb3b81a5f2b761e3e62c",

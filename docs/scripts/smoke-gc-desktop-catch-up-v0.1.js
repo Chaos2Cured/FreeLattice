@@ -176,7 +176,8 @@ function routes(map) {
   // before (87c4a2c4): assert.strictEqual(live && live[1], '5.79.51', 'live cache');
   // before (8f36570d): assert.strictEqual(live && live[1], '5.79.52', 'live cache');
   // before (5192b9a3): assert.strictEqual(live && live[1], '5.79.53', 'live cache');
-  assert.strictEqual(live && live[1], '5.79.54', 'live cache');
+  // before (1dbec46b): assert.strictEqual(live && live[1], '5.79.54', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.56', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const worker = crypto.createHash('md5').update(read('sw.js'), 'utf8').digest('hex');
@@ -186,7 +187,9 @@ function routes(map) {
   // before (87c4a2c4): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-defaults-on-v0.1', 'worker since');
   // before (8f36570d): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-reach-v0.1', 'worker since');
   // before (5192b9a3): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-hypha-softs-v0.1', 'worker since');
-  assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-hypha-before-v0.1', 'worker since');
+  // before (1dbec46b): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-hypha-before-v0.1', 'worker since');
+  assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-settings-v2-notebook-off-v0.1', 'worker since');
+  assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), 'the 5.79.54 worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '5a7b81d2c0845474a3cde222e10f529f'; }), 'the chip worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '37eeb440175c86e9559662e7a5be9f32'; }), 'the desktop catch-up worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '07fbf98cde76263454900c2cfe0306fb'; }), 'the defaults-on worker row stays');
