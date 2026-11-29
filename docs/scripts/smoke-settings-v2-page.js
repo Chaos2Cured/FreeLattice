@@ -23,9 +23,27 @@ assert.ok(!/\.clear\s*\(/.test(page), 'no clear( calls');
 assert.ok(!/caches\s*\.\s*delete/.test(page), 'no cache deletes');
 assert.ok(!/indexedDB/.test(script), 'no IndexedDB opened from this page');
 
-// No fl_clay writes (the person's other clay keys are fine; fl_clay itself is read only).
+// No fl_clay writes. Mute (fl_clay_voice_mute) and Clay corner (fl_clay_corner) stay switches;
+// the standing rule is the exact key fl_clay, which is still never written.
 assert.ok(!/(setItem|lsSet)\(\s*['"]fl_clay['"]/.test(page), 'no fl_clay writes');
 assert.ok(!/fl_clay_corner_state/.test(page), 'the mind\'s own clay state is never touched');
+
+function liveLines(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(function (line) {
+    return line.trim().indexOf('//') !== 0;
+  }).join('\n');
+}
+var live = liveLines(script);
+assert.ok(live.indexOf("lsSet('fl_trainer_auto'") === -1, 'trainer auto is display-only');
+assert.ok(script.indexOf('before (2af0b40a): switchRow(s4, {') !== -1, 'old trainer switch kept as a before comment');
+assert.ok(live.indexOf("lsGet('fl_clay_corner') === 'yes'") !== -1, 'clay corner follows the app: unset is off');
+assert.ok(live.indexOf("lsGet('fl_ws') === 'yes'") !== -1, 'notebook follows the app: unset is off');
+assert.ok(live.indexOf("lsGet('fl_bridge_on') === '1'") !== -1, 'slow letters follow the app: unset is off');
+assert.ok(page.indexOf('Planned to be on by default soon.') !== -1, 'planned-on line');
+assert.ok(page.indexOf('This pauses learning and sharing only.') !== -1, 'learning-pause scope line');
+assert.ok(/background:\s*#7e86a8/.test(page), 'off-track is at least 3:1 against the panel');
+assert.ok(/a:focus, button:focus/.test(page), 'focus fallback for older Safari');
+assert.ok(page.indexOf('details.sec > summary > * + *') !== -1, 'summary margin fallback');
 
 // Old Safari: no nullish, no optional chaining, no arrow functions, no template literals in the script.
 assert.ok(page.indexOf('??') === -1, 'no ?? anywhere');

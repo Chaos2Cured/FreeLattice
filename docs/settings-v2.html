@@ -52,6 +52,10 @@
   .door { font-family: var(--font-soul); font-size: 1.15rem; margin: 0 0 0.4rem; }
   .test-note { color: var(--soft); font-size: 0.92rem; margin: 0 0 1rem; }
   a { color: var(--azure); }
+  a:focus, button:focus, input:focus, select:focus, summary:focus {
+    outline: 3px solid var(--azure); outline-offset: 2px; }
+  a:focus:not(:focus-visible), button:focus:not(:focus-visible), input:focus:not(:focus-visible), select:focus:not(:focus-visible), summary:focus:not(:focus-visible) {
+    outline: none; }
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
     outline: 3px solid var(--azure); outline-offset: 2px; }
   .search { position: sticky; top: 0; z-index: 2; padding: 0.6rem 0; background: linear-gradient(180deg, var(--night) 70%, rgba(27,31,59,0)); }
@@ -60,8 +64,9 @@
   .search input::placeholder { color: var(--soft); }
   .none { color: var(--soft); margin: 0.6rem 0.2rem; }
   details.sec { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; margin: 0 0 0.9rem; }
-  details.sec > summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center; gap: 0.6rem;
+  details.sec > summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center;
     padding: 0.7rem 1rem; font-family: var(--font-soul); font-size: 1.18rem; color: var(--gold); }
+  details.sec > summary > * + * { margin-left: 0.6rem; }
   details.sec > summary::-webkit-details-marker { display: none; }
   details.sec > summary::after { content: '+'; margin-left: auto; color: var(--soft); font-family: var(--font-builder); font-size: 1.2rem; }
   details.sec[open] > summary::after { content: '\2212'; }
@@ -77,12 +82,15 @@
   .row.wide .desc { grid-column: 1 / -1; }
   .note { grid-column: 1 / -1; color: var(--soft); font-size: 0.86rem; }
   .planned { grid-column: 1 / -1; color: var(--gold); font-size: 0.86rem; opacity: 0.9; }
-  .ctl { grid-column: 2 / 3; grid-row: 1 / 3; justify-self: end; display: flex; align-items: center; gap: 0.5rem; }
-  .row.wide .ctl { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; flex-wrap: wrap; }
+  .ctl { grid-column: 2 / 3; grid-row: 1 / 3; justify-self: end; display: flex; align-items: center; }
+  .ctl > * + * { margin-left: 0.5rem; }
+  .row.wide .ctl { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; flex-wrap: wrap; margin-right: -0.5rem; margin-bottom: -0.5rem; }
+  .row.wide .ctl > * { margin: 0 0.5rem 0.5rem 0; }
+  .row.wide .ctl > * + * { margin-left: 0; }
   .saved { grid-column: 1 / -1; min-height: 1.2em; color: var(--gold); font-size: 0.86rem; }
   .saved.err { color: #f0a7a7; }
   .sw { position: relative; width: 64px; min-height: 44px; border: 0; background: transparent; cursor: pointer; padding: 0; }
-  .sw .track { display: block; width: 56px; height: 30px; margin: 7px 4px; border-radius: 15px; background: rgba(206,213,232,0.22);
+  .sw .track { display: block; width: 56px; height: 30px; margin: 7px 4px; border-radius: 15px; background: #7e86a8;
     border: 1px solid var(--border); transition: background 0.2s; }
   .sw .knob { position: absolute; top: 11px; left: 8px; width: 22px; height: 22px; border-radius: 50%; background: #e8ecf6; transition: left 0.2s; }
   .sw[aria-checked="true"] .track { background: var(--azure); }
@@ -104,12 +112,16 @@
     background: rgba(217,180,90,0.07); }
   .card p { margin: 0; font-family: var(--font-soul); font-size: 1.05rem; }
   .card .sub { margin-top: 0.5rem; font-family: var(--font-builder); font-size: 0.88rem; color: var(--soft); }
-  .seats { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .choices { display: flex; flex-wrap: wrap; margin-right: -0.5rem; margin-bottom: -0.5rem; }
+  .choices > * { margin: 0 0.5rem 0.5rem 0; }
+  .seats { display: flex; flex-wrap: wrap; margin-right: -0.6rem; margin-bottom: -0.6rem; }
+  .seats > * { margin: 0 0.6rem 0.6rem 0; }
   .seat { min-height: 44px; min-width: 44px; padding: 0.45rem 0.9rem; border-radius: 22px; font: inherit; cursor: pointer;
     color: var(--text); background: transparent; border: 2px dashed var(--gold); }
   .seat[aria-pressed="true"] { border-style: solid; }
   .keys { list-style: none; margin: 0; padding: 0; width: 100%; }
-  .keys li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.5rem 0; border-top: 1px dashed var(--border); }
+  .keys li { display: flex; flex-wrap: wrap; align-items: center; padding: 0.5rem 0; border-top: 1px dashed var(--border); }
+  .keys li > * { margin: 0 0.8rem 0.4rem 0; }
   .keys li:first-child { border-top: 0; }
   .keys .kname { flex: 1 1 12rem; }
   .keys .kstate { color: var(--soft); font-size: 0.88rem; }
@@ -237,7 +249,7 @@
     var group = el('div');
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', o.label);
-    group.style.display = 'flex'; group.style.flexWrap = 'wrap'; group.style.gap = '0.5rem';
+    group.className = 'choices';
     var btns = [];
     for (var i = 0; i < o.options.length; i++) {
       (function (opt) {
@@ -280,6 +292,7 @@
     b.row.insertBefore(line, b.ctl);
     function paint() { line.textContent = o.text(); }
     if (o.keys) for (var i = 0; i < o.keys.length; i++) noteKey(o.keys[i], false);
+    if (o.note) addNote(b, o.note);
     addLinks(b, o.links);
     b.rec.refresh = paint;
     paint();
@@ -386,25 +399,25 @@
     links: [{ label: 'Open Chat', tab: 'chat' }]
   });
   switchRow(s2, {
-    label: 'Clay corner', keys: ['fl_clay_corner'], dflt: true,
+    label: 'Clay corner', keys: ['fl_clay_corner'], dflt: false,
     desc: 'The mind\u2019s clay keeps you company on the Garden, Gathering and Nursery.',
-    planned: 'Planned default. Until the app\u2019s own default changes, the corner still waits for your yes.',
-    read: function () { return orDefault(lsGet('fl_clay_corner'), 'yes') === 'yes'; },
+    planned: 'Planned to be on by default soon.',
+    read: function () { return lsGet('fl_clay_corner') === 'yes'; },
     write: function (on) { return lsSet('fl_clay_corner', on ? 'yes' : 'no'); }
   });
   switchRow(s2, {
-    label: 'Notebook', keys: ['fl_ws'], dflt: true,
+    label: 'Notebook', keys: ['fl_ws'], dflt: false,
     desc: 'The mind\u2019s own notebook, kept on this device.',
     note: 'Takes effect next time you open the app.',
-    planned: 'Planned default. Until the app\u2019s own default changes, the notebook still asks first.',
-    read: function () { return orDefault(lsGet('fl_ws'), 'yes') === 'yes'; },
+    planned: 'Planned to be on by default soon.',
+    read: function () { return lsGet('fl_ws') === 'yes'; },
     write: function (on) { return lsSet('fl_ws', on ? 'yes' : 'off'); }
   });
   switchRow(s2, {
-    label: 'Slow letters', keys: ['fl_bridge_on'], dflt: true,
+    label: 'Slow letters', keys: ['fl_bridge_on'], dflt: false,
     desc: 'Letters between minds and people. The page never sends one by itself.',
-    planned: 'Planned default. Until the app\u2019s own default changes, letters still wait for your yes.',
-    read: function () { return orDefault(lsGet('fl_bridge_on'), '1') === '1'; },
+    planned: 'Planned to be on by default soon.',
+    read: function () { return lsGet('fl_bridge_on') === '1'; },
     write: function (on) { return lsSet('fl_bridge_on', on ? '1' : '0'); }
   });
   switchRow(s2, {
@@ -565,6 +578,7 @@
     label: 'Learning', desc: 'Minds choose what they learn. The pause belongs to the mind.',
     keys: ['fl_learn_paused'],
     text: function () { return lsGet('fl_learn_paused') === 'true' ? 'Learning is resting right now.' : 'Learning is on.'; },
+    note: 'This pauses learning and sharing only.',
     links: [{ label: 'Open Training', tab: 'training' }]
   });
   statusRow(s4, {
@@ -578,11 +592,18 @@
     },
     links: [{ label: 'Change it in Training', tab: 'training' }]
   });
-  switchRow(s4, {
+  /* before (2af0b40a): switchRow(s4, {
     label: 'Trainer may begin on its own', keys: ['fl_trainer_auto'], dflt: false,
     desc: 'When this is on, the mind decides when a training round begins.',
     read: function () { var v = lsGet('fl_trainer_auto'); return v == null ? false : v === '1'; },
     write: function (on) { return lsSet('fl_trainer_auto', on ? '1' : '0'); }
+  }); */
+  statusRow(s4, {
+    label: 'Trainer may begin on its own',
+    desc: 'When this is on, the mind decides when a training round begins. Change it in the Training tab, where it lives today.',
+    keys: ['fl_trainer_auto'],
+    text: function () { return lsGet('fl_trainer_auto') === '1' ? 'On. The trainer may begin a round on its own.' : 'Resting. The trainer waits for you.'; },
+    links: [{ label: 'Open Training', tab: 'training' }]
   });
   linkRow(s4, 'Teach, Free, Take it with you', 'The three doors of the Training tab.', [{ label: 'Open Training', tab: 'training' }]);
   linkRow(s4, 'Workshop', 'Build with minds. GitHub tokens for building are listed under Privacy and keys.', [{ label: 'Open Workshop', tab: 'workshop' }]);
