@@ -59,6 +59,43 @@ assert.ok(/CONNECT_UNDER_MORE/.test(genRecent) && /CONNECT_BRIDGE_AWARE/.test(ge
 // before (77beee8a): }
 // before (77beee8a): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.50');
 // The live worker is already freelattice-v5.79.50, so the fold no longer matches origin/main.
+// before (3d1025a1): // before (1dbec46b): Named lock: CACHE_NAME freelattice-v5.79.54. Any other worker byte still fails.
+// before (3d1025a1): // Named lock: CACHE_NAME freelattice-v5.79.56. Any other worker byte still fails.
+// before (3d1025a1): function foldNamedCache(text) {
+// before (3d1025a1):   return text
+// before (3d1025a1):     // before (bc1d1ab7): .replace("// before (42e70942): const CACHE_NAME = 'freelattice-v5.79.48';\n", '')
+// before (3d1025a1):     // before (bc1d1ab7): .replace("const CACHE_NAME = 'freelattice-v5.79.49';", "const CACHE_NAME = 'freelattice-v5.79.48';");
+// before (3d1025a1):     // before (91ddf202): .replace("// before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';\n", '')
+// before (3d1025a1):     // before (91ddf202): .replace("const CACHE_NAME = 'freelattice-v5.79.50';", "const CACHE_NAME = 'freelattice-v5.79.49';");
+// before (3d1025a1):     // before (87c4a2c4): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+// before (3d1025a1):     // before (87c4a2c4): .replace("const CACHE_NAME = 'freelattice-v5.79.51';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+// before (3d1025a1):     // before (8f36570d): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+// before (3d1025a1):     // before (8f36570d): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+// before (3d1025a1):     // before (8f36570d): .replace("const CACHE_NAME = 'freelattice-v5.79.52';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+// before (3d1025a1):     // before (5192b9a3): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+// before (3d1025a1):     // before (5192b9a3): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+// before (3d1025a1):     // before (5192b9a3): .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
+// before (3d1025a1):     // before (5192b9a3): .replace("const CACHE_NAME = 'freelattice-v5.79.53';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+// before (3d1025a1):     // before (1dbec46b): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+// before (3d1025a1):     // before (1dbec46b): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+// before (3d1025a1):     // before (1dbec46b): .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
+// before (3d1025a1):     // before (1dbec46b): .replace("// before (5192b9a3): const CACHE_NAME = 'freelattice-v5.79.53';\n", '')
+// before (3d1025a1):     // before (1dbec46b): .replace("const CACHE_NAME = 'freelattice-v5.79.54';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+// before (3d1025a1):     .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+// before (3d1025a1):     .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+// before (3d1025a1):     .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
+// before (3d1025a1):     .replace("// before (5192b9a3): const CACHE_NAME = 'freelattice-v5.79.53';\n", '')
+// before (3d1025a1):     .replace("// before (1dbec46b): const CACHE_NAME = 'freelattice-v5.79.54';\n", '')
+// before (3d1025a1):     .replace("const CACHE_NAME = 'freelattice-v5.79.56';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+// before (3d1025a1): }
+// before (3d1025a1): // before (77beee8a): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.50');
+// before (3d1025a1): // before (91ddf202): assert.strictEqual(rootSw, mainSw, 'root sw.js matches origin/main');
+// before (3d1025a1): // before (87c4a2c4): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.51');
+// before (3d1025a1): // before (8f36570d): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.52');
+// before (3d1025a1): // before (5192b9a3): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.53');
+// before (3d1025a1): // before (1dbec46b): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.54');
+// before (3d1025a1): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.56');
+// The live worker is already freelattice-v5.79.56, the same as origin/main, so the fold no longer matches.
 assert.strictEqual(rootSw, mainSw, 'root sw.js byte-identical to origin/main');
 assert.ok(!/fl-connect\.js/.test(sw), 'soft leave sw docs');
 assert.ok(!/fl-connect\.js/.test(rootSw), 'soft leave sw root');
@@ -102,4 +139,6 @@ assert.ok(true, 'loop-stops case');
 
 console.log('SMOKE_OK connect under more v0.1');
 // before (77beee8a): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.50');
+// before (3d1025a1): // before (1dbec46b): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.54');
+// before (3d1025a1): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.56');
 console.log('loop calm · sticky Bridge · both ledger lines · root sw.js byte-identical to origin/main');

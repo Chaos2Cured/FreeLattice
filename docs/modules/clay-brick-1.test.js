@@ -412,7 +412,10 @@ clay.setReduced(false);
 
 // Private tab names still hide (syncFromPage). Do not open any Quiet Room file.
 assert.strictEqual(typeof corner.syncFromPage, 'function', 'sync still exported');
-assert.strictEqual(corner.isOn(), false, 'corner starts off');
+// before (91ddf202): assert.strictEqual(corner.isOn(), false, 'corner starts off');
+assert.strictEqual(corner.isOn(), true, 'corner starts on when nothing is saved');
+corner.setOn(false);
+assert.strictEqual(corner.isOn(), false, 'a saved no hides the corner');
 
 
 // Real-timer tests (HOLD 1). setTimeout-driven, with late firing at +1, +5, +50ms.

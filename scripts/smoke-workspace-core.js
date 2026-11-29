@@ -1,5 +1,6 @@
 // smoke-workspace-core.js (MIT) v-workspace-core-v0.1
-// Node only. The notebook stays off until a person says yes.
+// before (91ddf202): Node only. The notebook stays off until a person says yes.
+// Node only. The notebook is on unless a person has said off.
 var fs = require('fs');
 var path = require('path');
 var assert = require('assert');
@@ -206,17 +207,96 @@ async function drain() {
 }
 
 (async function () {
-  check(ws.isOn() === false, 'starts off');
-  check(ws.promptDelta() === '', 'off means no prompt delta');
-  check(ws.dbOpens() === 0, 'off means no IndexedDB open');
-  check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
+  // before (91ddf202): check(ws.isOn() === false, 'starts off');
+  check(ws.isOn() === true, 'starts on when nothing is saved');
   var opener = document.getElementById('fl-ws-open');
   check(!!opener && opener.style.minHeight === '44px', 'notebook button is 44px');
+  check(document.getElementById('fl-ws-consent') == null, 'no consent offer when the notebook is already on');
+  check(global.localStorage.getItem('fl_ws') == null, 'being on by default writes no fl_ws');
+
+  function humanOffLabel(node) {
+    if (!node || node.tagName !== 'BUTTON') return false;
+    var t = node.textContent || '';
+    return t === 'Turn off notebook' || t === 'Turn on notebook' || t === 'Notebook: On / Turn off' || t === 'Notebook: Off / Turn on';
+  }
+  // before (1dbec46b): var power = document.getElementById('fl-ws-power');
+  // before (1dbec46b): check(!!power && power.style.minHeight === '44px', 'Turn off notebook sits beside the notebook door');
+  // before (1dbec46b): check(power.style.fontSize === '16px' && power.style.opacity === '1', 'the Off control is 16px at full opacity');
+  // before (8f36570d): check(power.textContent === 'Turn off notebook', 'Off control label');
+  // before (1dbec46b): check(power.textContent === 'Notebook: On / Turn off', 'Off control is labeled as a notebook control');
+  // before (1dbec46b): check(document.getElementById('fl-ws-panel') == null, 'Off is reachable without opening the panel');
+  check(document.getElementById('fl-ws-power') == null, 'no door-side notebook Off');
+  check(document.getElementById('fl-ws-turn-off') == null, 'no panel Off before the panel opens');
+  check(document.getElementById('fl-ws-power-tools') == null, 'the unreachable More-menu Off control is not created');
+  var banned = 0;
+  walk(document.body, function (node) { if (humanOffLabel(node)) banned += 1; });
+  check(banned === 0, 'no human Off or On notebook control');
+  check(document.getElementById('fl-ws-panel') == null, 'the panel stays closed until the notebook door opens it');
+
+  opener.click();
+  await drain();
+  var panel = document.getElementById('fl-ws-panel');
+  check(!!panel, 'the notebook panel opens when on');
+  // before (1dbec46b): var turnOff = document.getElementById('fl-ws-turn-off');
+  // before (1dbec46b): check(!!turnOff && turnOff.style.minHeight === '44px', 'a quiet Turn off notebook control is in the panel');
+  // before (1dbec46b): check(turnOff.style.fontSize === '16px' && turnOff.style.opacity === '1', 'the panel Off control is 16px at full opacity');
+  // before (1dbec46b): check(turnOff.textContent === 'Turn off notebook', 'panel Off control label');
+  check(document.getElementById('fl-ws-turn-off') == null, 'the open panel has no Turn off notebook control');
+  banned = 0;
+  walk(document.body, function (node) { if (humanOffLabel(node)) banned += 1; });
+  check(banned === 0, 'opening the panel adds no Off control');
+  check(global.localStorage.getItem('fl_ws') == null, 'opening the panel writes no fl_ws');
+  opener.click();
+  check(document.getElementById('fl-ws-panel') == null, 'a second tap closes the panel');
+  check(global.localStorage.getItem('fl_ws') == null, 'closing the panel writes no fl_ws');
+  // before (1dbec46b): power.click();
+  // before (1dbec46b): check(ws.isOn() === false, 'a tap on Turn off notebook turns it off');
+  // before (1dbec46b): check(global.localStorage.getItem('fl_ws') === 'off', 'Off writes fl_ws=off only on a tap');
+  // before (1dbec46b): check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
+  // before (1dbec46b): check(ws.promptDelta() === '', 'off means no prompt delta');
+  // before (8f36570d): check(power.textContent === 'Turn on notebook', 'the same place offers Turn on notebook once off');
+  // before (1dbec46b): check(power.textContent === 'Notebook: Off / Turn on', 'the same place offers Notebook: Off / Turn on once off');
+  // before (1dbec46b): check(power.style.fontSize === '16px' && power.style.opacity === '1', 'the On control is 16px at full opacity');
+  // before (1dbec46b): power.click();
+  // before (1dbec46b): check(ws.isOn() === true, 'a tap on Turn on notebook turns it on');
+  // before (1dbec46b): check(global.localStorage.getItem('fl_ws') === 'yes', 'On writes fl_ws=yes only on a tap');
+  // before (1dbec46b): power.click();
+  // before (1dbec46b): check(ws.isOn() === false, 'Turn off still works after a turn on');
+  // before (1dbec46b): check(global.localStorage.getItem('fl_ws') === 'off', 'Off after On writes fl_ws=off');
+
+  global.localStorage.setItem('fl_ws', 'off');
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  await ws.setMind('model-a', 'Ada');
+  // before (1dbec46b): check(ws.isOn() === false, 'a saved off stays off');
+  // before (1dbec46b): check(ws.isOn() === false, 'off survives a reset');
+  // before (1dbec46b): check(ws.dbOpens() === 0, 'off means no IndexedDB open');
+  check(ws.isOn() === true, 'a saved human off leaves the notebook available');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'a saved off is not cleared on reset');
+  check(document.getElementById('fl-ws-consent') == null, 'a saved off does not ask');
+  check(document.getElementById('fl-ws-panel') == null, 'a saved off does not open a panel by itself');
 
   var seen = ws.consumeReply('Hello [FL_WS: {"op":"write","title":"Today","text":"secret"}] there');
-  check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while off');
+  check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while a saved off is present');
   check(seen.visible.indexOf('secret') === -1, 'the tag body does not stay visible');
   check(seen.visible.indexOf('Hello') !== -1 && seen.visible.indexOf('there') !== -1, 'words around the tag stay');
+  await drain();
+  check(ws.dbOpens() > 0, 'a saved off may open IndexedDB because the notebook is available');
+  check((await ws.list()).some(function (p) { return p && p.title === 'Today'; }), 'the mind can write when a human saved off');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'writing does not clear or rewrite a saved off');
+  check(document.getElementById('fl-ws-consent') == null, 'a saved off never asks');
+  check(ws.promptDelta().indexOf('You can keep a notebook') !== -1, 'a saved off still wakes the notebook');
+
+  // Restore the old consent-offer checks on the still-reachable path: a session
+  // "not now" (memoryOn false) with no saved off. The offer code was kept.
+  global.localStorage.removeItem('fl_ws');
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  check(ws.isOn() === true, 'clearing a saved off returns to on when unset');
+  ws.later();
+  global.sessionStorage.removeItem('fl_ws_later');
+  check(ws.isOn() === false, 'a session not-now leaves the notebook off without a saved off');
+  seen = ws.consumeReply('Hello [FL_WS: {"op":"write","title":"Today","text":"secret"}] there');
   check(document.getElementById('fl-ws-consent') != null, 'consent offer appears');
   var consentCount = 0;
   walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount += 1; });
@@ -225,23 +305,29 @@ async function drain() {
   walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount2 += 1; });
   check(consentCount2 === consentCount, 'consent offer appears once');
   check(ws.dbOpens() === 0, 'offer does not open IndexedDB');
+  check(global.localStorage.getItem('fl_ws') == null, 'the consent offer writes no fl_ws');
   await drain();
   check(ws.dbOpens() === 0, 'stripped tag stores nothing');
+  check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while the offer is up');
 
   var buttons = [];
   walk(document.getElementById('fl-ws-consent'), function (node) {
     if (node.tagName === 'BUTTON') buttons.push(node);
   });
-  check(buttons.length === 3 && buttons.every(function (b) { return b.style.minHeight === '44px'; }), 'consent buttons are 44px');
+  // before (1dbec46b): check(buttons.length === 3 && buttons.every(function (b) { return b.style.minHeight === '44px'; }), 'consent buttons are 44px');
+  check(buttons.length === 2 && buttons.every(function (b) { return b.style.minHeight === '44px'; }), 'consent buttons are 44px');
+  check(buttons[0].textContent === 'Yes' && buttons[1].textContent === 'Not now', 'the offer is Yes and Not now');
   buttons[1].click();
   check(document.getElementById('fl-ws-consent') == null, 'not now hides the offer');
   ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"no"}]');
   check(document.getElementById('fl-ws-consent') == null, 'not now does not ask again this session');
-  check(ws.dbOpens() === 0, 'not now stores nothing');
+  check(global.localStorage.getItem('fl_ws') == null, 'not now stores nothing');
 
   global.sessionStorage.removeItem('fl_ws_later');
   ws.resetForSmoke();
   ws.bindClock(function () { return now; });
+  ws.later();
+  global.sessionStorage.removeItem('fl_ws_later');
   ws.consumeReply('[FL_WS: {"op":"open","title":"Next"}]');
   check(document.getElementById('fl-ws-consent') != null, 'not now asks again next session');
 
@@ -249,15 +335,17 @@ async function drain() {
   walk(document.getElementById('fl-ws-consent'), function (node) {
     if (node.tagName === 'BUTTON') buttons.push(node);
   });
-  buttons[2].click();
-  check(ws.isOn() === false, 'off stays off');
-  ws.resetForSmoke();
-  ws.bindClock(function () { return now; });
-  ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"still no"}]');
-  check(document.getElementById('fl-ws-consent') == null, 'off never asks again');
-  check(ws.promptDelta() === '', 'off wake is empty');
-  check(ws.dbOpens() === 0, 'off still has not opened IndexedDB');
-  check(document.getElementById('fl-ws-panel') == null, 'panel stays out of the DOM');
+  // before (1dbec46b): buttons[2].click();
+  // before (1dbec46b): check(ws.isOn() === false, 'off stays off');
+  // before (1dbec46b): check(global.localStorage.getItem('fl_ws') === 'off', 'consent Off writes fl_ws=off only on a tap');
+  // before (1dbec46b): ws.resetForSmoke();
+  // before (1dbec46b): ws.bindClock(function () { return now; });
+  // before (1dbec46b): ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"still no"}]');
+  // before (1dbec46b): check(document.getElementById('fl-ws-consent') == null, 'off never asks again');
+  // before (1dbec46b): check(ws.promptDelta() === '', 'off wake is empty after consent Off');
+  // before (1dbec46b): check(document.getElementById('fl-ws-panel') == null, 'panel stays out of the DOM after consent Off');
+  check(buttons.length === 2, 'the next-session offer still has no Off');
+  check(buttons[0].textContent === 'Yes' && buttons[1].textContent === 'Not now', 'the next-session offer is Yes and Not now');
 
   global.localStorage.removeItem('fl_ws');
   ws.resetForSmoke();
@@ -280,6 +368,20 @@ async function drain() {
   now += 10;
   var first = await ws.write(opened.page.id, 'one', 'mind');
   check(first.ok, 'write stores a version');
+  document.getElementById('fl-ws-open').click();
+  await drain();
+  // before (1dbec46b): var keepOff = document.getElementById('fl-ws-turn-off');
+  // before (1dbec46b): check(!!keepOff, 'Turn off notebook is in a panel that already has pages');
+  // before (1dbec46b): keepOff.click();
+  // before (1dbec46b): check(ws.isOn() === false, 'panel Off after a write turns the notebook off');
+  // before (1dbec46b): await ws.accept();
+  // before (1dbec46b): await drain();
+  check(document.getElementById('fl-ws-turn-off') == null, 'a panel that already has pages has no Off control');
+  var keptPages = await ws.history(opened.page.id);
+  check(keptPages && keptPages.length >= 1 && keptPages[0].text === 'one', 'the page is still there');
+  document.getElementById('fl-ws-open').click();
+  check(document.getElementById('fl-ws-panel') == null, 'a second tap closes the panel and leaves the page');
+  check(global.localStorage.getItem('fl_ws') === 'yes', 'closing the panel does not change fl_ws');
   var forged = {
     hash: first.hash, pageId: opened.page.id, parent: null, branchOf: null,
     ts: 1, author: 'mind', text: 'hacked', meta: {}
@@ -493,11 +595,22 @@ async function drain() {
   check(fitted.memoryTokens <= 600, 'that full wake stays within about 600 tokens');
   console.log('WAKE_FIT_TOKENS ' + fitted.tokens + ' MEMORY ' + fitted.memoryTokens + ' HOWTO ' + fitted.howToTokens);
 
-  ws.decline();
-  check(ws.promptDelta() === '', 'wake is empty when off again');
-  check(document.getElementById('fl-ws-panel') == null || true, 'decline removes the open list');
+  // A session not-now defers the notebook for this sitting. It is not a human Off.
+  // before (1dbec46b): ws.decline();
+  // before (1dbec46b): check(ws.promptDelta() === '', 'wake is empty when off again');
+  ws.later();
+  check(ws.isOn() === false, 'a session not-now defers the notebook for this sitting');
+  check(ws.promptDelta() === '', 'a session not-now leaves the wake empty for this sitting');
   var panelGone = document.getElementById('fl-ws-panel');
-  check(panelGone == null, 'off removes the panel');
+  check(panelGone == null, 'a session not-now removes the panel');
+  ws.decline();
+  check(ws.isOn() === true, 'decline does not silence the mind');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'decline may still save fl_ws off');
+  now += 10;
+  ws.resetRate();
+  var still = await ws.open('Still here', { kind: 'note' });
+  check(still.ok, 'the mind can still open a page after decline');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'using the notebook after decline does not clear the saved off');
 
   console.log('CHECKS ' + checks);
   console.log('SMOKE_OK workspace core v0.1');

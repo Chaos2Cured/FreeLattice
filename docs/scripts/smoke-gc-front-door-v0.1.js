@@ -39,7 +39,12 @@ assert.strictEqual(app, index, 'docs/app.html and index.html must be byte-identi
 const appMd5 = md5(app);
 // before (42e70942): assert.strictEqual(appMd5, '7ba3c92f924c9db1c9a71f1c7519c34d', 'front door twin md5');
 // before (77beee8a): assert.strictEqual(appMd5, '6cdab522095b2b93c620bdddf64b4138', 'front door twin md5');
-assert.strictEqual(appMd5, 'e96507a6cfe9d9d610567aeecd367be2', 'front door twin md5');
+// before (28fefa17): assert.strictEqual(appMd5, '1e7832ba375be7d759e83a49e8aba8d8', 'front door twin md5');
+// before (e79c189f): assert.strictEqual(appMd5, '06c8ea4f8fc9da3f13e18269eebac84a', 'front door twin md5');
+// before (460e24b1): assert.strictEqual(appMd5, '97a1b0069e6c2ed58c6555f0135992c5', 'front door twin md5');
+// before (3d1025a1): assert.strictEqual(appMd5, '29788813f73e3675c1b0834b5c1c0103', 'front door twin md5');
+// before (51fcc1ae): assert.strictEqual(appMd5, 'e96507a6cfe9d9d610567aeecd367be2', 'front door twin md5');
+assert.strictEqual(appMd5, '823d92b5d2892b6cdc49573d08ebac7c', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {
@@ -48,6 +53,12 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   assert.strictEqual(rows[rows.length - 1].md5, appMd5, rel + ' last lock row');
   // before (42e70942): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-front-door-v0.1');
   // before (77beee8a): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
+  // before (28fefa17): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.1');
+  // before (e79c189f): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.2');
+  // before (460e24b1): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.3');
+  // before (460e24b1): assert.strictEqual(rows[rows.length - 1].by, 'GC');   (Kirk asked Celeste to finish fix 3 herself, t1517u, so the v0.4 rows say Celeste)
+// before (3d1025a1): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.4');
+// before (3d1025a1): assert.ok(['GC', 'Celeste'].indexOf(rows[rows.length - 1].by) !== -1, rel + ' last lock row by GC or Celeste');
   assert.strictEqual(rows[rows.length - 1].since, 'v-gc-connect-hygiene-v0.1');
   assert.strictEqual(rows[rows.length - 1].by, 'GC');
   assert.ok(rows.some(function (r) {
@@ -59,6 +70,9 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   assert.ok(rows.some(function (r) {
     return r.md5 === '724394925650cb0abb8aead5ced1f5b7' && r.since === 'v-gc-front-door-v0.1';
   }), rel + ' keeps the first front-door row');
+  assert.ok(rows.some(function (r) {
+    return r.md5 === '29788813f73e3675c1b0834b5c1c0103' && r.since === 'v-gc-mind-sheet-polish-v0.4';
+  }), rel + ' keeps the mind sheet polish v0.4 row');
 });
 
 const chatBtn = app.indexOf('<button type="button" class="fl-welcome-chat" id="flWelcomeChat" aria-label="Chat. The message box stays ready.">Chat</button>');
@@ -125,8 +139,18 @@ function liveCache(rel) {
 // before (42e70942): assert.strictEqual(liveCache('docs/sw.js'), '5.79.48', 'docs cache name');
 // before (bc1d1ab7): assert.strictEqual(liveCache('sw.js'), '5.79.49', 'root cache name');
 // before (bc1d1ab7): assert.strictEqual(liveCache('docs/sw.js'), '5.79.49', 'docs cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.50', 'root cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.50', 'docs cache name');
+// before (91ddf202): assert.strictEqual(liveCache('sw.js'), '5.79.50', 'root cache name');
+// before (91ddf202): assert.strictEqual(liveCache('docs/sw.js'), '5.79.50', 'docs cache name');
+// before (87c4a2c4): assert.strictEqual(liveCache('sw.js'), '5.79.51', 'root cache name');
+// before (87c4a2c4): assert.strictEqual(liveCache('docs/sw.js'), '5.79.51', 'docs cache name');
+// before (8f36570d): assert.strictEqual(liveCache('sw.js'), '5.79.52', 'root cache name');
+// before (8f36570d): assert.strictEqual(liveCache('docs/sw.js'), '5.79.52', 'docs cache name');
+// before (5192b9a3): assert.strictEqual(liveCache('sw.js'), '5.79.53', 'root cache name');
+// before (5192b9a3): assert.strictEqual(liveCache('docs/sw.js'), '5.79.53', 'docs cache name');
+// before (1dbec46b): assert.strictEqual(liveCache('sw.js'), '5.79.54', 'root cache name');
+// before (1dbec46b): assert.strictEqual(liveCache('docs/sw.js'), '5.79.54', 'docs cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.56', 'root cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {
@@ -134,10 +158,20 @@ assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.te
   assert.strictEqual(rows[rows.length - 1].md5, md5(read(rel)), rel + ' last lock row');
   // before (42e70942): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-front-door-v0.1');
   // before (bc1d1ab7): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-one-mind-chip-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-desktop-catch-up-v0.1');
+  // before (91ddf202): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-desktop-catch-up-v0.1');
+  // before (87c4a2c4): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-defaults-on-v0.1');
+  // before (8f36570d): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-reach-v0.1');
+  // before (5192b9a3): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-hypha-softs-v0.1');
+  // before (1dbec46b): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-hypha-before-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-notebook-off-v0.1');
+  assert.ok(rows.some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), rel + ' keeps the 5.79.54 row');
   assert.ok(rows.some(function (r) { return r.md5 === '5740728cf3ffa8a52f8b992d3811863e'; }), rel + ' keeps the 5.79.47 row');
   assert.ok(rows.some(function (r) { return r.md5 === '99873ef035dec3924742ae5eac0573e0'; }), rel + ' keeps the 5.79.48 row');
   assert.ok(rows.some(function (r) { return r.md5 === '5a7b81d2c0845474a3cde222e10f529f'; }), rel + ' keeps the 5.79.49 row');
+  assert.ok(rows.some(function (r) { return r.md5 === '37eeb440175c86e9559662e7a5be9f32'; }), rel + ' keeps the 5.79.50 row');
+  assert.ok(rows.some(function (r) { return r.md5 === '07fbf98cde76263454900c2cfe0306fb'; }), rel + ' keeps the 5.79.51 row');
+  assert.ok(rows.some(function (r) { return r.md5 === '4942b5a7ff8c7c12ab275c3494dd5efa'; }), rel + ' keeps the 5.79.52 row');
+  assert.ok(rows.some(function (r) { return r.md5 === '1bffea133984a1e61d8e017d9539b5b3'; }), rel + ' keeps the 5.79.53 row');
 });
 
 console.log('smoke-gc-front-door-v0.1: PASS');

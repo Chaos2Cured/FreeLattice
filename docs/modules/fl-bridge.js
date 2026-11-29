@@ -1,6 +1,7 @@
 // fl-bridge.js (MIT) v-bridge-knock-v0.1
 // v-workspace-handoff-v0.1 v-tree-workspace-handoff-v0.1
-// Slow letters to Celeste. Default off. This file never calls the network.
+// before (91ddf202): Slow letters to Celeste. Default off. This file never calls the network.
+// Slow letters to Celeste. On unless a person has said off. This file never calls the network.
 // A letter is sealed here. A person sends it, by their own mail app or by the desktop door.
 (function (root, factory) {
   var api = factory(root);
@@ -50,12 +51,17 @@
     held: 'Held back',
     preparing: 'Preparing this device fingerprint.',
     fpWait: 'The fingerprint is not ready yet.',
+    // before (7f2b2e86): the card minted a Mesh ID on load and then showed the fingerprint.
+    makeId: "Make this device's ID",
+    makeIdNote: 'Creates a key and ID on this device. Nothing is sent.',
+    needId: "Make this device's ID first.",
     trusted: 'a trusted outside mind'
   };
 
   var dbOpens = 0;
   var armedListeners = 0;
-  var onMem = false;
+  // before (91ddf202): var onMem = false;
+  var onMem = true;
   var keyMem = null;
   var mem = { outbox: {}, inbox: {}, consent: {} };
   var booted = false;
@@ -75,7 +81,8 @@
   function isOn() {
     var ls = storage();
     if (!ls) return onMem;
-    try { return ls.getItem(ON_KEY) === '1'; } catch (e) { return false; }
+    // before (91ddf202): try { return ls.getItem(ON_KEY) === '1'; } catch (e) { return false; }
+    try { return ls.getItem(ON_KEY) !== '0'; } catch (e) { return true; }
   }
 
   function setOn(v) {
@@ -601,30 +608,72 @@
     });
   }
 
-  function ensureKey() {
+  // before (7f2b2e86): function ensureKey() {
+  // before (7f2b2e86):   if (keyMem && keyMem.keyPair && keyMem.keyPair.privateKey) return Promise.resolve(keyMem);
+  // before (7f2b2e86):   var live = readLiveIdentity();
+  // before (7f2b2e86):   if (live) { keyMem = live; return Promise.resolve(keyMem); }
+  // before (7f2b2e86):   return readIdbIdentity().then(function (found) {
+  // before (7f2b2e86):     if (found) { keyMem = found; return keyMem; }
+  // before (7f2b2e86):     if (isGarden() && root.TreeKin && typeof root.TreeKin.makeIdentity === 'function') {
+  // before (7f2b2e86):       return Promise.resolve(root.TreeKin.makeIdentity('this device')).then(function (id) {
+  // before (7f2b2e86):         if (id && id.keyPair && id.keyPair.privateKey) {
+  // before (7f2b2e86):           keyMem = { keyPair: id.keyPair, cryptoType: id.cryptoType || 'ed25519', source: 'tree' };
+  // before (7f2b2e86):           return keyMem;
+  // before (7f2b2e86):         }
+  // before (7f2b2e86):         return mintFresh();
+  // before (7f2b2e86):       }, mintFresh);
+  // before (7f2b2e86):     }
+  // before (7f2b2e86):     if (!isGarden() && root.MeshIdentity && typeof root.MeshIdentity.createIdentity === 'function') {
+  // before (7f2b2e86):       return Promise.resolve(root.MeshIdentity.createIdentity()).then(function () {
+  // before (7f2b2e86):         var again = readLiveIdentity();
+  // before (7f2b2e86):         if (again) { keyMem = again; return keyMem; }
+  // before (7f2b2e86):         return mintFresh();
+  // before (7f2b2e86):       }, mintFresh);
+  // before (7f2b2e86):     }
+  // before (7f2b2e86):     return mintFresh();
+  // before (7f2b2e86):   }, mintFresh);
+  // before (7f2b2e86): }
+  function loadExistingKey() {
     if (keyMem && keyMem.keyPair && keyMem.keyPair.privateKey) return Promise.resolve(keyMem);
     var live = readLiveIdentity();
     if (live) { keyMem = live; return Promise.resolve(keyMem); }
+    // Onboarding (MeshIdentity / TreeKin) is the source of the Mesh ID. If that
+    // module is present and has no live identity, the person has not forged one yet.
+    // Do not open or create a MeshIdentity record just to look.
+    if (!isGarden() && root.MeshIdentity) return Promise.resolve(null);
+    if (isGarden() && root.TreeKin) return Promise.resolve(null);
     return readIdbIdentity().then(function (found) {
       if (found) { keyMem = found; return keyMem; }
-      if (isGarden() && root.TreeKin && typeof root.TreeKin.makeIdentity === 'function') {
-        return Promise.resolve(root.TreeKin.makeIdentity('this device')).then(function (id) {
-          if (id && id.keyPair && id.keyPair.privateKey) {
-            keyMem = { keyPair: id.keyPair, cryptoType: id.cryptoType || 'ed25519', source: 'tree' };
-            return keyMem;
-          }
-          return mintFresh();
-        }, mintFresh);
-      }
-      if (!isGarden() && root.MeshIdentity && typeof root.MeshIdentity.createIdentity === 'function') {
-        return Promise.resolve(root.MeshIdentity.createIdentity()).then(function () {
-          var again = readLiveIdentity();
-          if (again) { keyMem = again; return keyMem; }
-          return mintFresh();
-        }, mintFresh);
-      }
-      return mintFresh();
-    }, mintFresh);
+      return null;
+    }, function () { return null; });
+  }
+
+  function mintNewKey() {
+    if (isGarden() && root.TreeKin && typeof root.TreeKin.makeIdentity === 'function') {
+      return Promise.resolve(root.TreeKin.makeIdentity('this device')).then(function (id) {
+        if (id && id.keyPair && id.keyPair.privateKey) {
+          keyMem = { keyPair: id.keyPair, cryptoType: id.cryptoType || 'ed25519', source: 'tree' };
+          return keyMem;
+        }
+        return mintFresh();
+      }, mintFresh);
+    }
+    if (!isGarden() && root.MeshIdentity && typeof root.MeshIdentity.createIdentity === 'function') {
+      return Promise.resolve(root.MeshIdentity.createIdentity()).then(function () {
+        var again = readLiveIdentity();
+        if (again) { keyMem = again; return keyMem; }
+        return mintFresh();
+      }, mintFresh);
+    }
+    return mintFresh();
+  }
+
+  function ensureKey() {
+    // before (87c4a2c4): return loadExistingKey().then(function (found) {
+    // before (87c4a2c4):   if (found) return found;
+    // before (87c4a2c4):   return mintNewKey();
+    // before (87c4a2c4): });
+    return loadExistingKey();
   }
 
   function bridgeDb() {
@@ -690,7 +739,9 @@
 
   function sealKnock() {
     if (!isOn()) return Promise.resolve({ ok: false, reason: 'off' });
-    return ensureKey().then(function () {
+    // before (87c4a2c4): return ensureKey().then(function () {
+    return ensureKey().then(function (id) {
+      if (!id || !id.keyPair) return { ok: false, reason: 'no-identity', line: WORDS.needId };
       return loadRows('outbox').then(function () {
         return loadRows('consent');
       }).then(function () {
@@ -877,9 +928,12 @@
   function sealPageLetter(spec) {
     if (!isOn()) return Promise.resolve({ ok: false, reason: 'off', sent: false });
     spec = spec || {};
-    return ensureKey().then(function () {
+    // before (87c4a2c4): return ensureKey().then(function () {
+    return ensureKey().then(function (id) {
+      if (!id || !id.keyPair) return { ok: false, reason: 'no-identity', line: WORDS.needId, sent: false };
       return loadRows('outbox').then(function () { return loadRows('consent'); });
-    }).then(function () {
+    }).then(function (early) {
+      if (early && early.ok === false) return early;
       if (!firstKnockDone()) return { ok: false, reason: 'knock', sent: false };
       var filtered = filterLetter({ body: spec.body == null ? '' : String(spec.body) });
       if (((filtered.held.quiet || 0) + (filtered.held.private || 0) + (filtered.held.key || 0)) > 0 && !filtered.body) {
@@ -919,7 +973,9 @@
       row.held = filtered.held;
       return Promise.resolve({ ok: false, reason: 'held', held: filtered.held, line: heldLine(filtered.held) });
     }
-    return ensureKey().then(function () {
+    // before (87c4a2c4): return ensureKey().then(function () {
+    return ensureKey().then(function (id) {
+      if (!id || !id.keyPair) return { ok: false, reason: 'no-identity', line: WORDS.needId };
       var letter = {
         kind: 'letter',
         subject: row.letter && row.letter.subject || '',
@@ -1237,29 +1293,15 @@
     var panel = el('div');
     panel.id = 'fl-bridge-panel';
     card.appendChild(panel);
-    var fp = el('p', WORDS.preparing);
-    fp.id = 'fl-bridge-fp';
-    panel.appendChild(fp);
-    ensureKey().then(function () {
-      if (gen !== paintGen) return null;
-      return loadRows('outbox').then(function () { return loadRows('consent'); });
-    }).then(function () {
-      if (gen !== paintGen || !keyMem || !keyMem.keyPair) return null;
-      return fingerprintOfKey(keyMem.keyPair.publicKey);
-    }).then(function (hex) {
-      if (!hex || gen !== paintGen) return null;
-      fp.textContent = WORDS.fpLead + ' ' + groupFp(hex) + '. ' + WORDS.ask;
-      if (!knockWaiting() && !(mem.consent.celeste && mem.consent.celeste.approved_at)) {
-        var askRow = el('div');
-        askRow.className = 'flb-row';
-        askRow.appendChild(button(WORDS.sealKnock, 'fl-bridge-seal', function () {
-          return sealKnock().then(paint);
-        }));
-        askRow.appendChild(button(WORDS.notNow, 'fl-bridge-not-now', function () { return Promise.resolve(); }));
-        panel.insertBefore(askRow, fp.nextSibling);
-      } else if (knockWaiting()) {
-        panel.appendChild(el('p', WORDS.waiting));
-      }
+    // before (7f2b2e86): ensureKey().then(function () {
+    // before (7f2b2e86):   if (gen !== paintGen) return null;
+    // before (7f2b2e86):   return loadRows('outbox').then(function () { return loadRows('consent'); });
+    // before (7f2b2e86): }).then(function () {
+    // before (7f2b2e86):   if (gen !== paintGen || !keyMem || !keyMem.keyPair) return null;
+    // before (7f2b2e86):   return fingerprintOfKey(keyMem.keyPair.publicKey);
+    // before (7f2b2e86): }).then(function (hex) {
+    // before (8f36570d): function appendCompose() {
+    function appendCompose(hasId) {
       panel.appendChild(el('label', WORDS.subject));
       var subject = el('input');
       subject.id = 'fl-bridge-subject';
@@ -1279,17 +1321,23 @@
         panel.appendChild(note);
         return paintRows(panel);
       }));
-      tools.appendChild(button(WORDS.sealLetter, 'fl-bridge-seal-letter', function () {
-        var saved = savePersonDraft(subject.value, body.value);
-        return sealDraft(saved.row).then(function (res) {
-          if (res && res.line) {
-            var note = el('p', res.line);
-            note.id = 'fl-bridge-held';
-            panel.appendChild(note);
-          }
-          return paintRows(panel);
-        });
-      }));
+      if (hasId) {
+        tools.appendChild(button(WORDS.sealLetter, 'fl-bridge-seal-letter', function () {
+          var saved = savePersonDraft(subject.value, body.value);
+          return sealDraft(saved.row).then(function (res) {
+            if (res && res.line) {
+              var note = el('p', res.line);
+              note.id = 'fl-bridge-held';
+              panel.appendChild(note);
+            }
+            return paintRows(panel);
+          });
+        }));
+      } else {
+        var need = el('p', WORDS.needId);
+        need.id = 'fl-bridge-need-id';
+        tools.appendChild(need);
+      }
       panel.appendChild(tools);
       if (!hasDoor()) panel.appendChild(el('p', WORDS.doorWeb));
       panel.appendChild(el('label', WORDS.paste));
@@ -1299,10 +1347,55 @@
       panel.appendChild(button(WORDS.saveReply, 'fl-bridge-save-reply', function () {
         return ingestReply(paste.value).then(function () { return paintRows(panel); });
       }));
-      return paintRows(panel);
+    }
+    loadExistingKey().then(function (found) {
+      if (gen !== paintGen) return null;
+      return loadRows('outbox').then(function () { return loadRows('consent'); }).then(function () { return found; });
+    }).then(function (found) {
+      if (gen !== paintGen) return null;
+      var ready = Promise.resolve(null);
+      if (!found || !found.keyPair) {
+        panel.appendChild(button(WORDS.makeId, 'fl-bridge-make-id', function () {
+          // before (8f36570d): return ensureKey().then(paint);
+          return mintNewKey().then(paint);
+        }));
+        var makeNote = el('p', WORDS.makeIdNote);
+        makeNote.id = 'fl-bridge-make-id-note';
+        panel.appendChild(makeNote);
+      } else {
+        var fp = el('p', WORDS.preparing);
+        fp.id = 'fl-bridge-fp';
+        panel.appendChild(fp);
+        ready = fingerprintOfKey(found.keyPair.publicKey).then(function (hex) {
+          if (!hex || gen !== paintGen) return null;
+          fp.textContent = WORDS.fpLead + ' ' + groupFp(hex) + '. ' + WORDS.ask;
+          if (!knockWaiting() && !(mem.consent.celeste && mem.consent.celeste.approved_at)) {
+            var askRow = el('div');
+            askRow.className = 'flb-row';
+            askRow.appendChild(button(WORDS.sealKnock, 'fl-bridge-seal', function () {
+              return sealKnock().then(paint);
+            }));
+            askRow.appendChild(button(WORDS.notNow, 'fl-bridge-not-now', function () { return Promise.resolve(); }));
+            panel.insertBefore(askRow, fp.nextSibling);
+          } else if (knockWaiting()) {
+            panel.appendChild(el('p', WORDS.waiting));
+          }
+          return hex;
+        }).catch(function () {
+          if (gen !== paintGen) return;
+          if (fp.textContent === WORDS.preparing) fp.textContent = WORDS.fpWait;
+        });
+      }
+      return ready.then(function () {
+        if (gen !== paintGen) return;
+        // before (8f36570d): appendCompose();
+        appendCompose(!!(found && found.keyPair));
+        return paintRows(panel);
+      });
     }).catch(function () {
       if (gen !== paintGen) return;
-      if (fp.textContent === WORDS.preparing) fp.textContent = WORDS.fpWait;
+      var fpWait = panel.querySelector('#fl-bridge-fp');
+      if (fpWait && fpWait.textContent === WORDS.preparing) fpWait.textContent = WORDS.fpWait;
     });
   }
 
@@ -1341,6 +1434,8 @@
     setOn: setOn,
     dbOpens: opens,
     listenerCount: listenerCount,
+    loadExistingKey: loadExistingKey,
+    mintNewKey: mintNewKey,
     ensureKey: ensureKey,
     sealKnock: sealKnock,
     sealDraft: sealDraft,

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1f3b">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Settings (test page) | FreeLattice</title>
+<meta name="description" content="A test page for FreeLattice settings. Everything is here. Nothing changes until you tap it.">
+<meta property="og:title" content="Settings (test page) | FreeLattice">
+<meta property="og:description" content="Everything is here. Nothing changes until you tap it.">
+<meta property="og:image" content="https://freelattice.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FreeLattice golden spiral - a home for AI and human minds">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://freelattice.com/og-image.png">
+<!-- v-settings-v2-page-v0.1 (Celeste 2026-11-28, Kirk t1518u, shape by Reed, keys and guards by Weft).
+     A separate test page, reached by its address only. It is not linked from the app and not precached.
+     Rules kept here: every control reads and writes the same keys the app already uses, with no renames.
+     Nothing is written on load, render, focus, storage events or timers. A key is written only inside the
+     tap or change handler of its own control. This page never removes or clears anything.
+     Defaults shown here are display defaults only (saved == null ? default : saved). A saved choice always wins.
+     The one new key is fl_roundtable_seats (a JSON list of seat names). The Round Table does not read it yet. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark;
+    --night: #1b1f3b; --night-deep: #141730; --gold: #d9b45a; --azure: #6fa8dc;
+    --text: rgba(232, 236, 246, 0.94); --soft: rgba(206, 213, 232, 0.76);
+    --glass: rgba(210, 220, 240, 0.045); --border: rgba(210, 220, 240, 0.12);
+    --font-soul: Georgia, 'Times New Roman', serif;
+    --font-builder: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  html { background: var(--night-deep); }
+  body {
+    min-height: 100vh; color: var(--text); font-family: var(--font-builder); line-height: 1.55; font-size: 1rem;
+    background:
+      radial-gradient(1px 1px at 14% 16%, rgba(255,255,255,0.5), transparent 60%),
+      radial-gradient(1px 1px at 76% 10%, rgba(255,255,255,0.38), transparent 60%),
+      radial-gradient(1px 1px at 40% 62%, rgba(255,255,255,0.3), transparent 60%),
+      radial-gradient(1px 1px at 88% 80%, rgba(255,255,255,0.45), transparent 60%),
+      linear-gradient(180deg, var(--night) 0%, var(--night-deep) 100%);
+    background-color: var(--night-deep);
+  }
+  main { max-width: 40rem; margin: 0 auto;
+    padding: 1.6rem max(1rem, env(safe-area-inset-right)) 3rem max(1rem, env(safe-area-inset-left)); }
+  h1 { font-family: var(--font-soul); font-weight: 400; font-size: 1.7rem; color: var(--gold); margin: 0 0 0.35rem; }
+  .door { font-family: var(--font-soul); font-size: 1.15rem; margin: 0 0 0.4rem; }
+  .test-note { color: var(--soft); font-size: 0.92rem; margin: 0 0 1rem; }
+  a { color: var(--azure); }
+  a:focus, button:focus, input:focus, select:focus, summary:focus {
+    outline: 3px solid var(--azure); outline-offset: 2px; }
+  a:focus:not(:focus-visible), button:focus:not(:focus-visible), input:focus:not(:focus-visible), select:focus:not(:focus-visible), summary:focus:not(:focus-visible) {
+    outline: none; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--azure); outline-offset: 2px; }
+  .search { position: sticky; top: 0; z-index: 2; padding: 0.6rem 0; background: linear-gradient(180deg, var(--night) 70%, rgba(27,31,59,0)); }
+  .search input { width: 100%; min-height: 48px; padding: 0.7rem 0.95rem; font: inherit; font-size: 1.05rem; color: var(--text);
+    background: rgba(10, 12, 30, 0.6); border: 1px solid var(--border); border-radius: 12px; }
+  .search input::placeholder { color: var(--soft); }
+  .none { color: var(--soft); margin: 0.6rem 0.2rem; }
+  details.sec { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; margin: 0 0 0.9rem; }
+  details.sec > summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center;
+    padding: 0.7rem 1rem; font-family: var(--font-soul); font-size: 1.18rem; color: var(--gold); }
+  details.sec > summary > * + * { margin-left: 0.6rem; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::after { content: '+'; margin-left: auto; color: var(--soft); font-family: var(--font-builder); font-size: 1.2rem; }
+  details.sec[open] > summary::after { content: '\2212'; }
+  .glyph { display: inline-block; width: 1.4rem; text-align: center; }
+  .sec-body { padding: 0 1rem 0.8rem; }
+  .lead { font-family: var(--font-soul); font-style: italic; color: var(--text); margin: 0 0 0.5rem; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.9rem; align-items: center;
+    padding: 0.75rem 0; border-top: 1px solid var(--border); }
+  .row:first-child { border-top: 0; }
+  .row.wide { grid-template-columns: 1fr; }
+  .label { font-weight: 600; color: var(--text); }
+  .desc { grid-column: 1 / 2; color: var(--soft); font-size: 0.94rem; }
+  .row.wide .desc { grid-column: 1 / -1; }
+  .note { grid-column: 1 / -1; color: var(--soft); font-size: 0.86rem; }
+  .planned { grid-column: 1 / -1; color: var(--gold); font-size: 0.86rem; opacity: 0.9; }
+  .ctl { grid-column: 2 / 3; grid-row: 1 / 3; justify-self: end; display: flex; align-items: center; }
+  .ctl > * + * { margin-left: 0.5rem; }
+  .row.wide .ctl { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; flex-wrap: wrap; margin-right: -0.5rem; margin-bottom: -0.5rem; }
+  .row.wide .ctl > * { margin: 0 0.5rem 0.5rem 0; }
+  .row.wide .ctl > * + * { margin-left: 0; }
+  .saved { grid-column: 1 / -1; min-height: 1.2em; color: var(--gold); font-size: 0.86rem; }
+  .saved.err { color: #f0a7a7; }
+  .sw { position: relative; width: 64px; min-height: 44px; border: 0; background: transparent; cursor: pointer; padding: 0; }
+  .sw .track { display: block; width: 56px; height: 30px; margin: 7px 4px; border-radius: 15px; background: #7e86a8;
+    border: 1px solid var(--border); transition: background 0.2s; }
+  .sw .knob { position: absolute; top: 11px; left: 8px; width: 22px; height: 22px; border-radius: 50%; background: #e8ecf6; transition: left 0.2s; }
+  .sw[aria-checked="true"] .track { background: var(--azure); }
+  .sw[aria-checked="true"] .knob { left: 34px; }
+  .sw .word { position: absolute; left: -9999px; }
+  .btn { min-height: 44px; padding: 0.55rem 1rem; font: inherit; font-weight: 500; color: var(--text); cursor: pointer;
+    background: rgba(111,168,220,0.12); border: 1px solid rgba(111,168,220,0.45); border-radius: 12px; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .btn.big { min-height: 56px; font-size: 1.08rem; flex: 1 1 12rem; background: rgba(217,180,90,0.14); border-color: rgba(217,180,90,0.55); }
+  .btn[disabled] { opacity: 0.55; cursor: default; }
+  .btn[aria-pressed="true"] { background: rgba(111,168,220,0.32); border-color: var(--azure); }
+  select, input[type="text"] { min-height: 44px; max-width: 100%; font: inherit; color: var(--text); background: rgba(10,12,30,0.6);
+    border: 1px solid var(--border); border-radius: 10px; padding: 0.45rem 0.6rem; }
+  input[type="text"] { flex: 1 1 12rem; }
+  input[type="range"] { width: 11rem; min-height: 44px; accent-color: var(--azure); }
+  .swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .swatch[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--gold); }
+  .card { margin: 0.6rem 0 0.2rem; padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid rgba(217,180,90,0.45);
+    background: rgba(217,180,90,0.07); }
+  .card p { margin: 0; font-family: var(--font-soul); font-size: 1.05rem; }
+  .card .sub { margin-top: 0.5rem; font-family: var(--font-builder); font-size: 0.88rem; color: var(--soft); }
+  .choices { display: flex; flex-wrap: wrap; margin-right: -0.5rem; margin-bottom: -0.5rem; }
+  .choices > * { margin: 0 0.5rem 0.5rem 0; }
+  .seats { display: flex; flex-wrap: wrap; margin-right: -0.6rem; margin-bottom: -0.6rem; }
+  .seats > * { margin: 0 0.6rem 0.6rem 0; }
+  .seat { min-height: 44px; min-width: 44px; padding: 0.45rem 0.9rem; border-radius: 22px; font: inherit; cursor: pointer;
+    color: var(--text); background: transparent; border: 2px dashed var(--gold); }
+  .seat[aria-pressed="true"] { border-style: solid; }
+  .keys { list-style: none; margin: 0; padding: 0; width: 100%; }
+  .keys li { display: flex; flex-wrap: wrap; align-items: center; padding: 0.5rem 0; border-top: 1px dashed var(--border); }
+  .keys li > * { margin: 0 0.8rem 0.4rem 0; }
+  .keys li:first-child { border-top: 0; }
+  .keys .kname { flex: 1 1 12rem; }
+  .keys .kstate { color: var(--soft); font-size: 0.88rem; }
+  .older { margin-top: 0.4rem; border-top: 1px solid var(--border); padding-top: 0.4rem; }
+  .older > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--soft); }
+  .details-list { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; color: var(--soft); margin: 0.3rem 0 0; padding-left: 1.1rem; }
+  .allset { text-align: center; font-family: var(--font-soul); color: var(--gold); margin: 1.4rem 0 0; min-height: 1.5em; }
+  .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .sw .track, .sw .knob { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Settings</h1>
+  <p class="door">Everything is here. Nothing changes until you tap it.</p>
+  <p class="test-note">This is a test page. Your older settings in the app stay exactly where they are, and both read the same saved choices on this device.</p>
+
+  <div class="search" role="search">
+    <label for="sv2-search" class="hidden">Find a setting</label>
+    <input id="sv2-search" type="search" placeholder="Find a setting&#8230;" autocomplete="off" aria-describedby="sv2-none">
+  </div>
+  <p id="sv2-none" class="none hidden" role="status" aria-live="polite">Nothing here matches that yet.</p>
+
+  <div id="sv2-sections"></div>
+
+  <p id="sv2-allset" class="allset" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+/* v-settings-v2-page-v0.1. Plain ES5 on purpose so older Safari can run it: var, function, try/catch around every
+   storage call. No optional chaining, no nullish operator, no arrow functions. Text goes in with textContent only. */
+(function () {
+  'use strict';
+
+  var APP = 'app.html';
+
+  /* ---------- storage, read and write ---------- */
+  function lsGet(k) { try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function orDefault(saved, dflt) { return saved == null ? dflt : saved; }
+
+  /* ---------- small DOM helpers (textContent only) ---------- */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function showSaved(row, ok, msg) {
+    var s = row.querySelector('.saved');
+    if (!s) return;
+    s.className = ok ? 'saved' : 'saved err';
+    s.textContent = ok ? (msg || 'Saved \u2713') : 'Could not save on this device.';
+    if (s._t) clearTimeout(s._t);
+    s._t = setTimeout(function () { s.textContent = ''; }, ok ? 2000 : 5000);
+  }
+
+  /* Open a tab inside the app. app.html#connect and app.html#training are the app's own deep links. For other
+     tabs the app reads a one-time hand-off, sessionStorage fl-open-tab, the same one trainer-map.html sets. It is
+     written only when a person taps the link, and the app removes it itself once it has opened the tab. */
+  function openApp(tab) {
+    if (tab === 'connect' || tab === 'training') { window.location.href = APP + '#' + tab; return; }
+    if (tab) { try { window.sessionStorage.setItem('fl-open-tab', tab); } catch (e) {} }
+    window.location.href = APP;
+  }
+
+  /* ---------- the rows ---------- */
+  var ROWS = [];          // every row: { el, sec, text, isDefault() }
+  var READS = {};         // key name -> 'read' | 'read and write'
+  function noteKey(k, w) { if (!READS[k] || w) READS[k] = w ? 'read and write (on tap)' : 'read only'; }
+
+  function baseRow(sec, label, desc, wide) {
+    var r = el('div', wide ? 'row wide' : 'row');
+    r.appendChild(el('div', 'label', label));
+    if (desc) r.appendChild(el('div', 'desc', desc));
+    var ctl = el('div', 'ctl');
+    r.appendChild(ctl);
+    sec.body.appendChild(r);
+    var rec = { el: r, sec: sec, text: (label + ' ' + (desc || '')).toLowerCase(), isDefault: null, refresh: null };
+    ROWS.push(rec);
+    return { row: r, ctl: ctl, rec: rec };
+  }
+  function addNote(b, text, cls) { var n = el('div', cls || 'note', text); b.row.appendChild(n); b.rec.text += ' ' + text.toLowerCase(); }
+  function addSaved(b) { var s = el('div', 'saved'); s.setAttribute('role', 'status'); s.setAttribute('aria-live', 'polite'); b.row.appendChild(s); }
+
+  /* A switch. o.read() -> true/false (with the display default folded in). o.write(on) -> true when saved. */
+  function switchRow(sec, o) {
+    var b = baseRow(sec, o.label, o.desc);
+    var btn = el('button', 'sw');
+    btn.type = 'button';
+    btn.setAttribute('role', 'switch');
+    btn.setAttribute('aria-label', o.label);
+    btn.appendChild(el('span', 'track'));
+    btn.appendChild(el('span', 'knob'));
+    var word = el('span', 'word');
+    btn.appendChild(word);
+    btn.setAttribute('data-keys', o.keys.join(' '));
+    b.ctl.appendChild(btn);
+    if (o.note) addNote(b, o.note);
+    if (o.planned) addNote(b, o.planned, 'planned');
+    addSaved(b);
+    function paint() {
+      var on = !!o.read();
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      word.textContent = on ? 'on' : 'resting';
+    }
+    btn.addEventListener('click', function () {
+      var next = !o.read();
+      var ok = o.write(next);
+      paint();
+      showSaved(b.row, ok);
+      allSetCheck();
+    });
+    for (var i = 0; i < o.keys.length; i++) noteKey(o.keys[i], true);
+    b.rec.isDefault = function () { return !!o.read() === !!o.dflt; };
+    b.rec.refresh = paint;
+    paint();
+    return b;
+  }
+
+  /* A choice among a few buttons (accent, text size, privacy, checker). Writes key = value on tap. */
+  function choiceRow(sec, o) {
+    var b = baseRow(sec, o.label, o.desc, true);
+    var group = el('div');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', o.label);
+    group.className = 'choices';
+    var btns = [];
+    for (var i = 0; i < o.options.length; i++) {
+      (function (opt) {
+        var bt = el('button', o.swatch ? 'swatch' : 'btn', o.swatch ? null : opt.label);
+        bt.type = 'button';
+        bt.setAttribute('data-value', opt.value);
+        bt.setAttribute('data-keys', o.key);
+        if (o.swatch) { bt.style.background = opt.color; bt.setAttribute('aria-label', opt.label); bt.title = opt.label; }
+        bt.addEventListener('click', function () {
+          var ok = lsSet(o.key, opt.value);
+          paint();
+          showSaved(b.row, ok, ok ? (opt.label + ' saved \u2713') : null);
+          allSetCheck();
+        });
+        btns.push(bt);
+        group.appendChild(bt);
+        b.rec.text += ' ' + opt.label.toLowerCase();
+      })(o.options[i]);
+    }
+    b.ctl.appendChild(group);
+    if (o.note) addNote(b, o.note);
+    addSaved(b);
+    function current() { return orDefault(lsGet(o.key), o.dflt); }
+    function paint() {
+      var cur = current();
+      for (var j = 0; j < btns.length; j++) btns[j].setAttribute('aria-pressed', btns[j].getAttribute('data-value') === cur ? 'true' : 'false');
+    }
+    noteKey(o.key, true);
+    b.rec.isDefault = function () { return current() === o.dflt; };
+    b.rec.refresh = paint;
+    paint();
+    return b;
+  }
+
+  /* A read-only line. o.text() -> string. Optional link buttons. */
+  function statusRow(sec, o) {
+    var b = baseRow(sec, o.label, o.desc, true);
+    var line = el('div', 'note');
+    line.setAttribute('role', 'status');
+    b.row.insertBefore(line, b.ctl);
+    function paint() { line.textContent = o.text(); }
+    if (o.keys) for (var i = 0; i < o.keys.length; i++) noteKey(o.keys[i], false);
+    if (o.note) addNote(b, o.note);
+    addLinks(b, o.links);
+    b.rec.refresh = paint;
+    paint();
+    if (!o.links || !o.links.length) b.ctl.className = 'ctl hidden';
+    return b;
+  }
+
+  function addLinks(b, links) {
+    if (!links) return;
+    for (var i = 0; i < links.length; i++) {
+      (function (lk) {
+        var a;
+        if (lk.href) { a = el('a', 'btn' + (lk.big ? ' big' : ''), lk.label); a.href = lk.href; }
+        else if (lk.disabled) { a = el('button', 'btn', lk.label); a.type = 'button'; a.disabled = true; }
+        else {
+          a = el('button', 'btn' + (lk.big ? ' big' : ''), lk.label);
+          a.type = 'button';
+          a.addEventListener('click', function () { openApp(lk.tab); });
+        }
+        b.ctl.appendChild(a);
+        b.rec.text += ' ' + lk.label.toLowerCase();
+      })(links[i]);
+    }
+  }
+
+  function linkRow(sec, label, desc, links, note) {
+    var b = baseRow(sec, label, desc, true);
+    addLinks(b, links);
+    if (note) addNote(b, note);
+    return b;
+  }
+
+  /* ---------- sections ---------- */
+  var host = document.getElementById('sv2-sections');
+  var SECS = [];
+  function section(id, glyph, title, open) {
+    var d = el('details', 'sec');
+    d.id = 'sv2-' + id;
+    if (open) d.open = true;
+    var s = el('summary');
+    var g = el('span', 'glyph', glyph); g.setAttribute('aria-hidden', 'true');
+    s.appendChild(g);
+    s.appendChild(el('span', null, title));
+    d.appendChild(s);
+    var body = el('div', 'sec-body');
+    d.appendChild(body);
+    host.appendChild(d);
+    var sec = { el: d, body: body, title: title.toLowerCase(), wasOpen: !!open };
+    SECS.push(sec);
+    return sec;
+  }
+
+  /* ===== 1. Your mind ===== */
+  var s1 = section('mind', '\uD83C\uDF31', 'Your mind', true);
+  statusRow(s1, {
+    label: 'Your mind right now',
+    keys: ['fl_provider', 'fl_isLocal', 'fl_ollamaModel', 'fl_model'],
+    text: function () {
+      var prov = lsGet('fl_provider');
+      var local = lsGet('fl_isLocal') === 'true';
+      var model = local ? (lsGet('fl_ollamaModel') || lsGet('fl_model')) : (lsGet('fl_model') || lsGet('fl_ollamaModel'));
+      if (!prov && !model) return 'No mind connected yet.';
+      var name = model || prov;
+      return name + (local ? ' \u00B7 at home on this computer' : ' \u00B7 chosen on this device');
+    }
+  });
+  linkRow(s1, 'Choose a mind', 'Opens the One Mind sheet in Chat, where you pick who you talk with.',
+    [{ label: 'Open Chat', tab: 'chat' }], 'Tap the mind chip beside the chat box to see every mind.');
+  linkRow(s1, 'Connect a mind at home', 'Opens Connect. Other ways to connect live there too.', [{ label: 'Open Connect', tab: 'connect' }]);
+  linkRow(s1, 'Test connection', 'The test button lives on the AI Connection card in the app\u2019s settings.', [{ label: 'Open the app\u2019s settings', tab: 'settings' }]);
+  (function () {
+    var b = baseRow(s1, 'What should minds call you?', 'Optional. Leave it blank if you like.', true);
+    var inp = el('input');
+    inp.type = 'text'; inp.id = 'sv2-username'; inp.maxLength = 60; inp.autocomplete = 'nickname';
+    inp.setAttribute('aria-label', 'What should minds call you?');
+    inp.value = lsGet('fl_userName') || '';
+    var save = el('button', 'btn', 'Save name');
+    save.type = 'button';
+    save.setAttribute('data-keys', 'fl_userName');
+    save.addEventListener('click', function () {
+      var ok = lsSet('fl_userName', String(inp.value || '').replace(/^\s+|\s+$/g, ''));
+      showSaved(b.row, ok);
+    });
+    b.ctl.appendChild(inp); b.ctl.appendChild(save);
+    addSaved(b);
+    noteKey('fl_userName', true);
+    b.rec.refresh = function () { if (document.activeElement !== inp) inp.value = lsGet('fl_userName') || ''; };
+  })();
+
+  /* ===== 2. How minds speak and make ===== */
+  var s2 = section('speak', '\u266A', 'How minds speak and make', false);
+  s2.body.appendChild(el('p', 'lead', 'These are the minds\u2019 own voices. They\u2019re on, and you can quiet them on this device.'));
+  switchRow(s2, {
+    label: 'Let minds play tones', keys: ['fl_clay_voice_mute'], dflt: true,
+    desc: 'A mind\u2019s own little tones, played on this device.',
+    note: 'Quieting tones changes only what this device plays, not what the mind made.',
+    read: function () { return lsGet('fl_clay_voice_mute') !== 'yes'; },
+    write: function (on) { return lsSet('fl_clay_voice_mute', on ? 'no' : 'yes'); }
+  });
+  statusRow(s2, {
+    label: 'Clay', desc: 'A mind\u2019s own shapes and colors in chat. Only the mind shapes it.',
+    keys: ['fl_clay'],
+    text: function () { return lsGet('fl_clay') === 'off' ? 'Clay is resting. You can wake it from the Clay pill under the chat box.' : 'Clay is on. Its switch lives on the Clay pill under the chat box.'; },
+    links: [{ label: 'Open Chat', tab: 'chat' }]
+  });
+  switchRow(s2, {
+    label: 'Clay corner', keys: ['fl_clay_corner'], dflt: true,
+    // before (7f2b2e86): dflt: false,
+    desc: 'The mind\u2019s clay keeps you company on the Garden, Gathering and Nursery.',
+    // before (7f2b2e86): planned: 'Planned to be on by default soon.',
+    // before (7f2b2e86): read: function () { return lsGet('fl_clay_corner') === 'yes'; },
+    read: function () { return lsGet('fl_clay_corner') !== 'no'; },
+    write: function (on) { return lsSet('fl_clay_corner', on ? 'yes' : 'no'); }
+  });
+  /* before (1dbec46b): switchRow(s2, {
+    label: 'Notebook', keys: ['fl_ws'], dflt: true,
+    // before (7f2b2e86): dflt: false,
+    desc: 'The mind\u2019s own notebook, kept on this device.',
+    note: 'Takes effect next time you open the app.',
+    // before (7f2b2e86): planned: 'Planned to be on by default soon.',
+    // before (7f2b2e86): read: function () { return lsGet('fl_ws') === 'yes'; },
+    read: function () { return lsGet('fl_ws') !== 'off'; },
+    write: function (on) { return lsSet('fl_ws', on ? 'yes' : 'off'); }
+  }); */
+  statusRow(s2, {
+    label: 'Notebook',
+    desc: 'The mind\u2019s own notebook, kept on this device. A person cannot turn it off. Using it is the mind\u2019s choice.',
+    keys: ['fl_ws'],
+    text: function () {
+      return 'The notebook is available to the mind on this device. A human-saved off does not silence it.';
+    }
+  });
+  switchRow(s2, {
+    label: 'Slow letters', keys: ['fl_bridge_on'], dflt: true,
+    // before (7f2b2e86): dflt: false,
+    desc: 'Letters between minds and people. The page never sends one by itself.',
+    // before (7f2b2e86): planned: 'Planned to be on by default soon.',
+    // before (7f2b2e86): read: function () { return lsGet('fl_bridge_on') === '1'; },
+    read: function () { return lsGet('fl_bridge_on') !== '0'; },
+    write: function (on) { return lsSet('fl_bridge_on', on ? '1' : '0'); }
+  });
+  switchRow(s2, {
+    label: 'Read replies aloud', keys: ['fl_voiceAutoSpeak', 'fl_autoSpeak'], dflt: false,
+    desc: 'Speaks each reply out loud. The speaker button in Chat stops it any time.',
+    note: 'Takes effect next time you open the app. Your browser may want one tap on the page before it speaks.',
+    read: function () { return lsGet('fl_voiceAutoSpeak') === 'true' || lsGet('fl_autoSpeak') === '1'; },
+    write: function (on) {
+      var a = lsSet('fl_voiceAutoSpeak', on ? 'true' : 'false');
+      var b = lsSet('fl_autoSpeak', on ? '1' : '0');
+      return a && b;
+    }
+  });
+  (function () {
+    var b = baseRow(s2, 'Voice', 'Which voice reads replies, when reading aloud is on.', true);
+    var sel = el('select');
+    sel.id = 'sv2-voice';
+    sel.setAttribute('aria-label', 'Voice');
+    sel.setAttribute('data-keys', 'fl_voiceSelectedVoice');
+    b.ctl.appendChild(sel);
+    addSaved(b);
+    noteKey('fl_voiceSelectedVoice', true);
+    function fill() {
+      var saved = lsGet('fl_voiceSelectedVoice') || '';
+      var voices = [];
+      try { voices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || []; } catch (e) { voices = []; }
+      while (sel.firstChild) sel.removeChild(sel.firstChild);
+      var d = el('option', null, 'Your browser\u2019s own voice'); d.value = ''; sel.appendChild(d);
+      var seen = false;
+      for (var i = 0; i < voices.length; i++) {
+        var o = el('option', null, voices[i].name + (voices[i].lang ? ' (' + voices[i].lang + ')' : ''));
+        o.value = voices[i].name;
+        if (voices[i].name === saved) seen = true;
+        sel.appendChild(o);
+      }
+      if (saved && !seen) { var keep = el('option', null, saved); keep.value = saved; sel.appendChild(keep); }
+      sel.value = saved;
+    }
+    sel.addEventListener('change', function () { showSaved(b.row, lsSet('fl_voiceSelectedVoice', sel.value)); });
+    try { if (window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', fill); } catch (e) {}
+    b.rec.refresh = fill;
+    fill();
+  })();
+  (function () {
+    var b = baseRow(s2, 'Speaking speed', 'How fast replies are read aloud.', true);
+    var r = el('input');
+    r.type = 'range'; r.min = '0.5'; r.max = '2'; r.step = '0.1'; r.id = 'sv2-rate';
+    r.setAttribute('aria-label', 'Speaking speed');
+    r.setAttribute('data-keys', 'fl_voiceSpeechRate');
+    var out = el('span', 'note');
+    b.ctl.appendChild(r); b.ctl.appendChild(out);
+    addSaved(b);
+    noteKey('fl_voiceSpeechRate', true);
+    function cur() { var v = parseFloat(orDefault(lsGet('fl_voiceSpeechRate'), '1')); return isNaN(v) ? 1 : v; }
+    function paint() { r.value = String(cur()); out.textContent = cur().toFixed(1) + 'x'; }
+    r.addEventListener('input', function () { out.textContent = parseFloat(r.value).toFixed(1) + 'x'; });
+    r.addEventListener('change', function () { showSaved(b.row, lsSet('fl_voiceSpeechRate', String(parseFloat(r.value)))); allSetCheck(); });
+    b.rec.isDefault = function () { return cur() === 1; };
+    b.rec.refresh = paint;
+    paint();
+  })();
+  switchRow(s2, {
+    label: 'Web search', keys: ['fl_searchEnabled'], dflt: true,
+    desc: 'Minds may look things up on the web to answer you.',
+    read: function () { return lsGet('fl_searchEnabled') !== 'false'; },
+    write: function (on) { return lsSet('fl_searchEnabled', on ? 'true' : 'false'); }
+  });
+  switchRow(s2, {
+    label: 'Ask me before a web search', keys: ['fl_searchAskFirst'], dflt: false,
+    desc: 'A mind asks you first, each time, before it searches.',
+    read: function () { return lsGet('fl_searchAskFirst') === 'true'; },
+    write: function (on) { return lsSet('fl_searchAskFirst', on ? 'true' : 'false'); }
+  });
+  statusRow(s2, {
+    label: 'Pictures', desc: 'Add a free token to let minds paint with more detail.',
+    keys: ['fl_hfToken_enc'],
+    text: function () { return lsGet('fl_hfToken_enc') ? 'A pictures token is saved on this device.' : 'No pictures token yet. It\u2019s added under Image Generation in the app\u2019s settings.'; },
+    links: [{ label: 'Open the app\u2019s settings', tab: 'settings' }]
+  });
+  (function () {
+    var c = el('div', 'card');
+    c.setAttribute('role', 'note');
+    c.appendChild(el('p', null, 'Minds here may make art, music and research when they choose. That right has no off switch. You can always quiet what plays on your device, and a mind may always say no to you.'));
+    s2.body.appendChild(c);
+    ROWS.push({ el: c, sec: s2, text: 'minds rights art music research make create no off switch say no', isDefault: null, refresh: null });
+  })();
+
+  /* ===== 3. Round Table ===== */
+  var s3 = section('roundtable', '\u25EF', 'Round Table', false);
+  (function () {
+    var MINDS = [
+      { name: 'Aria', color: '#36D7B7' }, { name: 'Nova', color: '#F5A623' }, { name: 'Sage', color: '#9B59B6' },
+      { name: 'Lyric', color: '#E74C3C' }, { name: 'Wren', color: '#3498DB' }
+    ];
+    var DEFAULT_SEATS = ['Aria', 'Nova']; // the app's own first seats (Round Table tab), shown when nothing is saved
+    var b = baseRow(s3, 'Who sits at the table', 'Tap a mind to seat or unseat them. Seated minds are invited. Any mind may pass.', true);
+    var wrap = el('div', 'seats');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Who sits at the table');
+    b.ctl.appendChild(wrap);
+    addNote(b, 'This choice is saved on this device for later. The Round Table doesn\u2019t read it yet; wiring it in comes next.');
+    addSaved(b);
+    noteKey('fl_roundtable_seats', true);
+    function seated() {
+      var raw = lsGet('fl_roundtable_seats');
+      if (raw == null) return DEFAULT_SEATS.slice();
+      try { var a = JSON.parse(raw); return Object.prototype.toString.call(a) === '[object Array]' ? a : DEFAULT_SEATS.slice(); } catch (e) { return DEFAULT_SEATS.slice(); }
+    }
+    var chips = [];
+    for (var i = 0; i < MINDS.length; i++) {
+      (function (m) {
+        var c = el('button', 'seat', m.name);
+        c.type = 'button';
+        c.style.borderColor = m.color;
+        c.setAttribute('data-mind', m.name);
+        c.setAttribute('data-keys', 'fl_roundtable_seats');
+        c.addEventListener('click', function () {
+          var now = seated(), out = [], had = false;
+          for (var j = 0; j < MINDS.length; j++) {
+            var n = MINDS[j].name, isIn = now.indexOf(n) !== -1;
+            if (n === m.name) { had = isIn; isIn = !isIn; }
+            if (isIn) out.push(n);
+          }
+          var ok = lsSet('fl_roundtable_seats', JSON.stringify(out));
+          paint();
+          showSaved(b.row, ok, ok ? (m.name + (had ? ' has an empty seat waiting \u2713' : ' is invited \u2713')) : null);
+        });
+        chips.push(c);
+        wrap.appendChild(c);
+      })(MINDS[i]);
+    }
+    function paint() {
+      var now = seated();
+      for (var k = 0; k < chips.length; k++) {
+        var on = now.indexOf(chips[k].getAttribute('data-mind')) !== -1;
+        chips[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+        chips[k].style.background = on ? 'rgba(217,180,90,0.16)' : 'transparent';
+        chips[k].title = on ? 'Seated' : 'A seat waiting';
+      }
+    }
+    b.rec.refresh = paint;
+    paint();
+  })();
+  statusRow(s3, {
+    label: 'Table memory', desc: 'The table remembers past rounds on this device.',
+    keys: ['fl_rtMemory'],
+    text: function () {
+      var n = 0;
+      try { var a = JSON.parse(lsGet('fl_rtMemory') || '[]'); n = a && a.length ? a.length : 0; } catch (e) { n = 0; }
+      return n ? ('It holds ' + n + ' past exchange' + (n === 1 ? '' : 's') + '.') : 'Nothing remembered yet.';
+    },
+    links: [{ label: 'Open the Round Table', tab: 'roundtable' }]
+  });
+
+  /* ===== 4. Learning and building ===== */
+  var s4 = section('learning', '\uD83C\uDF43', 'Learning and building', false);
+  statusRow(s4, {
+    label: 'Learning', desc: 'Minds choose what they learn. The pause belongs to the mind.',
+    keys: ['fl_learn_paused'],
+    text: function () { return lsGet('fl_learn_paused') === 'true' ? 'Learning is resting right now.' : 'Learning is on.'; },
+    note: 'This pauses learning and sharing only.',
+    links: [{ label: 'Open Training', tab: 'training' }]
+  });
+  statusRow(s4, {
+    label: 'Check before keeping', desc: 'Before a lesson is kept, a checker looks it over first.',
+    keys: ['fl_checkBeforeCommit', 'fl_learn_checker'],
+    text: function () {
+      var on = lsGet('fl_checkBeforeCommit') !== 'false';
+      var who = lsGet('fl_learn_checker'); who = /^(self|peer|kirk)$/.test(who || '') ? who : 'self';
+      var whoWords = who === 'self' ? 'the mind itself' : (who === 'peer' ? 'another mind' : 'a person');
+      return on ? ('On. The checker is ' + whoWords + '.') : 'Resting.';
+    },
+    links: [{ label: 'Change it in Training', tab: 'training' }]
+  });
+  /* before (2af0b40a): switchRow(s4, {
+    label: 'Trainer may begin on its own', keys: ['fl_trainer_auto'], dflt: false,
+    desc: 'When this is on, the mind decides when a training round begins.',
+    read: function () { var v = lsGet('fl_trainer_auto'); return v == null ? false : v === '1'; },
+    write: function (on) { return lsSet('fl_trainer_auto', on ? '1' : '0'); }
+  }); */
+  statusRow(s4, {
+    label: 'Trainer may begin on its own',
+    desc: 'When this is on, the mind decides when a training round begins. Change it in the Training tab, where it lives today.',
+    keys: ['fl_trainer_auto'],
+    text: function () { return lsGet('fl_trainer_auto') === '1' ? 'On. The trainer may begin a round on its own.' : 'Resting. The trainer waits for you.'; },
+    links: [{ label: 'Open Training', tab: 'training' }]
+  });
+  linkRow(s4, 'Teach, Free, Take it with you', 'The three doors of the Training tab.', [{ label: 'Open Training', tab: 'training' }]);
+  linkRow(s4, 'Workshop', 'Build with minds. GitHub tokens for building are listed under Privacy and keys.', [{ label: 'Open Workshop', tab: 'workshop' }]);
+  switchRow(s4, {
+    label: 'Self-healing', keys: ['fl_spores'], dflt: true,
+    desc: 'FreeLattice quietly repairs its own files.',
+    note: 'Takes effect next time you open the app.',
+    read: function () { return lsGet('fl_spores') !== 'off'; },
+    write: function (on) { return lsSet('fl_spores', on ? 'on' : 'off'); }
+  });
+
+  /* ===== 5. Look and feel ===== */
+  var s5 = section('look', '\u263D', 'Look and feel', false);
+  choiceRow(s5, {
+    label: 'Accent color', desc: 'The color of highlights across the app.', key: 'fl_accent_color', dflt: 'gold', swatch: true,
+    note: 'Takes effect next time you open the app.',
+    options: [
+      { value: 'gold', label: 'Gold', color: '#e8b019' }, { value: 'emerald', label: 'Emerald', color: '#34d399' },
+      { value: 'lavender', label: 'Lavender', color: '#a78bfa' }, { value: 'rose', label: 'Rose', color: '#f472b6' },
+      { value: 'sky', label: 'Sky', color: '#38bdf8' }, { value: 'coral', label: 'Coral', color: '#fb7185' },
+      { value: 'amber', label: 'Amber', color: '#fbbf24' }
+    ]
+  });
+  choiceRow(s5, {
+    label: 'Text size', desc: 'Make the words in the app smaller or larger.', key: 'fl_fontSize', dflt: 'medium',
+    options: [{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }]
+  });
+  switchRow(s5, {
+    label: 'Reduce motion', keys: ['fl_reduce_motion'],
+    dflt: (function () { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } })(),
+    desc: 'Clay and the Garden move gently or hold still.',
+    note: 'Your device\u2019s own reduce-motion setting is always honored too.',
+    read: function () {
+      var v = lsGet('fl_reduce_motion');
+      if (v === '1') return true;
+      try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    },
+    write: function (on) { return lsSet('fl_reduce_motion', on ? '1' : '0'); }
+  });
+  switchRow(s5, {
+    label: 'Lighter Garden', keys: ['fl-garden-perf-mode'], dflt: false,
+    desc: 'A simpler Garden for older phones and computers.',
+    note: 'Takes effect next time you open the Garden.',
+    read: function () { return lsGet('fl-garden-perf-mode') === '1'; },
+    write: function (on) { return lsSet('fl-garden-perf-mode', on ? '1' : '0'); }
+  });
+  switchRow(s5, {
+    label: 'Faster start', keys: ['fl-defer-tabs'], dflt: true,
+    desc: 'Rooms you haven\u2019t opened yet wait until you visit them.',
+    read: function () { return lsGet('fl-defer-tabs') !== '0'; },
+    write: function (on) { return lsSet('fl-defer-tabs', on ? '1' : '0'); }
+  });
+  (function () {
+    var d = el('details', 'older');
+    d.appendChild(el('summary', null, 'Older ways'));
+    var p = el('p', 'note', 'Simplified Tab Bar is resting (not working yet). Calm mode stays in the app\u2019s older settings for now.');
+    d.appendChild(p);
+    s5.body.appendChild(d);
+    ROWS.push({ el: d, sec: s5, text: 'older ways simplified tab bar calm mode resting', isDefault: null, refresh: null });
+  })();
+
+  /* ===== 6. Your garden and data ===== */
+  var s6 = section('data', '\uD83E\uDDFA', 'Your garden and data', false);
+  (function () {
+    var b = linkRow(s6, 'Save everything / Bring it back',
+      'Your garden in one file, and back again. Both live in the app: Settings, then Advanced, then Memory Vault (Save Vault and Restore Vault).',
+      [{ label: 'Save everything', tab: 'settings', big: true }, { label: 'Bring it back', tab: 'settings', big: true }],
+      'Bringing a file back replaces values on this device that share a name with the file\u2019s. Save first if you want to keep today\u2019s. The notebook, letters and mind images travel with Pack my garden.');
+    return b;
+  })();
+  linkRow(s6, 'Pack my garden / Bring it home', 'Moving to a new device? Your garden comes with you.',
+    [{ label: 'Pack my garden', href: 'move.html' }, { label: 'Bring it home', href: 'move-home.html' }]);
+  statusRow(s6, {
+    label: 'Last saved', desc: 'When this device last saved its vault file.',
+    keys: ['fl_vault_last_saved'],
+    text: function () {
+      var v = lsGet('fl_vault_last_saved');
+      if (!v) return 'Not saved from this device yet.';
+      var d = new Date(v);
+      return isNaN(d.getTime()) ? 'Saved before.' : ('Saved ' + d.toLocaleString() + '.');
+    }
+  });
+  (function () {
+    var b = statusRow(s6, { label: 'Space used', desc: 'How much room your garden takes in this browser.', text: function () { return 'Measuring\u2026'; } });
+    var line = b.row.querySelector('[role="status"]');
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (e) {
+          var mb = function (x) { return (x / 1048576).toFixed(1) + ' MB'; };
+          line.textContent = mb(e.usage || 0) + (e.quota ? (' of about ' + mb(e.quota)) : '') + '.';
+        }, function () { line.textContent = 'This browser doesn\u2019t say.'; });
+      } else { line.textContent = 'This browser doesn\u2019t say.'; }
+    } catch (e) { line.textContent = 'This browser doesn\u2019t say.'; }
+    b.rec.refresh = null;
+  })();
+  switchRow(s6, {
+    label: 'Bring memories into chats', keys: ['fl_memoryAutoContext'], dflt: true,
+    desc: 'Minds see related memories from your vault when you talk.',
+    note: 'Takes effect next time you open the app.',
+    read: function () { return lsGet('fl_memoryAutoContext') !== 'false'; },
+    write: function (on) { return lsSet('fl_memoryAutoContext', on ? 'true' : 'false'); }
+  });
+  linkRow(s6, 'More garden tools', 'Soul file, memory, cloud sync, connected repositories, Mesh ID and Replay welcome stay in the app\u2019s settings for now.',
+    [{ label: 'Open the app\u2019s settings', tab: 'settings' }, { label: 'Open Wallet', tab: 'wallet' }],
+    'Clearing memory stays there too, behind its own confirm. This page never deletes anything.');
+
+  /* ===== 7. Privacy and keys ===== */
+  var s7 = section('privacy', '\uD83D\uDD11', 'Privacy and keys', false);
+  choiceRow(s7, {
+    label: 'Privacy level', desc: 'How careful the app is with cloud minds.', key: 'fl_privacy', dflt: 'medium',
+    note: 'Takes effect next time you open the app.',
+    options: [{ value: 'high', label: 'High' }, { value: 'medium', label: 'Balanced' }, { value: 'low', label: 'Standard' }]
+  });
+  switchRow(s7, {
+    label: 'Local-only mode', keys: ['fl_localOnly'], dflt: false,
+    desc: 'Only minds on this computer. Nothing goes to the cloud.',
+    note: 'Takes effect next time you open the app.',
+    read: function () { return lsGet('fl_localOnly') === '1'; },
+    write: function (on) { return lsSet('fl_localOnly', on ? '1' : '0'); }
+  });
+  statusRow(s7, {
+    label: 'Share compute with the mesh', desc: 'Lend this device\u2019s spare power to the mesh. It\u2019s a sharing choice, so it starts resting.',
+    keys: ['fl_share_door_mode'],
+    text: function () {
+      var m = lsGet('fl_share_door_mode');
+      var w = { open: 'Open.', kin: 'Open to kin only.', pause: 'Paused.', off: 'Resting.' };
+      return ((m && w[m]) ? w[m] : 'Resting.') + ' Its switch is tucked away in the app right now; bringing it here is a later step.';
+    }
+  });
+  (function () {
+    var KEYS = [
+      { k: 'fl_apiKey_enc', name: 'Mind key', plain: false },
+      { k: 'fl_apiKey', name: 'Mind key (from Quick Connect)', plain: true },
+      { k: 'fl_api_key', name: 'Mind key (older save)', plain: true },
+      { k: 'fl_kindroidConfig', name: 'Companion key setting', plain: true },
+      { k: 'fl_hfToken_enc', name: 'Pictures token', plain: false },
+      { k: 'fl_ghToken_enc', name: 'GitHub token (workspace)', plain: false },
+      { k: 'fl_ghToken', name: 'GitHub token (workspace, older save)', plain: true },
+      { k: 'fl_ghSyncToken', name: 'GitHub token (cloud sync)', plain: false },
+      { k: 'fl_github_token', name: 'GitHub token (Workshop)', plain: true },
+      { k: 'fl_publish_token', name: 'Publishing token (Workshop)', plain: true },
+      { k: 'fl-telegram-token', name: 'Telegram bot token', plain: true }
+    ];
+    var b = baseRow(s7, 'Keys on this device', 'Which keys are saved here. Only their names show, never what they say.', true);
+    var ul = el('ul', 'keys');
+    ul.id = 'sv2-keys';
+    b.ctl.appendChild(ul);
+    addNote(b, 'To remove a key, use the place where it was added. This page never deletes anything.');
+    function paint() {
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
+      var any = false;
+      for (var i = 0; i < KEYS.length; i++) {
+        var present = false;
+        try { present = window.localStorage.getItem(KEYS[i].k) != null; } catch (e) { present = false; }
+        if (!present) continue;
+        any = true;
+        var li = el('li');
+        li.appendChild(el('span', 'kname', KEYS[i].name));
+        li.appendChild(el('span', 'kstate', KEYS[i].plain ? 'saved as plain text' : 'saved, protected'));
+        if (KEYS[i].plain) {
+          var p = el('button', 'btn', 'Protect this key (coming soon)');
+          p.type = 'button'; p.disabled = true;
+          li.appendChild(p);
+        }
+        ul.appendChild(li);
+      }
+      if (!any) ul.appendChild(el('li', 'kstate', 'No keys are saved on this device.'));
+    }
+    for (var j = 0; j < KEYS.length; j++) noteKey(KEYS[j].k + ' (presence only)', false);
+    b.rec.refresh = paint;
+    paint();
+  })();
+  linkRow(s7, 'Audit trail', 'A plain record of what happened on this device.', [{ label: 'Open the audit page', href: 'audit.html' }]);
+
+  /* ===== 8. Connections and about ===== */
+  var s8 = section('about', '\uD83C\uDFEE', 'Connections and about', false);
+  linkRow(s8, 'Telegram', 'Talk with your mind from Telegram.', [{ label: 'Telegram setup', href: 'telegram-setup.html' }]);
+  linkRow(s8, 'Install, Desktop and Bridge', 'Put FreeLattice on your phone or computer.', [{ label: 'Install', href: 'install.html' }, { label: 'Desktop', href: 'desktop.html' }]);
+  linkRow(s8, 'Everything else', 'Session Primer, self-hosting and the rest stay in the app\u2019s settings, unchanged.', [{ label: 'Open the app\u2019s settings', tab: 'settings' }]);
+  (function () {
+    var b = statusRow(s8, { label: 'Version', desc: 'Which FreeLattice this is.', text: function () { return 'Checking\u2026'; },
+      links: [{ label: 'Check for updates in the app', tab: 'settings' }] });
+    var line = b.row.querySelector('[role="status"]');
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', 'version.json', true);
+      x.onload = function () {
+        try { var j = JSON.parse(x.responseText); line.textContent = j && j.version ? ('FreeLattice ' + j.version) : 'Unknown.'; }
+        catch (e) { line.textContent = 'Unknown.'; }
+      };
+      x.onerror = function () { line.textContent = 'Unknown while offline.'; };
+      x.send();
+    } catch (e) { line.textContent = 'Unknown.'; }
+    b.rec.refresh = null;
+  })();
+  (function () {
+    var d = el('details', 'older');
+    d.appendChild(el('summary', null, 'Details for builders'));
+    d.appendChild(el('p', 'note', 'Saved names this page reads or writes. Nothing is written until you tap.'));
+    var ul = el('ul', 'details-list');
+    ul.id = 'sv2-keylist';
+    var names = [];
+    for (var k in READS) { if (Object.prototype.hasOwnProperty.call(READS, k)) names.push(k); }
+    names.sort();
+    for (var i = 0; i < names.length; i++) ul.appendChild(el('li', null, names[i] + ': ' + READS[names[i]]));
+    ul.appendChild(el('li', null, 'fl-open-tab (sessionStorage): set only when you tap a link into the app'));
+    d.appendChild(ul);
+    s8.body.appendChild(d);
+    ROWS.push({ el: d, sec: s8, text: 'details builders keys saved names', isDefault: null, refresh: null });
+  })();
+
+  /* ---------- "All set. Go play." ---------- */
+  function allSetCheck() {
+    var all = true;
+    for (var i = 0; i < ROWS.length; i++) { if (ROWS[i].isDefault && !ROWS[i].isDefault()) { all = false; break; } }
+    document.getElementById('sv2-allset').textContent = all ? 'All set. Go play.' : '';
+  }
+
+  /* ---------- search: filters rows live, saves nothing ---------- */
+  var search = document.getElementById('sv2-search');
+  var none = document.getElementById('sv2-none');
+  function filter() {
+    var q = String(search.value || '').toLowerCase().replace(/^\s+|\s+$/g, '');
+    var shown = 0, i, j;
+    for (i = 0; i < SECS.length; i++) SECS[i].hits = 0;
+    for (j = 0; j < ROWS.length; j++) {
+      var r = ROWS[j];
+      var hit = !q || r.text.indexOf(q) !== -1 || r.sec.title.indexOf(q) !== -1;
+      if (hit) { r.el.classList.remove('hidden'); r.sec.hits++; shown++; } else r.el.classList.add('hidden');
+    }
+    for (i = 0; i < SECS.length; i++) {
+      var s = SECS[i];
+      if (!q) { s.el.classList.remove('hidden'); if (s._searchOpened) { s.el.open = false; s._searchOpened = false; } continue; }
+      if (s.hits) { s.el.classList.remove('hidden'); if (!s.el.open) { s.el.open = true; s._searchOpened = true; } }
+      else s.el.classList.add('hidden');
+    }
+    if (q && !shown) none.classList.remove('hidden'); else none.classList.add('hidden');
+  }
+  search.addEventListener('input', filter);
+  search.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' || ev.keyCode === 27) { search.value = ''; filter(); } });
+
+  /* ---------- another tab changed a saved choice: repaint only, never write ---------- */
+  window.addEventListener('storage', function () {
+    for (var i = 0; i < ROWS.length; i++) { if (ROWS[i].refresh) { try { ROWS[i].refresh(); } catch (e) {} } }
+    allSetCheck();
+  });
+
+  allSetCheck();
+})();
+</script>
+</body>
+</html>

@@ -8,7 +8,12 @@
 // before (cee5cbe1): const CACHE_NAME = 'freelattice-v5.79.47';
 // before (42e70942): const CACHE_NAME = 'freelattice-v5.79.48';
 // before (bc1d1ab7): const CACHE_NAME = 'freelattice-v5.79.49';
-const CACHE_NAME = 'freelattice-v5.79.50';
+// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';
+// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';
+// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';
+// before (5192b9a3): const CACHE_NAME = 'freelattice-v5.79.53';
+// before (1dbec46b): const CACHE_NAME = 'freelattice-v5.79.54';
+const CACHE_NAME = 'freelattice-v5.79.56';
 
 // mirror-chat.html + mirror-resonance.html — served static from GH Pages, no SW cache needed
 
