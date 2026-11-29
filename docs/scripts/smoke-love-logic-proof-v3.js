@@ -117,17 +117,23 @@ try {
       // before (8f36570d): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
       // before (8f36570d): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
       // before (8f36570d): .replace("const CACHE_NAME = 'freelattice-v5.79.52';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+      // before (5192b9a3): .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
+      // before (5192b9a3): .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
+      // before (5192b9a3): .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
+      // before (5192b9a3): .replace("const CACHE_NAME = 'freelattice-v5.79.53';", "const CACHE_NAME = 'freelattice-v5.79.50';");
       .replace("// before (91ddf202): const CACHE_NAME = 'freelattice-v5.79.50';\n", '')
       .replace("// before (87c4a2c4): const CACHE_NAME = 'freelattice-v5.79.51';\n", '')
       .replace("// before (8f36570d): const CACHE_NAME = 'freelattice-v5.79.52';\n", '')
-      .replace("const CACHE_NAME = 'freelattice-v5.79.53';", "const CACHE_NAME = 'freelattice-v5.79.50';");
+      .replace("// before (5192b9a3): const CACHE_NAME = 'freelattice-v5.79.53';\n", '')
+      .replace("const CACHE_NAME = 'freelattice-v5.79.54';", "const CACHE_NAME = 'freelattice-v5.79.50';");
     return folded === mainText;
   }
   if (changed.includes('sw.js') || changed.includes('docs/sw.js')) {
     // before (91ddf202): assert.ok(..., 'sw.js differs from main only by cache freelattice-v5.79.50');
     // before (87c4a2c4): assert.ok(..., 'sw.js differs from main only by cache freelattice-v5.79.51');
     // before (8f36570d): assert.ok(..., 'sw.js differs from main only by cache freelattice-v5.79.52');
-    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.53');
+    // before (5192b9a3): assert.ok(..., 'sw.js differs from main only by cache freelattice-v5.79.53');
+    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.54');
   }
   assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
   // Brick-scoped: binds only while the Love Logic v3 page itself is in the diff (#119).

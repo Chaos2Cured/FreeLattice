@@ -2002,9 +2002,11 @@
               var make = button("Make this device's ID");
               if (make) {
                 // A second #fl-bridge-make-id would clash with the Connect card.
+                // before (8f36570d): make.id = 'fl-bridge-make-id';
                 make.id = 'fl-ws-handoff-make-id';
                 make.addEventListener('click', function () {
                   // Making an ID is this tap only. Preparing the letter is a later tap.
+                  // before (8f36570d): return track(Promise.resolve(B.mintNewKey()).then(function () { return go(); }));
                   return track(Promise.resolve(B.mintNewKey()).then(function () {
                     if (note && note.parentNode) {
                       note.textContent = "This device now has an ID. Prepare the letter when you are ready.";
@@ -3727,6 +3729,13 @@
     var d = doc();
     if (!d || !d.getElementById) return;
     // before (8f36570d): var ids = ['fl-ws-power', 'fl-ws-power-tools', 'fl-ws-turn-off'];
+    // before (8f36570d): var i;
+    // before (8f36570d): for (i = 0; i < ids.length; i++) {
+    // before (8f36570d):   var el = d.getElementById(ids[i]);
+    // before (8f36570d):   if (!el) continue;
+    // before (8f36570d):   stylePower(el);
+    // before (8f36570d):   el.textContent = isOn() ? 'Turn off notebook' : 'Turn on notebook';
+    // before (8f36570d): }
     var door = d.getElementById('fl-ws-power');
     if (door) {
       stylePower(door);
@@ -3743,6 +3752,7 @@
     if (!d || !d.getElementById || !afterEl) return;
     var btn = d.getElementById(id);
     if (!btn) {
+      // before (8f36570d): btn = button(isOn() ? 'Turn off notebook' : 'Turn on notebook');
       btn = button(powerLabel());
       if (!btn) return;
       btn.id = id;
