@@ -30951,7 +30951,8 @@ function flManifestUrlAllowed(raw) {
     // Allow https always; http only for localhost loopback during local serve
     if (parsed.protocol === 'http:') {
       var h = parsed.hostname;
-      if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1') {
+      // before (d7ece014): if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1') {
+      if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1' && h !== '[::1]') {
         return { ok: false, reason: 'http' };
       }
     }
@@ -35265,8 +35266,15 @@ function flWriteOllamaHostLoopbackOnly(host) {
   try {
     var u = new URL(host);
     var h = (u.hostname || '').toLowerCase();
-    if (h !== '127.0.0.1' && h !== 'localhost') return false;
     var port = u.port || '11434';
+    if (h === '[::1]' || h === '::1') {
+      localStorage.setItem('fl_ollamaHost', '[::1]:' + port);
+      return true;
+    }
+    // before (d7ece014): if (h !== '127.0.0.1' && h !== 'localhost') return false;
+    // before (d7ece014): var port = u.port || '11434';
+    // before (d7ece014): localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
+    if (h !== '127.0.0.1' && h !== 'localhost') return false;
     localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
     return true;
   } catch (e) { return false; }
@@ -35291,7 +35299,8 @@ function flDetectPlatform() {
 function flIsLoopbackBase(base) {
   try {
     var h = new URL(base).hostname;
-    return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+    // before (d7ece014): return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
   } catch (e) { return true; }
 }
 
@@ -35522,7 +35531,7 @@ function getOllamaBaseUrl() {
     if (host.indexOf('://') === -1) host = 'http://' + host;
     // Saved localhost literal → IP literal (LNA classifies before DNS).
     host = host.replace(/^(https?:\/\/)localhost(?=[:/]|$)/i, '$1127.0.0.1');
-    host = host.replace(/^(https?:\/\/)\[::1\](?=[:/]|$)/i, '$1127.0.0.1');
+    // before (d7ece014): host = host.replace(/^(https?:\/\/)\[::1\](?=[:/]|$)/i, '$1127.0.0.1');
     // Strict validation — only http(s); reject anything else.
     if (/^https?:\/\//.test(host)) {
       return host.replace(/\/+$/, '');
@@ -35589,8 +35598,14 @@ async function ollamaFetch(path, options) {
     var _boxHost = (function() {
       try { return new URL(getOllamaBaseUrl()).hostname; } catch (e) { return 'localhost'; }
     })();
+    // A saved [::1] host is asked directly. The same-origin proxy still talks to 127.0.0.1.
+    if (_boxHost === '::1' || _boxHost === '[::1]') {
+      return fetch(directUrl, options);
+    }
+    // before (d7ece014): if (_boxHost && _boxHost !== 'localhost' && _boxHost !== '127.0.0.1' &&
+    // before (d7ece014):     _boxHost !== '0.0.0.0' && _boxHost !== '::1') {
     if (_boxHost && _boxHost !== 'localhost' && _boxHost !== '127.0.0.1' &&
-        _boxHost !== '0.0.0.0' && _boxHost !== '::1') {
+        _boxHost !== '0.0.0.0' && _boxHost !== '::1' && _boxHost !== '[::1]') {
       return fetch(directUrl, options);
     }
   } catch (_boxE) {}
@@ -35916,7 +35931,8 @@ function flSaveLMStudioHost() {
   if (!input) return;
   var val = input.value.trim();
 // before (77beee8a):   if (val && val !== 'localhost:1234') {
-  if (val && val !== 'localhost:1234' && val !== '127.0.0.1:1234') {
+  // before (d7ece014): if (val && val !== 'localhost:1234' && val !== '127.0.0.1:1234') {
+  if (val && val !== 'localhost:1234' && val !== '127.0.0.1:1234' && val !== '[::1]:1234') {
     safeSet('fl_lmstudioHost', val);
   } else {
     try { localStorage.removeItem('fl_lmstudioHost'); } catch(e) {}
@@ -40973,36 +40989,59 @@ function extractModelsFromProbe(data, type) {
   return [];
 }
 
+function flDiscoveryFallbackUrl(url) {
+  return String(url || '').replace(/^http:\/\/127\.0\.0\.1:/, 'http://[::1]:');
+}
+
+async function flDiscoveryAsk(server, url) {
+  var startTime = Date.now();
+  try {
+    var r = await fetch(url + server.probe, {
+      signal: AbortSignal.timeout(2500),
+      mode: 'cors'
+    });
+    if (r.ok) {
+      var data = await r.json();
+      var models = extractModelsFromProbe(data, server.type);
+      return {
+        answered: true,
+        row: {
+          name: server.name, type: server.type, url: url,
+          models: models, status: 'ready', corsOk: true
+        }
+      };
+    }
+    return { answered: true, row: null };
+  } catch (e) {
+    var elapsed = Date.now() - startTime;
+    // CORS-aware: fast fail (<200ms) = not running.
+    // Slow fail (>200ms) = something is listening but CORS blocks.
+    if (elapsed > 200 && e.name !== 'AbortError') {
+      return {
+        answered: true,
+        row: {
+          name: server.name, type: server.type, url: url,
+          models: [], status: 'cors-blocked', corsOk: false
+        }
+      };
+    }
+    return { answered: false, row: null };
+  }
+}
+
 async function scanForLocalAI() {
+  // before (d7ece014): each server was asked once, at its 127.0.0.1 url.
   var results = [];
 
   await Promise.all(AI_DISCOVERY_SERVERS.map(async function(server) {
-    var startTime = Date.now();
-    try {
-      var r = await fetch(server.url + server.probe, {
-        signal: AbortSignal.timeout(2500),
-        mode: 'cors'
-      });
-      if (r.ok) {
-        var data = await r.json();
-        var models = extractModelsFromProbe(data, server.type);
-        results.push({
-          name: server.name, type: server.type, url: server.url,
-          models: models, status: 'ready', corsOk: true
-        });
-      }
-    } catch(e) {
-      var elapsed = Date.now() - startTime;
-      // CORS-aware: fast fail (<200ms) = not running.
-      // Slow fail (>200ms) = something is listening but CORS blocks.
-      if (elapsed > 200 && e.name !== 'AbortError') {
-        results.push({
-          name: server.name, type: server.type, url: server.url,
-          models: [], status: 'cors-blocked', corsOk: false
-        });
-      }
-      // else: not running, don't add
+    var first = await flDiscoveryAsk(server, server.url);
+    if (first.answered) {
+      if (first.row) results.push(first.row);
+      return;
     }
+    // [::1] once, only when 127.0.0.1 gave no answer for this port.
+    var second = await flDiscoveryAsk(server, flDiscoveryFallbackUrl(server.url));
+    if (second.row) results.push(second.row);
   }));
 
   // Sort: ready servers first, then CORS-blocked
@@ -56474,11 +56513,13 @@ function flMindSheetClose() {
   flMindSheetReturnFocus();
 }
 
-function flMindPick(port, name, shape) {
+function flMindPick(port, name, shape, base) {
   port = parseInt(port, 10);
   name = String(name || '');
   if (!port || !name) return;
-  var base = 'http://127.0.0.1:' + port;
+  // before (d7ece014): var base = 'http://127.0.0.1:' + port;
+  if (!base) base = 'http://127.0.0.1:' + port;
+  var hostPort = String(base).replace(/^https?:\/\//, '').replace(/\/+$/, '');
   // before (77beee8a):   if (window.FlConnect && typeof FlConnect.remember === 'function') {
   // before (77beee8a):     FlConnect.remember({ name: name, base: base, port: port });
   // before (77beee8a):   }
@@ -56489,7 +56530,8 @@ function flMindPick(port, name, shape) {
   }
   if (shape === 'v1') {
     try {
-      localStorage.setItem('fl_lmstudioHost', '127.0.0.1:' + port);
+      // before (d7ece014): localStorage.setItem('fl_lmstudioHost', '127.0.0.1:' + port);
+      localStorage.setItem('fl_lmstudioHost', hostPort);
       localStorage.setItem('fl_provider', 'lmstudio');
       localStorage.setItem('fl_isLocal', 'true');
       if (typeof state !== 'undefined' && state) {
@@ -56545,7 +56587,8 @@ function flMindSheetFill(result) {
       var pick = document.createElement('button');
       pick.type = 'button';
       pick.textContent = String(modelName);
-      pick.addEventListener('click', function () { flMindPick(g.port, modelName, g.shape); });
+      // before (d7ece014): pick.addEventListener('click', function () { flMindPick(g.port, modelName, g.shape); });
+      pick.addEventListener('click', function () { flMindPick(g.port, modelName, g.shape, g.base); });
       el.appendChild(pick);
     });
   });

@@ -167,6 +167,7 @@ assert.ok(fs.existsSync(path.join(docs, 'modules/science-garden.js')), 'the olde
 // before (42e70942): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), 'aaff2bf1b037656989a9e1a89bb05908', 'fl-connect untouched');
 // before (bc1d1ab7): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), '57c3ec867aff3964f6b587f8ed8ea3d0', 'fl-connect one mind scan pin');
 // before (77beee8a): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), 'fe3bbc816d211037ccae401c1a82a5a6', 'fl-connect desktop scan pin');
-assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), 'bbfda2307f6293bed11be2c5d3b2ff8e', 'fl-connect desktop scan pin');
+// before (d7ece014): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), 'bbfda2307f6293bed11be2c5d3b2ff8e', 'fl-connect desktop scan pin');
+assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(docs, 'modules/fl-connect.js'))).digest('hex'), '6eb8250140bdb6d222008bb8f82916c7', 'fl-connect desktop scan pin');
 
 console.log('SMOKE_OK science garden seed v0');

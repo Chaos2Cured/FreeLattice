@@ -382,7 +382,12 @@
     try {
       if (base) {
         var host = String(base).replace(/^https?:\/\//, '').replace(/\/+$/, '');
-        if (/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)) {
+        // before (d7ece014): if (/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)) {
+        // before (d7ece014):   localStorage.setItem('fl_ollamaHost', host.replace(/^localhost/i, '127.0.0.1'));
+        // before (d7ece014): }
+        if (/^\[::1\](:\d+)?$/i.test(host)) {
+          localStorage.setItem('fl_ollamaHost', host);
+        } else if (/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)) {
           localStorage.setItem('fl_ollamaHost', host.replace(/^localhost/i, '127.0.0.1'));
         }
       }
@@ -774,11 +779,18 @@
     return doors;
   }
 
-  function loopbackUrl(port, path) {
+  function loopbackHost(host) {
+    host = String(host || '127.0.0.1');
+    if (host === '::1' || host === '[::1]') return '[::1]';
+    return '127.0.0.1';
+  }
+
+  function loopbackUrl(port, path, host) {
     port = parseInt(port, 10);
     if (!port || port < 1 || port > 65535) return '';
     if (!path || path.charAt(0) !== '/') path = '/' + (path || '');
-    return 'http://127.0.0.1:' + port + path;
+    // before (d7ece014): return 'http://127.0.0.1:' + port + path;
+    return 'http://' + loopbackHost(host) + ':' + port + path;
   }
 
   function namesFromTags(data) {
@@ -823,15 +835,17 @@
     return false;
   }
 
-  async function scanOneDoor(door, fetchImpl, ms) {
+  async function scanOneHost(door, fetchImpl, ms, host) {
     var port = parseInt(door && door.port, 10);
     var shape = door && door.shape;
     var label = 'on this computer, port ' + port;
-    if (!port || !loopbackUrl(port, '/')) return null;
+    var bare = loopbackHost(host);
+    var base = 'http://' + bare + ':' + port;
+    if (!port || !loopbackUrl(port, '/', bare)) return { answered: false, row: null };
     try {
       if (shape === 'bridge') {
-        var healthUrl = loopbackUrl(port, '/bridge/health');
-        var tagsUrl = loopbackUrl(port, '/api/tags');
+        var healthUrl = loopbackUrl(port, '/bridge/health', bare);
+        var tagsUrl = loopbackUrl(port, '/api/tags', bare);
         var health;
         try { health = await scanFetchJson(fetchImpl, healthUrl, ms); }
         catch (eHealth) { health = { kind: 'miss' }; }
@@ -840,29 +854,37 @@
           try { tags = await scanFetchJson(fetchImpl, tagsUrl, ms); }
           catch (eTags) { tags = { kind: 'miss' }; }
           var models = (tags && tags.kind === 'ok') ? namesFromTags(tags.data) : [];
-          return { port: port, shape: shape, label: label, models: models, blocked: false };
+          return { answered: true, row: { port: port, shape: shape, label: label, models: models, blocked: false, base: base } };
         }
-        if (health && health.kind === 'http') return null;
+        if (health && (health.kind === 'http' || health.kind === 'ok')) return { answered: true, row: null };
         if (health && health.kind === 'miss' && await scanDoorAnswers(fetchImpl, healthUrl, ms)) {
-          return { port: port, shape: shape, label: label, models: [], blocked: true };
+          return { answered: true, row: { port: port, shape: shape, label: label, models: [], blocked: true, base: base } };
         }
-        return null;
+        return { answered: false, row: null };
       }
       var path = shape === 'v1' ? '/v1/models' : '/api/tags';
-      var url = loopbackUrl(port, path);
+      var url = loopbackUrl(port, path, bare);
       var got;
       try { got = await scanFetchJson(fetchImpl, url, ms); }
       catch (eGet) { got = { kind: 'miss' }; }
       if (got && got.kind === 'ok') {
         var found = shape === 'v1' ? namesFromV1(got.data) : namesFromTags(got.data);
-        return { port: port, shape: shape, label: label, models: found, blocked: false };
+        return { answered: true, row: { port: port, shape: shape, label: label, models: found, blocked: false, base: base } };
       }
-      if (got && got.kind === 'http') return null;
+      if (got && got.kind === 'http') return { answered: true, row: null };
       if (await scanDoorAnswers(fetchImpl, url, ms)) {
-        return { port: port, shape: shape, label: label, models: [], blocked: true };
+        return { answered: true, row: { port: port, shape: shape, label: label, models: [], blocked: true, base: base } };
       }
     } catch (eDoor) {}
-    return null;
+    return { answered: false, row: null };
+  }
+
+  async function scanOneDoor(door, fetchImpl, ms) {
+    var first = await scanOneHost(door, fetchImpl, ms, '127.0.0.1');
+    if (first.answered) return first.row;
+    // [::1] once, only when 127.0.0.1 gave no answer for this port.
+    var second = await scanOneHost(door, fetchImpl, ms, '[::1]');
+    return second.row;
   }
 
   async function scanLocalDoors(opts) {
@@ -873,6 +895,7 @@
       try {
         var viaShell = await root.electronAPI.scanLocalDoors();
         // A malformed shell answer falls through because fetch is the same 127.0.0.1-only scan.
+        // [::1] is a fallback inside that scan, once per port, only when 127.0.0.1 gave no answer.
         if (viaShell && Array.isArray(viaShell.groups)) return { groups: viaShell.groups };
       } catch (eShell) {}
     }

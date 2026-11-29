@@ -164,7 +164,8 @@ function findId(node, id) {
     assert.ok(urls.indexOf('http://127.0.0.1:' + port + '/v1/models') !== -1, 'asks port ' + port);
   }
   assert.ok(urls.indexOf('/api/pull') === -1, 'scan never pulls');
-  assert.ok(!/https?:\/\/(?!127\.0\.0\.1)/.test(urls), 'scan stays on this computer');
+  // before (d7ece014): assert.ok(!/https?:\/\/(?!127\.0\.0\.1)/.test(urls), 'scan stays on this computer');
+  assert.ok(!/https?:\/\/(?!127\.0\.0\.1|\[::1\])/.test(urls), 'scan stays on this computer');
 
   function routes(map) {
     return async function (url, opts) {

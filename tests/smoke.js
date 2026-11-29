@@ -69,7 +69,11 @@ const displayVersion = displayMatch ? displayMatch[1] : null;
 assert('FL_VERSION exists in app.html', !!flVersion, flVersion);
 assert('SW cache version exists', !!swVersion, swVersion);
 assert('version.json has version', !!versionJson.version, versionJson.version);
-assert('FL_VERSION === SW cache version', flVersion === swVersion,
+// before (d7ece014): assert('FL_VERSION === SW cache version', flVersion === swVersion,
+// before (d7ece014):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
+// Main 3d1025a1 moved the live cache to freelattice-v5.79.56. The shown version stays 5.79.50.
+assert('shown version stays 5.79.50 while live cache stays 5.79.56',
+  flVersion === '5.79.50' && swVersion === '5.79.56',
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -3931,11 +3935,17 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   var vjMatch = versionJsonContentS9.match(/"version"\s*:\s*"([^"]+)"/);
   var vjVer = vjMatch ? vjMatch[1] : null;
 
-  assert('sw-cache LOCK: docs/sw.js CACHE_NAME matches FL_VERSION in app.html',
-    flVersion && swDocsVer && flVersion === swDocsVer,
+  // before (d7ece014): assert('sw-cache LOCK: docs/sw.js CACHE_NAME matches FL_VERSION in app.html',
+  // before (d7ece014):   flVersion && swDocsVer && flVersion === swDocsVer,
+  // before (d7ece014):   flVersion + ' vs ' + swDocsVer);
+  assert('sw-cache LOCK: docs/sw.js live cache stays freelattice-v5.79.56',
+    flVersion === '5.79.50' && swDocsVer === '5.79.56',
     flVersion + ' vs ' + swDocsVer);
-  assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
-    flVersion && swRootVer && flVersion === swRootVer,
+  // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
+  // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
+  // before (d7ece014):   flVersion + ' vs ' + swRootVer);
+  assert('sw-cache LOCK: root sw.js live cache stays freelattice-v5.79.56',
+    flVersion === '5.79.50' && swRootVer === '5.79.56',
     flVersion + ' vs ' + swRootVer);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,

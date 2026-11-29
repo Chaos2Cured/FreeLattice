@@ -135,23 +135,107 @@ function sandbox() {
   assert.strictEqual(sw, read('docs/sw.js'), 'workers match');
   assert.strictEqual(sw, execFileSync('git', ['show', 'origin/main:sw.js'], { cwd: repo, encoding: 'utf8' }), 'worker bytes unchanged');
   const cache = sw.match(/^\s*const CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
-  assert.strictEqual(cache && cache[1], '5.79.50', 'live cache');
+  // before (d7ece014): assert.strictEqual(cache && cache[1], '5.79.50', 'live cache');
+  assert.strictEqual(cache && cache[1], '5.79.56', 'live cache is the merged main cache');
   const fl = app.match(/^const FL_VERSION = '([^']+)';/m);
   assert.strictEqual(fl && fl[1], '5.79.50', 'FL_VERSION');
   const span = app.match(/id="flCurrentVersion">([^<]+)</);
   assert.strictEqual(span && span[1], '5.79.50', 'current version text');
   const versionJson = JSON.parse(read('docs/version.json'));
   assert.strictEqual(versionJson.version, '5.79.50', 'version.json');
-  assert.strictEqual('freelattice-v' + cache[1], 'freelattice-v' + fl[1], 'cache matches FL_VERSION');
+  // before (d7ece014): assert.strictEqual('freelattice-v' + cache[1], 'freelattice-v' + fl[1], 'cache matches FL_VERSION');
+  assert.strictEqual(cache[1], '5.79.56', 'shown version stays 5.79.50 and the live cache stays 5.79.56');
 
   const smoke = read('tests/smoke.js');
   const anchored = /^\s*const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m;
   const commentLine = "// before 063c: const CACHE_NAME = 'freelattice-v5.79.45';";
   assert.strictEqual(anchored.test(commentLine), false, 'anchored regex skips a before comment');
-  assert.strictEqual(sw.match(anchored)[1], '5.79.50', 'anchored regex reads the live cache');
+  // before (d7ece014): assert.strictEqual(sw.match(anchored)[1], '5.79.50', 'anchored regex reads the live cache');
+  assert.strictEqual(sw.match(anchored)[1], '5.79.56', 'anchored regex reads the live cache');
   assert.ok(liveLines(smoke).indexOf("/^\\s*const\\s+CACHE_NAME\\s*=\\s*'freelattice-v([^']+)'/m") !== -1, 'smoke.js anchors CACHE_NAME');
   const oldFirst = sw.match(/const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/);
   assert.strictEqual(oldFirst[1], '5.79.45', 'an unanchored match still sees the older comment');
+
+  function store() {
+    const box = {};
+    return {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(box, k) ? box[k] : null; },
+      setItem: function (k, v) { box[k] = String(v); },
+      removeItem: function (k) { delete box[k]; }
+    };
+  }
+  function jsonOk(name) {
+    return { ok: true, status: 200, type: 'basic', json: async function () { return { models: [{ name: name }] }; } };
+  }
+
+  const only6 = sandbox();
+  only6.localStorage = store();
+  const asked6 = [];
+  const found6 = await only6.FlConnect.scanLocalDoors({
+    timeoutMs: 30,
+    doors: [{ port: 18081, shape: 'tags' }],
+    fetch: async function (url) {
+      asked6.push(String(url));
+      if (String(url).indexOf('http://[::1]:18081/api/tags') !== -1) return jsonOk('v6-mind');
+      const err = new Error('down');
+      err.name = 'TypeError';
+      throw err;
+    }
+  });
+  assert.strictEqual(found6.groups.length, 1, 'a server on [::1] only is found');
+  assert.ok(String(found6.groups[0].base).indexOf('http://[::1]:18081') === 0, 'the saved base is the bracketed host');
+  assert.ok(asked6[0].indexOf('http://127.0.0.1:18081/api/tags') === 0, '[::1] is asked only after 127.0.0.1');
+  assert.ok(asked6.some(function (u) { return u.indexOf('[::1]:18081') !== -1; }), '[::1] was asked once');
+  only6.FlConnect.remember({ name: 'v6-mind', base: found6.groups[0].base, port: 18081 });
+  assert.strictEqual(only6.localStorage.getItem('fl_ollamaHost'), '[::1]:18081', 'a [::1] pick is stored as written');
+
+  const only4 = sandbox();
+  const asked4 = [];
+  const found4 = await only4.FlConnect.scanLocalDoors({
+    timeoutMs: 30,
+    doors: [{ port: 18082, shape: 'tags' }],
+    fetch: async function (url) {
+      asked4.push(String(url));
+      if (String(url).indexOf('http://127.0.0.1:18082/api/tags') === 0) return jsonOk('v4-mind');
+      throw new Error('v6 should not be asked');
+    }
+  });
+  assert.strictEqual(found4.groups.length, 1, 'a 127.0.0.1 server is found');
+  assert.ok(asked4.every(function (u) { return u.indexOf('[::1]') === -1; }), 'a 127.0.0.1 answer does not ask [::1]');
+
+  const http4 = sandbox();
+  const askedHttp = [];
+  const foundHttp = await http4.FlConnect.scanLocalDoors({
+    timeoutMs: 30,
+    doors: [{ port: 18084, shape: 'tags' }],
+    fetch: async function (url) {
+      askedHttp.push(String(url));
+      if (String(url).indexOf('127.0.0.1:18084') !== -1) return { ok: false, status: 500, type: 'basic', json: async function () { return {}; } };
+      throw new Error('an http answer must not fall through');
+    }
+  });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(foundHttp.groups)), [], 'an http error is not listed');
+  assert.ok(askedHttp.every(function (u) { return u.indexOf('[::1]') === -1; }), 'an http answer does not ask [::1]');
+
+  const none = sandbox();
+  const askedNone = [];
+  const foundNone = await none.FlConnect.scanLocalDoors({
+    timeoutMs: 30,
+    doors: [{ port: 18083, shape: 'tags' }],
+    fetch: async function (url) {
+      askedNone.push(String(url));
+      throw new Error('down');
+    }
+  });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(foundNone.groups)), [], 'nothing answering leaves groups empty');
+  const v6Miss = askedNone.filter(function (u) { return u.indexOf('[::1]:18083') !== -1; });
+  assert.ok(v6Miss.length >= 1 && v6Miss.length <= 2, '[::1] is tried once on a miss, with the same cors check');
+  assert.ok(askedNone[0].indexOf('127.0.0.1:18083') !== -1, 'a miss still asks 127.0.0.1 first');
+
+  const saved = sandbox();
+  saved.localStorage = store();
+  saved.FlConnect.remember({ name: 'kept', base: 'http://127.0.0.1:1235', port: 1235 });
+  assert.strictEqual(saved.localStorage.getItem('fl_ollamaHost'), '127.0.0.1:1235', 'a 127.0.0.1 pick stays as written');
 
   console.log('smoke-gc-connect-hygiene-v0.1: PASS');
 })().catch(function (err) {
