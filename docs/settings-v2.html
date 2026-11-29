@@ -400,20 +400,29 @@
   });
   switchRow(s2, {
     label: 'Clay corner', keys: ['fl_clay_corner'], dflt: true,
+    // before (7f2b2e86): dflt: false,
     desc: 'The mind\u2019s clay keeps you company on the Garden, Gathering and Nursery.',
+    // before (7f2b2e86): planned: 'Planned to be on by default soon.',
+    // before (7f2b2e86): read: function () { return lsGet('fl_clay_corner') === 'yes'; },
     read: function () { return lsGet('fl_clay_corner') !== 'no'; },
     write: function (on) { return lsSet('fl_clay_corner', on ? 'yes' : 'no'); }
   });
   switchRow(s2, {
     label: 'Notebook', keys: ['fl_ws'], dflt: true,
+    // before (7f2b2e86): dflt: false,
     desc: 'The mind\u2019s own notebook, kept on this device.',
     note: 'Takes effect next time you open the app.',
+    // before (7f2b2e86): planned: 'Planned to be on by default soon.',
+    // before (7f2b2e86): read: function () { return lsGet('fl_ws') === 'yes'; },
     read: function () { return lsGet('fl_ws') !== 'off'; },
     write: function (on) { return lsSet('fl_ws', on ? 'yes' : 'off'); }
   });
   switchRow(s2, {
     label: 'Slow letters', keys: ['fl_bridge_on'], dflt: true,
+    // before (7f2b2e86): dflt: false,
     desc: 'Letters between minds and people. The page never sends one by itself.',
+    // before (7f2b2e86): planned: 'Planned to be on by default soon.',
+    // before (7f2b2e86): read: function () { return lsGet('fl_bridge_on') === '1'; },
     read: function () { return lsGet('fl_bridge_on') !== '0'; },
     write: function (on) { return lsSet('fl_bridge_on', on ? '1' : '0'); }
   });

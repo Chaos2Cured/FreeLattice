@@ -32,7 +32,8 @@
   // before (cc1ea315): pin 024f9b969407a17463dcc694a632f2d18069dfc5f7f64bfc84825ea8d82be9fc moved to 04f34df16ad4a2bf4e6278ed9e9c425dbbc1965d75ba5d98a12cd31e3f46b2e1
   // before (f5e128db): var MANIFEST_SHA256 = '2aee093869ef65cb090c461d756bb5d2bed52af8c7ba99147175d7a9c41cc305';
   // before (91ddf202): var MANIFEST_SHA256 = '29eeb0bbc0f53444958055166f05f45e17b0ab9e2ba6495a6d8c426fde0fcc1b';
-  var MANIFEST_SHA256 = 'f20bec897212169e189660c0bc6f2c65cf8d2185790564555c7b3872c5fb7676'; // spores-manifest-pin
+  // before (7f2b2e86): var MANIFEST_SHA256 = 'f20bec897212169e189660c0bc6f2c65cf8d2185790564555c7b3872c5fb7676';
+  var MANIFEST_SHA256 = 'b0c02b5029aec45c02205638164e93d2a905edbd922e82a2055c9d526e083377'; // spores-manifest-pin
   var RECEIPT_KEY = 'fl_sporeReceipts';
   var OFF_KEY = 'fl_spores';
   var MANIFEST_URL = 'spores-manifest.json';

@@ -39,7 +39,10 @@ assert.ok(script.indexOf('before (2af0b40a): switchRow(s4, {') !== -1, 'old trai
 assert.ok(live.indexOf("lsGet('fl_clay_corner') !== 'no'") !== -1, 'clay corner is on when unset');
 assert.ok(live.indexOf("lsGet('fl_ws') !== 'off'") !== -1, 'notebook is on when unset');
 assert.ok(live.indexOf("lsGet('fl_bridge_on') !== '0'") !== -1, 'slow letters are on when unset');
-assert.ok(page.indexOf('Planned to be on by default soon.') === -1, 'no planned-on line');
+assert.ok(live.indexOf('Planned to be on by default soon.') === -1, 'no planned-on line');
+assert.ok(script.indexOf("before (7f2b2e86): dflt: false") !== -1, 'old dflt kept as a before comment');
+assert.ok(script.indexOf("before (7f2b2e86): planned: 'Planned to be on by default soon.'") !== -1, 'old planned line kept as a before comment');
+assert.ok(script.indexOf("before (7f2b2e86): read: function () { return lsGet('fl_clay_corner') === 'yes'; }") !== -1, 'old clay-corner read kept as a before comment');
 assert.ok(page.indexOf('This pauses learning and sharing only.') !== -1, 'learning-pause scope line');
 assert.ok(/background:\s*#7e86a8/.test(page), 'off-track is at least 3:1 against the panel');
 assert.ok(/a:focus, button:focus/.test(page), 'focus fallback for older Safari');

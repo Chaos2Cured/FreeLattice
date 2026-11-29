@@ -3069,6 +3069,10 @@
     var panel = d.getElementById('fl-ws-panel');
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
   }
+  // before (7f2b2e86): this Yes / Not now / Off offer was the only in-app Off, and it
+  // appeared when the notebook started off. The functions stay for that path (a
+  // session "not now", or a later reopen when the notebook is not on and not
+  // durably off). When the notebook is on unless off, a quiet Off lives in the panel.
   function showConsent(anchor) {
     if (isOn() || durableOff() || sessionLater() || offered) return;
     var d = doc();
@@ -3523,6 +3527,17 @@
               track(setShelfAside(!shelfIsAside(mine)));
             });
             panel.appendChild(asideBtn);
+          }
+          var offBtn = button('Turn off notebook');
+          if (offBtn) {
+            offBtn.id = 'fl-ws-turn-off';
+            offBtn.style.fontSize = '0.85rem';
+            offBtn.style.opacity = '0.85';
+            offBtn.addEventListener('click', function () {
+              // Writes fl_ws='off' only on this tap. Pages stay; nothing is deleted.
+              decline();
+            });
+            panel.appendChild(offBtn);
           }
           var foot = d.createElement('p');
           foot.style.cssText = 'margin:12px 0 0;max-width:100%;overflow-wrap:anywhere;';

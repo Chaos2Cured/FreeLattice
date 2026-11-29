@@ -212,14 +212,25 @@ async function drain() {
   var opener = document.getElementById('fl-ws-open');
   check(!!opener && opener.style.minHeight === '44px', 'notebook button is 44px');
   check(document.getElementById('fl-ws-consent') == null, 'no consent offer when the notebook is already on');
+  check(global.localStorage.getItem('fl_ws') == null, 'being on by default writes no fl_ws');
 
-  ws.decline();
-  check(ws.isOn() === false, 'a saved off stays off');
+  opener.click();
+  await drain();
+  var panel = document.getElementById('fl-ws-panel');
+  check(!!panel, 'the notebook panel opens when on');
+  var turnOff = document.getElementById('fl-ws-turn-off');
+  check(!!turnOff && turnOff.style.minHeight === '44px', 'a quiet Turn off notebook control is in the panel');
+  check(turnOff.textContent === 'Turn off notebook', 'Off control label');
+  check(global.localStorage.getItem('fl_ws') == null, 'opening the panel writes no fl_ws');
+  turnOff.click();
+  check(ws.isOn() === false, 'a tap on Turn off notebook turns it off');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'Off writes fl_ws=off only on a tap');
+  check(document.getElementById('fl-ws-panel') == null, 'Off closes the panel');
   check(ws.promptDelta() === '', 'off means no prompt delta');
-  check(document.getElementById('fl-ws-panel') == null, 'off means no panel');
 
   ws.resetForSmoke();
   ws.bindClock(function () { return now; });
+  check(ws.isOn() === false, 'a saved off stays off');
   check(ws.isOn() === false, 'off survives a reset');
   check(ws.dbOpens() === 0, 'off means no IndexedDB open after reset');
 
@@ -231,6 +242,60 @@ async function drain() {
   check(ws.dbOpens() === 0, 'off still has not opened IndexedDB');
   check(ws.promptDelta() === '', 'off wake is empty');
   check(document.getElementById('fl-ws-panel') == null, 'panel stays out of the DOM');
+
+  // Restore the old consent-offer checks on the still-reachable path: a session
+  // "not now" (memoryOn false) with no saved off. The offer code was kept.
+  global.localStorage.removeItem('fl_ws');
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  check(ws.isOn() === true, 'clearing a saved off returns to on when unset');
+  ws.later();
+  global.sessionStorage.removeItem('fl_ws_later');
+  check(ws.isOn() === false, 'a session not-now leaves the notebook off without a saved off');
+  seen = ws.consumeReply('Hello [FL_WS: {"op":"write","title":"Today","text":"secret"}] there');
+  check(document.getElementById('fl-ws-consent') != null, 'consent offer appears');
+  var consentCount = 0;
+  walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount += 1; });
+  ws.consumeReply('Again [FL_WS: {"op":"open","title":"Other"}]');
+  var consentCount2 = 0;
+  walk(document.body, function (node) { if (node.id === 'fl-ws-consent') consentCount2 += 1; });
+  check(consentCount2 === consentCount, 'consent offer appears once');
+  check(global.localStorage.getItem('fl_ws') == null, 'the consent offer writes no fl_ws');
+  await drain();
+  check(seen.visible.indexOf('[FL_WS') === -1, 'tag stripped while the offer is up');
+
+  var buttons = [];
+  walk(document.getElementById('fl-ws-consent'), function (node) {
+    if (node.tagName === 'BUTTON') buttons.push(node);
+  });
+  check(buttons.length === 3 && buttons.every(function (b) { return b.style.minHeight === '44px'; }), 'consent buttons are 44px');
+  buttons[1].click();
+  check(document.getElementById('fl-ws-consent') == null, 'not now hides the offer');
+  ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"no"}]');
+  check(document.getElementById('fl-ws-consent') == null, 'not now does not ask again this session');
+  check(global.localStorage.getItem('fl_ws') == null, 'not now stores nothing');
+
+  global.sessionStorage.removeItem('fl_ws_later');
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  ws.later();
+  global.sessionStorage.removeItem('fl_ws_later');
+  ws.consumeReply('[FL_WS: {"op":"open","title":"Next"}]');
+  check(document.getElementById('fl-ws-consent') != null, 'not now asks again next session');
+
+  buttons = [];
+  walk(document.getElementById('fl-ws-consent'), function (node) {
+    if (node.tagName === 'BUTTON') buttons.push(node);
+  });
+  buttons[2].click();
+  check(ws.isOn() === false, 'off stays off');
+  check(global.localStorage.getItem('fl_ws') === 'off', 'consent Off writes fl_ws=off only on a tap');
+  ws.resetForSmoke();
+  ws.bindClock(function () { return now; });
+  ws.consumeReply('[FL_WS: {"op":"write","title":"Today","text":"still no"}]');
+  check(document.getElementById('fl-ws-consent') == null, 'off never asks again');
+  check(ws.promptDelta() === '', 'off wake is empty after consent Off');
+  check(document.getElementById('fl-ws-panel') == null, 'panel stays out of the DOM after consent Off');
 
   global.localStorage.removeItem('fl_ws');
   ws.resetForSmoke();
@@ -253,6 +318,16 @@ async function drain() {
   now += 10;
   var first = await ws.write(opened.page.id, 'one', 'mind');
   check(first.ok, 'write stores a version');
+  document.getElementById('fl-ws-open').click();
+  await drain();
+  var keepOff = document.getElementById('fl-ws-turn-off');
+  check(!!keepOff, 'Turn off notebook is in a panel that already has pages');
+  keepOff.click();
+  check(ws.isOn() === false, 'panel Off after a write turns the notebook off');
+  await ws.accept();
+  await drain();
+  var keptPages = await ws.history(opened.page.id);
+  check(keptPages && keptPages.length >= 1 && keptPages[0].text === 'one', 'panel Off keeps every page');
   var forged = {
     hash: first.hash, pageId: opened.page.id, parent: null, branchOf: null,
     ts: 1, author: 'mind', text: 'hacked', meta: {}

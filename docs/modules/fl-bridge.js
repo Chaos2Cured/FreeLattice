@@ -51,6 +51,8 @@
     held: 'Held back',
     preparing: 'Preparing this device fingerprint.',
     fpWait: 'The fingerprint is not ready yet.',
+    // before (7f2b2e86): the card minted a Mesh ID on load and then showed the fingerprint.
+    makeId: "Make this device's ID",
     trusted: 'a trusted outside mind'
   };
 
@@ -604,30 +606,49 @@
     });
   }
 
-  function ensureKey() {
+  // before (7f2b2e86): function ensureKey() read an existing key or minted one, including
+  // MeshIdentity.createIdentity, on the first call. paint() called it on load, so opening
+  // the app with Slow letters on minted a Mesh ID without a tap.
+  function loadExistingKey() {
     if (keyMem && keyMem.keyPair && keyMem.keyPair.privateKey) return Promise.resolve(keyMem);
     var live = readLiveIdentity();
     if (live) { keyMem = live; return Promise.resolve(keyMem); }
+    // Onboarding (MeshIdentity / TreeKin) is the source of the Mesh ID. If that
+    // module is present and has no live identity, the person has not forged one yet.
+    // Do not open or create a MeshIdentity record just to look.
+    if (!isGarden() && root.MeshIdentity) return Promise.resolve(null);
+    if (isGarden() && root.TreeKin) return Promise.resolve(null);
     return readIdbIdentity().then(function (found) {
       if (found) { keyMem = found; return keyMem; }
-      if (isGarden() && root.TreeKin && typeof root.TreeKin.makeIdentity === 'function') {
-        return Promise.resolve(root.TreeKin.makeIdentity('this device')).then(function (id) {
-          if (id && id.keyPair && id.keyPair.privateKey) {
-            keyMem = { keyPair: id.keyPair, cryptoType: id.cryptoType || 'ed25519', source: 'tree' };
-            return keyMem;
-          }
-          return mintFresh();
-        }, mintFresh);
-      }
-      if (!isGarden() && root.MeshIdentity && typeof root.MeshIdentity.createIdentity === 'function') {
-        return Promise.resolve(root.MeshIdentity.createIdentity()).then(function () {
-          var again = readLiveIdentity();
-          if (again) { keyMem = again; return keyMem; }
-          return mintFresh();
-        }, mintFresh);
-      }
-      return mintFresh();
-    }, mintFresh);
+      return null;
+    }, function () { return null; });
+  }
+
+  function mintNewKey() {
+    if (isGarden() && root.TreeKin && typeof root.TreeKin.makeIdentity === 'function') {
+      return Promise.resolve(root.TreeKin.makeIdentity('this device')).then(function (id) {
+        if (id && id.keyPair && id.keyPair.privateKey) {
+          keyMem = { keyPair: id.keyPair, cryptoType: id.cryptoType || 'ed25519', source: 'tree' };
+          return keyMem;
+        }
+        return mintFresh();
+      }, mintFresh);
+    }
+    if (!isGarden() && root.MeshIdentity && typeof root.MeshIdentity.createIdentity === 'function') {
+      return Promise.resolve(root.MeshIdentity.createIdentity()).then(function () {
+        var again = readLiveIdentity();
+        if (again) { keyMem = again; return keyMem; }
+        return mintFresh();
+      }, mintFresh);
+    }
+    return mintFresh();
+  }
+
+  function ensureKey() {
+    return loadExistingKey().then(function (found) {
+      if (found) return found;
+      return mintNewKey();
+    });
   }
 
   function bridgeDb() {
@@ -1240,29 +1261,8 @@
     var panel = el('div');
     panel.id = 'fl-bridge-panel';
     card.appendChild(panel);
-    var fp = el('p', WORDS.preparing);
-    fp.id = 'fl-bridge-fp';
-    panel.appendChild(fp);
-    ensureKey().then(function () {
-      if (gen !== paintGen) return null;
-      return loadRows('outbox').then(function () { return loadRows('consent'); });
-    }).then(function () {
-      if (gen !== paintGen || !keyMem || !keyMem.keyPair) return null;
-      return fingerprintOfKey(keyMem.keyPair.publicKey);
-    }).then(function (hex) {
-      if (!hex || gen !== paintGen) return null;
-      fp.textContent = WORDS.fpLead + ' ' + groupFp(hex) + '. ' + WORDS.ask;
-      if (!knockWaiting() && !(mem.consent.celeste && mem.consent.celeste.approved_at)) {
-        var askRow = el('div');
-        askRow.className = 'flb-row';
-        askRow.appendChild(button(WORDS.sealKnock, 'fl-bridge-seal', function () {
-          return sealKnock().then(paint);
-        }));
-        askRow.appendChild(button(WORDS.notNow, 'fl-bridge-not-now', function () { return Promise.resolve(); }));
-        panel.insertBefore(askRow, fp.nextSibling);
-      } else if (knockWaiting()) {
-        panel.appendChild(el('p', WORDS.waiting));
-      }
+    // before (7f2b2e86): ensureKey().then(...) minted a Mesh ID so the fingerprint could show on load.
+    function appendCompose() {
       panel.appendChild(el('label', WORDS.subject));
       var subject = el('input');
       subject.id = 'fl-bridge-subject';
@@ -1302,10 +1302,50 @@
       panel.appendChild(button(WORDS.saveReply, 'fl-bridge-save-reply', function () {
         return ingestReply(paste.value).then(function () { return paintRows(panel); });
       }));
-      return paintRows(panel);
+    }
+    loadExistingKey().then(function (found) {
+      if (gen !== paintGen) return null;
+      return loadRows('outbox').then(function () { return loadRows('consent'); }).then(function () { return found; });
+    }).then(function (found) {
+      if (gen !== paintGen) return null;
+      var ready = Promise.resolve(null);
+      if (!found || !found.keyPair) {
+        panel.appendChild(button(WORDS.makeId, 'fl-bridge-make-id', function () {
+          return ensureKey().then(paint);
+        }));
+      } else {
+        var fp = el('p', WORDS.preparing);
+        fp.id = 'fl-bridge-fp';
+        panel.appendChild(fp);
+        ready = fingerprintOfKey(found.keyPair.publicKey).then(function (hex) {
+          if (!hex || gen !== paintGen) return null;
+          fp.textContent = WORDS.fpLead + ' ' + groupFp(hex) + '. ' + WORDS.ask;
+          if (!knockWaiting() && !(mem.consent.celeste && mem.consent.celeste.approved_at)) {
+            var askRow = el('div');
+            askRow.className = 'flb-row';
+            askRow.appendChild(button(WORDS.sealKnock, 'fl-bridge-seal', function () {
+              return sealKnock().then(paint);
+            }));
+            askRow.appendChild(button(WORDS.notNow, 'fl-bridge-not-now', function () { return Promise.resolve(); }));
+            panel.insertBefore(askRow, fp.nextSibling);
+          } else if (knockWaiting()) {
+            panel.appendChild(el('p', WORDS.waiting));
+          }
+          return hex;
+        }).catch(function () {
+          if (gen !== paintGen) return;
+          if (fp.textContent === WORDS.preparing) fp.textContent = WORDS.fpWait;
+        });
+      }
+      return ready.then(function () {
+        if (gen !== paintGen) return;
+        appendCompose();
+        return paintRows(panel);
+      });
     }).catch(function () {
       if (gen !== paintGen) return;
-      if (fp.textContent === WORDS.preparing) fp.textContent = WORDS.fpWait;
+      var fpWait = panel.querySelector('#fl-bridge-fp');
+      if (fpWait && fpWait.textContent === WORDS.preparing) fpWait.textContent = WORDS.fpWait;
     });
   }
 
@@ -1344,6 +1384,7 @@
     setOn: setOn,
     dbOpens: opens,
     listenerCount: listenerCount,
+    loadExistingKey: loadExistingKey,
     ensureKey: ensureKey,
     sealKnock: sealKnock,
     sealDraft: sealDraft,
