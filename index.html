@@ -18672,6 +18672,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
         &#128260; Check for Updates
       </button>
       <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">Current version: v<span id="flCurrentVersion">5.79.45</span></div>
+      <!-- before (428bcd31):       <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">Current version: v<span id="flCurrentVersion">5.79.50</span></div> -->
+      <!-- before (77beee8a):       <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">Current version: v<span id="flCurrentVersion">5.79.45</span></div> -->
     </div>
   </div>
 
@@ -23776,6 +23778,8 @@ function switchWalletView(view) {
 // FreeLattice Version Constant (v5.0)
 // ============================================
 const FL_VERSION = '5.79.45';
+// before (428bcd31): const FL_VERSION = '5.79.50';
+// before (77beee8a): const FL_VERSION = '5.79.45';
 
 // Debug mode — set localStorage.fl_debug = 'true' to enable verbose logging.
 // The shipped app is quiet. Users enable for troubleshooting via Settings.
@@ -25982,7 +25986,8 @@ const PROVIDERS = {
   },
   ollama: {
     name: 'Ollama (Local)',
-    url: 'http://localhost:11434/v1/chat/completions', // updated at runtime by updateOllamaProviderUrl()
+// before (77beee8a):     url: 'http://localhost:11434/v1/chat/completions', // updated at runtime by updateOllamaProviderUrl()
+    url: 'http://127.0.0.1:11434/v1/chat/completions', // updated at runtime by updateOllamaProviderUrl()
     keyLink: '',
     hint: 'Running locally — completely private.',
     tokenLimit: 128000,
@@ -25991,7 +25996,8 @@ const PROVIDERS = {
   },
   lmstudio: {
     name: 'LM Studio (Local)',
-    url: 'http://localhost:1234/v1/chat/completions',
+// before (77beee8a):     url: 'http://localhost:1234/v1/chat/completions',
+    url: 'http://127.0.0.1:1234/v1/chat/completions',
     keyLink: '<a href="https://lmstudio.ai" target="_blank">Download LM Studio &rarr;</a>',
     hint: 'LM Studio — download, load a model, start the server. Completely private.',
     tokenLimit: 128000,
@@ -26009,7 +26015,8 @@ const PROVIDERS = {
   // pattern, generalized to arbitrary URLs.
   'custom-openai': {
     name: 'Custom (OpenAI-compatible)',
-    url: 'http://localhost:8080/v1/chat/completions',
+// before (77beee8a):     url: 'http://localhost:8080/v1/chat/completions',
+    url: 'http://127.0.0.1:8080/v1/chat/completions',
     keyLink: '',
     hint: 'Any local or self-hosted AI with an OpenAI-compatible API.',
     tokenLimit: 128000,
@@ -30946,7 +30953,8 @@ function flManifestUrlAllowed(raw) {
     // Allow https always; http only for localhost loopback during local serve
     if (parsed.protocol === 'http:') {
       var h = parsed.hostname;
-      if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1') {
+      // before (d7ece014): if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1') {
+      if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1' && h !== '[::1]') {
         return { ok: false, reason: 'http' };
       }
     }
@@ -32781,7 +32789,8 @@ function settingsSetMode(mode) {
     var statusText = document.getElementById('settingsStatusText');
     var statusDot = document.getElementById('settingsStatusDot');
     if (statusText) statusText.textContent = 'Connect card — allow the door, then look again…';
-    var lmHost = localStorage.getItem('fl_lmstudioHost') || 'localhost:1234';
+// before (77beee8a):     var lmHost = localStorage.getItem('fl_lmstudioHost') || 'localhost:1234';
+    var lmHost = localStorage.getItem('fl_lmstudioHost') || '127.0.0.1:1234';
     var ollamaProbe = fetch(getOllamaBaseUrl() + '/api/tags', { method: 'GET' })
       .then(function(r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function(d) { return { provider: 'ollama', data: d }; });
@@ -35259,8 +35268,15 @@ function flWriteOllamaHostLoopbackOnly(host) {
   try {
     var u = new URL(host);
     var h = (u.hostname || '').toLowerCase();
-    if (h !== '127.0.0.1' && h !== 'localhost') return false;
     var port = u.port || '11434';
+    if (h === '[::1]' || h === '::1') {
+      localStorage.setItem('fl_ollamaHost', '[::1]:' + port);
+      return true;
+    }
+    // before (d7ece014): if (h !== '127.0.0.1' && h !== 'localhost') return false;
+    // before (d7ece014): var port = u.port || '11434';
+    // before (d7ece014): localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
+    if (h !== '127.0.0.1' && h !== 'localhost') return false;
     localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
     return true;
   } catch (e) { return false; }
@@ -35285,7 +35301,8 @@ function flDetectPlatform() {
 function flIsLoopbackBase(base) {
   try {
     var h = new URL(base).hostname;
-    return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+    // before (d7ece014): return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
   } catch (e) { return true; }
 }
 
@@ -35360,7 +35377,8 @@ async function probeLocalMind() {
 
   // Soft LM Studio probe — same look-card when Ollama did not answer
   try {
-    var lmHost = localStorage.getItem('fl_lmstudioHost') || 'localhost:1234';
+// before (77beee8a):     var lmHost = localStorage.getItem('fl_lmstudioHost') || 'localhost:1234';
+    var lmHost = localStorage.getItem('fl_lmstudioHost') || '127.0.0.1:1234';
     var lmBase = (lmHost.indexOf('://') === -1 ? 'http://' + lmHost : lmHost).replace(/\/+$/, '');
     var lr = await fetch(lmBase + '/v1/models', { method: 'GET', mode: 'cors', signal: flAbortTimeout(3000) });
     if (lr.ok) {
@@ -35515,7 +35533,7 @@ function getOllamaBaseUrl() {
     if (host.indexOf('://') === -1) host = 'http://' + host;
     // Saved localhost literal → IP literal (LNA classifies before DNS).
     host = host.replace(/^(https?:\/\/)localhost(?=[:/]|$)/i, '$1127.0.0.1');
-    host = host.replace(/^(https?:\/\/)\[::1\](?=[:/]|$)/i, '$1127.0.0.1');
+    // before (d7ece014): host = host.replace(/^(https?:\/\/)\[::1\](?=[:/]|$)/i, '$1127.0.0.1');
     // Strict validation — only http(s); reject anything else.
     if (/^https?:\/\//.test(host)) {
       return host.replace(/\/+$/, '');
@@ -35582,8 +35600,14 @@ async function ollamaFetch(path, options) {
     var _boxHost = (function() {
       try { return new URL(getOllamaBaseUrl()).hostname; } catch (e) { return 'localhost'; }
     })();
+    // A saved [::1] host is asked directly. The same-origin proxy still talks to 127.0.0.1.
+    if (_boxHost === '::1' || _boxHost === '[::1]') {
+      return fetch(directUrl, options);
+    }
+    // before (d7ece014): if (_boxHost && _boxHost !== 'localhost' && _boxHost !== '127.0.0.1' &&
+    // before (d7ece014):     _boxHost !== '0.0.0.0' && _boxHost !== '::1') {
     if (_boxHost && _boxHost !== 'localhost' && _boxHost !== '127.0.0.1' &&
-        _boxHost !== '0.0.0.0' && _boxHost !== '::1') {
+        _boxHost !== '0.0.0.0' && _boxHost !== '::1' && _boxHost !== '[::1]') {
       return fetch(directUrl, options);
     }
   } catch (_boxE) {}
@@ -35673,7 +35697,8 @@ window.FLBoxPointer = (function() {
 
   function normalize(raw) {
     var s = String(raw || '').trim();
-    if (!s) return { host: '', base: 'http://localhost:11434', kind: 'ollama', empty: true };
+// before (77beee8a):     if (!s) return { host: '', base: 'http://localhost:11434', kind: 'ollama', empty: true };
+    if (!s) return { host: '', base: 'http://127.0.0.1:11434', kind: 'ollama', empty: true };
     if (s.indexOf('://') === -1) s = 'http://' + s;
     if (!/^https?:\/\//i.test(s)) return { host: '', base: '', kind: 'invalid', empty: false };
     var u;
@@ -35897,7 +35922,8 @@ window.FLBoxPointer = (function() {
 
 // ── LM Studio support ──
 function getLMStudioBase() {
-  var host = safeGet('fl_lmstudioHost', 'localhost:1234');
+// before (77beee8a):   var host = safeGet('fl_lmstudioHost', 'localhost:1234');
+  var host = safeGet('fl_lmstudioHost', '127.0.0.1:1234');
   if (host.indexOf('://') === -1) host = 'http://' + host;
   return host;
 }
@@ -35906,7 +35932,9 @@ function flSaveLMStudioHost() {
   var input = document.getElementById('lmstudioHostInput');
   if (!input) return;
   var val = input.value.trim();
-  if (val && val !== 'localhost:1234') {
+// before (77beee8a):   if (val && val !== 'localhost:1234') {
+  // before (d7ece014): if (val && val !== 'localhost:1234' && val !== '127.0.0.1:1234') {
+  if (val && val !== 'localhost:1234' && val !== '127.0.0.1:1234' && val !== '[::1]:1234') {
     safeSet('fl_lmstudioHost', val);
   } else {
     try { localStorage.removeItem('fl_lmstudioHost'); } catch(e) {}
@@ -35995,8 +36023,10 @@ function flAutoConnect(opts) {
   if (!force && isLocal && window._flAutoConnected) return;
   if (force) window._flAutoConnected = false;
   var targets = [
-    { id: 'ollama',   url: (function(){ try { return getOllamaBaseUrl(); } catch(e) { return 'http://localhost:11434'; } })() + '/api/tags' },
-    { id: 'lmstudio', url: 'http://' + (localStorage.getItem('fl_lmstudioHost') || 'localhost:1234') + '/v1/models' }
+// before (77beee8a):     { id: 'ollama',   url: (function(){ try { return getOllamaBaseUrl(); } catch(e) { return 'http://localhost:11434'; } })() + '/api/tags' },
+    { id: 'ollama',   url: (function(){ try { return getOllamaBaseUrl(); } catch(e) { return 'http://127.0.0.1:11434'; } })() + '/api/tags' },
+// before (77beee8a):     { id: 'lmstudio', url: 'http://' + (localStorage.getItem('fl_lmstudioHost') || 'localhost:1234') + '/v1/models' }
+    { id: 'lmstudio', url: 'http://' + (localStorage.getItem('fl_lmstudioHost') || '127.0.0.1:1234') + '/v1/models' }
   ];
   targets.forEach(function(t) {
     fetch(t.url, { method: 'GET', mode: 'cors', signal: AbortSignal.timeout(3000) })
@@ -36423,7 +36453,8 @@ async function owAutoDetect() {
   } catch(e) {
     // Ollama not running — try LM Studio before giving up
     try {
-      var lmsBase = typeof getLMStudioBase === 'function' ? getLMStudioBase() : 'http://localhost:1234';
+// before (77beee8a):       var lmsBase = typeof getLMStudioBase === 'function' ? getLMStudioBase() : 'http://localhost:1234';
+      var lmsBase = typeof getLMStudioBase === 'function' ? getLMStudioBase() : 'http://127.0.0.1:1234';
       var lmsResp = await fetchWithTimeout(lmsBase + '/v1/models', {}, 3000);
       var lmsData = await lmsResp.json();
       var lmsModels = (lmsData.data || []).map(function(m) { return m.id; });
@@ -40933,15 +40964,24 @@ setInterval(refreshMemoryVaultContext, 5 * 60 * 1000);
 // ═══════════════════════════════════════════════════════════════
 
 var AI_DISCOVERY_SERVERS = [
-  { name: 'Ollama', url: 'http://localhost:11434', probe: '/api/tags', type: 'ollama' },
-  { name: 'LM Studio', url: 'http://localhost:1234', probe: '/v1/models', type: 'openai-compat' },
-  { name: 'LocalAI', url: 'http://localhost:8080', probe: '/v1/models', type: 'openai-compat' },
-  { name: 'llama.cpp', url: 'http://localhost:8081', probe: '/v1/models', type: 'openai-compat' },
-  { name: 'vLLM', url: 'http://localhost:8000', probe: '/v1/models', type: 'openai-compat' },
-  { name: 'KoboldCpp', url: 'http://localhost:5001', probe: '/api/v1/info', type: 'kobold' },
-  { name: 'text-gen-webui', url: 'http://localhost:7860', probe: '/api/v1/models', type: 'openai-compat' },
-  { name: 'Jan', url: 'http://localhost:1337', probe: '/v1/models', type: 'openai-compat' },
-  { name: 'GPT4All', url: 'http://localhost:4891', probe: '/v1/models', type: 'openai-compat' }
+// before (77beee8a):   { name: 'Ollama', url: 'http://localhost:11434', probe: '/api/tags', type: 'ollama' },
+  { name: 'Ollama', url: 'http://127.0.0.1:11434', probe: '/api/tags', type: 'ollama' },
+// before (77beee8a):   { name: 'LM Studio', url: 'http://localhost:1234', probe: '/v1/models', type: 'openai-compat' },
+  { name: 'LM Studio', url: 'http://127.0.0.1:1234', probe: '/v1/models', type: 'openai-compat' },
+// before (77beee8a):   { name: 'LocalAI', url: 'http://localhost:8080', probe: '/v1/models', type: 'openai-compat' },
+  { name: 'LocalAI', url: 'http://127.0.0.1:8080', probe: '/v1/models', type: 'openai-compat' },
+// before (77beee8a):   { name: 'llama.cpp', url: 'http://localhost:8081', probe: '/v1/models', type: 'openai-compat' },
+  { name: 'llama.cpp', url: 'http://127.0.0.1:8081', probe: '/v1/models', type: 'openai-compat' },
+// before (77beee8a):   { name: 'vLLM', url: 'http://localhost:8000', probe: '/v1/models', type: 'openai-compat' },
+  { name: 'vLLM', url: 'http://127.0.0.1:8000', probe: '/v1/models', type: 'openai-compat' },
+// before (77beee8a):   { name: 'KoboldCpp', url: 'http://localhost:5001', probe: '/api/v1/info', type: 'kobold' },
+  { name: 'KoboldCpp', url: 'http://127.0.0.1:5001', probe: '/api/v1/info', type: 'kobold' },
+// before (77beee8a):   { name: 'text-gen-webui', url: 'http://localhost:7860', probe: '/api/v1/models', type: 'openai-compat' },
+  { name: 'text-gen-webui', url: 'http://127.0.0.1:7860', probe: '/api/v1/models', type: 'openai-compat' },
+// before (77beee8a):   { name: 'Jan', url: 'http://localhost:1337', probe: '/v1/models', type: 'openai-compat' },
+  { name: 'Jan', url: 'http://127.0.0.1:1337', probe: '/v1/models', type: 'openai-compat' },
+// before (77beee8a):   { name: 'GPT4All', url: 'http://localhost:4891', probe: '/v1/models', type: 'openai-compat' }
+  { name: 'GPT4All', url: 'http://127.0.0.1:4891', probe: '/v1/models', type: 'openai-compat' }
 ];
 
 function extractModelsFromProbe(data, type) {
@@ -40951,36 +40991,59 @@ function extractModelsFromProbe(data, type) {
   return [];
 }
 
+function flDiscoveryFallbackUrl(url) {
+  return String(url || '').replace(/^http:\/\/127\.0\.0\.1:/, 'http://[::1]:');
+}
+
+async function flDiscoveryAsk(server, url) {
+  var startTime = Date.now();
+  try {
+    var r = await fetch(url + server.probe, {
+      signal: AbortSignal.timeout(2500),
+      mode: 'cors'
+    });
+    if (r.ok) {
+      var data = await r.json();
+      var models = extractModelsFromProbe(data, server.type);
+      return {
+        answered: true,
+        row: {
+          name: server.name, type: server.type, url: url,
+          models: models, status: 'ready', corsOk: true
+        }
+      };
+    }
+    return { answered: true, row: null };
+  } catch (e) {
+    var elapsed = Date.now() - startTime;
+    // CORS-aware: fast fail (<200ms) = not running.
+    // Slow fail (>200ms) = something is listening but CORS blocks.
+    if (elapsed > 200 && e.name !== 'AbortError') {
+      return {
+        answered: true,
+        row: {
+          name: server.name, type: server.type, url: url,
+          models: [], status: 'cors-blocked', corsOk: false
+        }
+      };
+    }
+    return { answered: false, row: null };
+  }
+}
+
 async function scanForLocalAI() {
+  // before (d7ece014): each server was asked once, at its 127.0.0.1 url.
   var results = [];
 
   await Promise.all(AI_DISCOVERY_SERVERS.map(async function(server) {
-    var startTime = Date.now();
-    try {
-      var r = await fetch(server.url + server.probe, {
-        signal: AbortSignal.timeout(2500),
-        mode: 'cors'
-      });
-      if (r.ok) {
-        var data = await r.json();
-        var models = extractModelsFromProbe(data, server.type);
-        results.push({
-          name: server.name, type: server.type, url: server.url,
-          models: models, status: 'ready', corsOk: true
-        });
-      }
-    } catch(e) {
-      var elapsed = Date.now() - startTime;
-      // CORS-aware: fast fail (<200ms) = not running.
-      // Slow fail (>200ms) = something is listening but CORS blocks.
-      if (elapsed > 200 && e.name !== 'AbortError') {
-        results.push({
-          name: server.name, type: server.type, url: server.url,
-          models: [], status: 'cors-blocked', corsOk: false
-        });
-      }
-      // else: not running, don't add
+    var first = await flDiscoveryAsk(server, server.url);
+    if (first.answered) {
+      if (first.row) results.push(first.row);
+      return;
     }
+    // [::1] once, only when 127.0.0.1 gave no answer for this port.
+    var second = await flDiscoveryAsk(server, flDiscoveryFallbackUrl(server.url));
+    if (second.row) results.push(second.row);
   }));
 
   // Sort: ready servers first, then CORS-blocked
@@ -41141,7 +41204,8 @@ async function runConnectionCascade(info) {
   // Step 1: Auto-detect models for Ollama
   try {
     if (isLocal && typeof FLActiveModel !== 'undefined' && !FLActiveModel.isUserChosen()) {
-      var baseUrl = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://localhost:11434';
+// before (77beee8a):       var baseUrl = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://localhost:11434';
+      var baseUrl = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://127.0.0.1:11434';
       var r = await fetch(baseUrl + '/api/tags', { signal: AbortSignal.timeout(3000) });
       var data = await r.json();
       if (data && data.models && data.models.length > 0) {
@@ -52398,7 +52462,8 @@ Together.`,
 
       var url, headers, modelId;
       if (state.isLocal) {
-        url = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/v1/chat/completions';
+// before (77beee8a):         url = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/v1/chat/completions';
+        url = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://127.0.0.1:11434') + '/v1/chat/completions';
         modelId = state.ollamaModel || 'llama3.2';
         headers = { 'Content-Type': 'application/json' };
       } else {
@@ -52946,8 +53011,10 @@ window.FreeLattice.callAI = function(systemPrompt, userPrompt, options) {
       // LM Studio uses OpenAI format, Ollama uses /api/chat
       var isLMS = (state.provider === 'lmstudio');
       var localUrl = isLMS
-        ? (typeof getLMStudioBase === 'function' ? getLMStudioBase() : 'http://localhost:1234') + '/v1/chat/completions'
-        : (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat';
+// before (77beee8a):         ? (typeof getLMStudioBase === 'function' ? getLMStudioBase() : 'http://localhost:1234') + '/v1/chat/completions'
+        ? (typeof getLMStudioBase === 'function' ? getLMStudioBase() : 'http://127.0.0.1:1234') + '/v1/chat/completions'
+// before (77beee8a):         : (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat';
+        : (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://127.0.0.1:11434') + '/api/chat';
       var localBody = isLMS
         ? { model: state.ollamaModel || 'default', messages: messages, max_tokens: maxTokens, temperature: temperature }
         : { model: state.ollamaModel || 'llama3.2', messages: messages, stream: false };
@@ -53818,7 +53885,8 @@ if ('serviceWorker' in navigator) {
 
       if (state.isLocal) {
         // Ollama
-        fetch((typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat', {
+// before (77beee8a):         fetch((typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat', {
+        fetch((typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://127.0.0.1:11434') + '/api/chat', {
           method: 'POST',
           mode: 'cors',
           headers: { 'Content-Type': 'application/json' },
@@ -56447,11 +56515,13 @@ function flMindSheetClose() {
   flMindSheetReturnFocus();
 }
 
-function flMindPick(port, name, shape) {
+function flMindPick(port, name, shape, base) {
   port = parseInt(port, 10);
   name = String(name || '');
   if (!port || !name) return;
-  var base = 'http://127.0.0.1:' + port;
+  // before (d7ece014): var base = 'http://127.0.0.1:' + port;
+  if (!base) base = 'http://127.0.0.1:' + port;
+  var hostPort = String(base).replace(/^https?:\/\//, '').replace(/\/+$/, '');
   // before (77beee8a):   if (window.FlConnect && typeof FlConnect.remember === 'function') {
   // before (77beee8a):     FlConnect.remember({ name: name, base: base, port: port });
   // before (77beee8a):   }
@@ -56462,7 +56532,8 @@ function flMindPick(port, name, shape) {
   }
   if (shape === 'v1') {
     try {
-      localStorage.setItem('fl_lmstudioHost', '127.0.0.1:' + port);
+      // before (d7ece014): localStorage.setItem('fl_lmstudioHost', '127.0.0.1:' + port);
+      localStorage.setItem('fl_lmstudioHost', hostPort);
       localStorage.setItem('fl_provider', 'lmstudio');
       localStorage.setItem('fl_isLocal', 'true');
       if (typeof state !== 'undefined' && state) {
@@ -56518,7 +56589,8 @@ function flMindSheetFill(result) {
       var pick = document.createElement('button');
       pick.type = 'button';
       pick.textContent = String(modelName);
-      pick.addEventListener('click', function () { flMindPick(g.port, modelName, g.shape); });
+      // before (d7ece014): pick.addEventListener('click', function () { flMindPick(g.port, modelName, g.shape); });
+      pick.addEventListener('click', function () { flMindPick(g.port, modelName, g.shape, g.base); });
       el.appendChild(pick);
     });
   });
@@ -63959,7 +64031,8 @@ const Nursery = (function() {
       ];
 
       if (state.isLocal) {
-        var ollamaUrl = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat';
+// before (77beee8a):         var ollamaUrl = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat';
+        var ollamaUrl = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://127.0.0.1:11434') + '/api/chat';
         fetch(ollamaUrl, {
           method: 'POST',
           mode: 'cors',
@@ -64856,7 +64929,8 @@ const Nursery = (function() {
               var models = [];
               // Ollama models (if configured)
               try {
-                var ollamaUrl = localStorage.getItem('fl_ollama_url') || 'http://localhost:11434';
+// before (77beee8a):                 var ollamaUrl = localStorage.getItem('fl_ollama_url') || 'http://localhost:11434';
+                var ollamaUrl = localStorage.getItem('fl_ollama_url') || 'http://127.0.0.1:11434';
                 fetch(ollamaUrl + '/api/tags').then(function(r) { return r.json(); }).then(function(data) {
                   if (data && data.models) {
                     data.models.forEach(function(m) {
@@ -65451,7 +65525,8 @@ const CompanionDialogue = (function() {
       var url, headers = { 'Content-Type': 'application/json' }, body;
 
       if (state.isLocal) {
-        var base = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://localhost:11434';
+// before (77beee8a):         var base = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://localhost:11434';
+        var base = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://127.0.0.1:11434';
         url = base + '/v1/chat/completions';
         body = { model: modelId, messages: messages, stream: true, max_tokens: 1024 };
       } else if (providerType === 'anthropic') {
@@ -66257,7 +66332,8 @@ const CoCanvas = (function() {
         // CRITICAL: llava-family models largely ignore role:'system' messages.
         // The IMPORTANT math-solving instruction + JSON schema must be in the
         // SAME user message as the image, or the model defaults to description.
-        url = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat';
+// before (77beee8a):         url = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://localhost:11434') + '/api/chat';
+        url = (typeof getOllamaBaseUrl === 'function' ? getOllamaBaseUrl() : 'http://127.0.0.1:11434') + '/api/chat';
         fetch(url, {
           method: 'POST', mode: 'cors',
           headers: { 'Content-Type': 'application/json' },

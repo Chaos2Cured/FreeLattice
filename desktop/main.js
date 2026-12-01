@@ -52,8 +52,10 @@ try {
 
 const APP_NAME = 'FreeLattice';
 const LIVE_URL = 'https://freelattice.com/app.html';
-const OLLAMA_HOST = 'http://localhost:11434';
-const OLLAMA_HOSTNAME = 'localhost';
+// before (77beee8a): const OLLAMA_HOST = 'http://localhost:11434';
+const OLLAMA_HOST = 'http://127.0.0.1:11434';
+// before (77beee8a): const OLLAMA_HOSTNAME = 'localhost';
+const OLLAMA_HOSTNAME = '127.0.0.1';
 const OLLAMA_PORT = 11434;
 const OLLAMA_CHECK_INTERVAL = 30000; // 30 seconds
 const APP_DIR = path.join(__dirname, 'app');
@@ -189,23 +191,28 @@ function checkOnline() {
 // Ollama Detection
 // ============================================
 
-function checkOllama() {
+function checkOllamaAt(hostname) {
   return new Promise((resolve) => {
     const req = http.request({
-      hostname: OLLAMA_HOSTNAME,
+      hostname: hostname,
       port: OLLAMA_PORT,
       path: '/api/tags',
       method: 'GET',
       timeout: 3000
     }, (res) => {
-      let body = '';
-      res.on('data', (chunk) => { body += chunk; });
-      res.on('end', () => { resolve(true); });
+      res.resume();
+      resolve(true);
     });
     req.on('error', () => { resolve(false); });
     req.on('timeout', () => { req.destroy(); resolve(false); });
     req.end();
   });
+}
+
+async function checkOllama() {
+  if (await checkOllamaAt(OLLAMA_HOSTNAME)) return true;
+  // [::1] once, only when 127.0.0.1 gave no answer. OLLAMA_HOST stays 127.0.0.1.
+  return checkOllamaAt('::1');
 }
 
 async function updateOllamaStatus() {

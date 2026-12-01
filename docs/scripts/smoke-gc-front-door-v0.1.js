@@ -42,7 +42,11 @@ const appMd5 = md5(app);
 // before (28fefa17): assert.strictEqual(appMd5, '1e7832ba375be7d759e83a49e8aba8d8', 'front door twin md5');
 // before (e79c189f): assert.strictEqual(appMd5, '06c8ea4f8fc9da3f13e18269eebac84a', 'front door twin md5');
 // before (460e24b1): assert.strictEqual(appMd5, '97a1b0069e6c2ed58c6555f0135992c5', 'front door twin md5');
-assert.strictEqual(appMd5, '29788813f73e3675c1b0834b5c1c0103', 'front door twin md5');
+// before (3d1025a1): assert.strictEqual(appMd5, '29788813f73e3675c1b0834b5c1c0103', 'front door twin md5');
+// before (51fcc1ae): assert.strictEqual(appMd5, 'e96507a6cfe9d9d610567aeecd367be2', 'front door twin md5');
+// before (d7ece014): assert.strictEqual(appMd5, '823d92b5d2892b6cdc49573d08ebac7c', 'front door twin md5');
+// before (428bcd31): assert.strictEqual(appMd5, '518387b0c2782794292fa7781bb300f0', 'front door twin md5');
+assert.strictEqual(appMd5, '3bd424b762af9ae1cdef30946d2b0c8e', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {
@@ -54,9 +58,11 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   // before (28fefa17): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.1');
   // before (e79c189f): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.2');
   // before (460e24b1): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.3');
-  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.4');
   // before (460e24b1): assert.strictEqual(rows[rows.length - 1].by, 'GC');   (Kirk asked Celeste to finish fix 3 herself, t1517u, so the v0.4 rows say Celeste)
-  assert.ok(['GC', 'Celeste'].indexOf(rows[rows.length - 1].by) !== -1, rel + ' last lock row by GC or Celeste');
+// before (3d1025a1): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.4');
+// before (3d1025a1): assert.ok(['GC', 'Celeste'].indexOf(rows[rows.length - 1].by) !== -1, rel + ' last lock row by GC or Celeste');
+  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-connect-hygiene-v0.1');
+  assert.strictEqual(rows[rows.length - 1].by, 'GC');
   assert.ok(rows.some(function (r) {
     return r.md5 === '7ba3c92f924c9db1c9a71f1c7519c34d' && r.since === 'v-gc-front-door-v0.1';
   }), rel + ' keeps the front door finish row');
@@ -66,6 +72,9 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   assert.ok(rows.some(function (r) {
     return r.md5 === '724394925650cb0abb8aead5ced1f5b7' && r.since === 'v-gc-front-door-v0.1';
   }), rel + ' keeps the first front-door row');
+  assert.ok(rows.some(function (r) {
+    return r.md5 === '29788813f73e3675c1b0834b5c1c0103' && r.since === 'v-gc-mind-sheet-polish-v0.4';
+  }), rel + ' keeps the mind sheet polish v0.4 row');
 });
 
 const chatBtn = app.indexOf('<button type="button" class="fl-welcome-chat" id="flWelcomeChat" aria-label="Chat. The message box stays ready.">Chat</button>');

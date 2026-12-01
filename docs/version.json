@@ -1,5 +1,5 @@
 {
   "version": "5.79.45",
-  "updated": "2026-09-06",
-  "note": "Ship 1b — finish scoped OLLAMA_ORIGINS prose leftovers per Celeste (Grok bot) brief after PR #19 squash 93eb24a. Six bare-* cases in docs/app.html replaced with the canonical scoped string https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:* — three Windows Value / Variable value strings, three Mac launchctl setenv OLLAMA_ORIGINS commands. Fully-hidden retired wizard block also fixed for consistency (Celeste: 'if unsure, fix the string'). Grandmother path no longer teaches bare *. Localhost/127.0.0.1 port wildcards preserved (never touched). docs/celeste.html and lattice-protocol.js untouched. index.html mirror auto-updates via post-commit hook. Cache bumped for consistency."
+  "updated": "2026-11-30",
+  "note": "Shown version stays 5.79.45 as on main. Connect defaults on this computer use 127.0.0.1, with [::1] only when 127.0.0.1 gave no answer. Live cache name is unchanged by this PR."
 }

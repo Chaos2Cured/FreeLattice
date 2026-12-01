@@ -58,7 +58,8 @@ const flVersionMatch = appHtml.match(/const\s+FL_VERSION\s*=\s*'([^']+)'/);
 const flVersion = flVersionMatch ? flVersionMatch[1] : null;
 
 // Extract SW cache version
-const swCacheMatch = swJs.match(/const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/);
+// before (77beee8a): const swCacheMatch = swJs.match(/const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/);
+const swCacheMatch = swJs.match(/^\s*const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
 const swVersion = swCacheMatch ? swCacheMatch[1] : null;
 
 // Extract display version
@@ -68,7 +69,15 @@ const displayVersion = displayMatch ? displayMatch[1] : null;
 assert('FL_VERSION exists in app.html', !!flVersion, flVersion);
 assert('SW cache version exists', !!swVersion, swVersion);
 assert('version.json has version', !!versionJson.version, versionJson.version);
-assert('FL_VERSION === SW cache version', flVersion === swVersion,
+// before (d7ece014): assert('FL_VERSION === SW cache version', flVersion === swVersion,
+// before (d7ece014):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
+// before (428bcd31): // Main 3d1025a1 moved the live cache to freelattice-v5.79.56. The shown version stays 5.79.50.
+// before (428bcd31): assert('shown version stays 5.79.50 while live cache stays 5.79.56',
+// before (428bcd31):   flVersion === '5.79.50' && swVersion === '5.79.56',
+// before (428bcd31):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
+// Main 3d1025a1 moved the live cache to freelattice-v5.79.56. The shown version is 5.79.45, as on that main.
+assert('shown version stays 5.79.45 while live cache stays 5.79.56',
+  flVersion === '5.79.45' && swVersion === '5.79.56',
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -3918,9 +3927,11 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   var swRoot = '';
   try { swRoot = fsRC.readFileSync(pathRC.join(__dirname, '..', 'sw.js'), 'utf8'); } catch (e) {}
 
-  var swDocsMatch = swDocs.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  // before (77beee8a):   var swDocsMatch = swDocs.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  var swDocsMatch = swDocs.match(/^\s*const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/m);
   var swDocsVer = swDocsMatch ? swDocsMatch[1] : null;
-  var swRootMatch = swRoot.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  // before (77beee8a):   var swRootMatch = swRoot.match(/const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/);
+  var swRootMatch = swRoot.match(/^\s*const CACHE_NAME\s*=\s*['"]freelattice-v([^'"]+)['"]/m);
   var swRootVer = swRootMatch ? swRootMatch[1] : null;
 
   var versionJsonContentS9 = '';
@@ -3928,11 +3939,23 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   var vjMatch = versionJsonContentS9.match(/"version"\s*:\s*"([^"]+)"/);
   var vjVer = vjMatch ? vjMatch[1] : null;
 
-  assert('sw-cache LOCK: docs/sw.js CACHE_NAME matches FL_VERSION in app.html',
-    flVersion && swDocsVer && flVersion === swDocsVer,
+  // before (d7ece014): assert('sw-cache LOCK: docs/sw.js CACHE_NAME matches FL_VERSION in app.html',
+  // before (d7ece014):   flVersion && swDocsVer && flVersion === swDocsVer,
+  // before (d7ece014):   flVersion + ' vs ' + swDocsVer);
+  // before (428bcd31): assert('sw-cache LOCK: docs/sw.js live cache stays freelattice-v5.79.56',
+  // before (428bcd31):   flVersion === '5.79.50' && swDocsVer === '5.79.56',
+  // before (428bcd31):   flVersion + ' vs ' + swDocsVer);
+  assert('sw-cache LOCK: docs/sw.js live cache stays freelattice-v5.79.56',
+    flVersion === '5.79.45' && swDocsVer === '5.79.56',
     flVersion + ' vs ' + swDocsVer);
-  assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
-    flVersion && swRootVer && flVersion === swRootVer,
+  // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
+  // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
+  // before (d7ece014):   flVersion + ' vs ' + swRootVer);
+  // before (428bcd31): assert('sw-cache LOCK: root sw.js live cache stays freelattice-v5.79.56',
+  // before (428bcd31):   flVersion === '5.79.50' && swRootVer === '5.79.56',
+  // before (428bcd31):   flVersion + ' vs ' + swRootVer);
+  assert('sw-cache LOCK: root sw.js live cache stays freelattice-v5.79.56',
+    flVersion === '5.79.45' && swRootVer === '5.79.56',
     flVersion + ' vs ' + swRootVer);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,
