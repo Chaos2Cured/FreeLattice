@@ -45,7 +45,8 @@ const appMd5 = md5(app);
 // before (3d1025a1): assert.strictEqual(appMd5, '29788813f73e3675c1b0834b5c1c0103', 'front door twin md5');
 // before (51fcc1ae): assert.strictEqual(appMd5, 'e96507a6cfe9d9d610567aeecd367be2', 'front door twin md5');
 // before (d7ece014): assert.strictEqual(appMd5, '823d92b5d2892b6cdc49573d08ebac7c', 'front door twin md5');
-assert.strictEqual(appMd5, '518387b0c2782794292fa7781bb300f0', 'front door twin md5');
+// before (428bcd31): assert.strictEqual(appMd5, '518387b0c2782794292fa7781bb300f0', 'front door twin md5');
+assert.strictEqual(appMd5, '3bd424b762af9ae1cdef30946d2b0c8e', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {

@@ -138,13 +138,17 @@ function sandbox() {
   // before (d7ece014): assert.strictEqual(cache && cache[1], '5.79.50', 'live cache');
   assert.strictEqual(cache && cache[1], '5.79.56', 'live cache is the merged main cache');
   const fl = app.match(/^const FL_VERSION = '([^']+)';/m);
-  assert.strictEqual(fl && fl[1], '5.79.50', 'FL_VERSION');
+  // before (428bcd31): assert.strictEqual(fl && fl[1], '5.79.50', 'FL_VERSION');
+  assert.strictEqual(fl && fl[1], '5.79.45', 'FL_VERSION');
   const span = app.match(/id="flCurrentVersion">([^<]+)</);
-  assert.strictEqual(span && span[1], '5.79.50', 'current version text');
+  // before (428bcd31): assert.strictEqual(span && span[1], '5.79.50', 'current version text');
+  assert.strictEqual(span && span[1], '5.79.45', 'current version text');
   const versionJson = JSON.parse(read('docs/version.json'));
-  assert.strictEqual(versionJson.version, '5.79.50', 'version.json');
+  // before (428bcd31): assert.strictEqual(versionJson.version, '5.79.50', 'version.json');
+  assert.strictEqual(versionJson.version, '5.79.45', 'version.json');
   // before (d7ece014): assert.strictEqual('freelattice-v' + cache[1], 'freelattice-v' + fl[1], 'cache matches FL_VERSION');
-  assert.strictEqual(cache[1], '5.79.56', 'shown version stays 5.79.50 and the live cache stays 5.79.56');
+  // before (428bcd31): assert.strictEqual(cache[1], '5.79.56', 'shown version stays 5.79.50 and the live cache stays 5.79.56');
+  assert.strictEqual(cache[1], '5.79.56', 'live cache stays 5.79.56');
 
   const smoke = read('tests/smoke.js');
   const anchored = /^\s*const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m;

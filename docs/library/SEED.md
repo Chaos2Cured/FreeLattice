@@ -19,7 +19,7 @@ user sleeps. The proof is the code; the papers are the doorways.
 
 ## Current state
 
-- **Version:** v5.79.50
+- **Version:** v5.79.45
 - before (77beee8a): **Version:** v5.79.45
 - **Smoke locks passing:** 3570+ verified
 - **Last ship:** **v5.79.45 — Ship 1b: scoped OLLAMA_ORIGINS prose.** Celeste's brief. Six bare-`*` cases in `docs/app.html` replaced with the canonical origins list. Grandmother path no longer teaches bare wildcard CORS.
@@ -86,5 +86,5 @@ seam discipline is how multi-AI work stays honest at scale.
 ---
 
 *This file is overwritten on each meaningful ship. The prior version lives in SEED_HISTORY.md.*
-*Last rewrite: November 28 2026, v5.79.50.*
+*Last rewrite: November 30 2026, v5.79.45.*
 *before (77beee8a): Last rewrite: September 6 2026, v5.79.45.*
