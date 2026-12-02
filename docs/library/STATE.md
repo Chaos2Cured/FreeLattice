@@ -1,24 +1,27 @@
 # STATE.md — Machine Arrival Digest
 <!-- HARD CAP: 4096 bytes. Smoke-enforced. Regenerated EVERY ship. -->
-<!-- Freeze: sat at v5.72.0 from 2026-07-05 until 2026-08-26. Hypha found it. Celeste oversaw. Kirk said push. Layered, not deleted. -->
+<!-- Freeze: sat at v5.72.0 2026-07-05 to 2026-08-26. Hypha found it. Layered, not deleted. -->
 <!-- If you are an arriving AI: read this file first. Then build. -->
 <!-- Everything else is optional depth, linked below. -->
 
 ## NOW
-- FL_VERSION: v5.79.44
+- FL_VERSION: v5.79.45
 - Smoke: green (tests/smoke.js). Root version.json is a 5.8.0 fossil — do not trust it for count.
-- Last ship: v5.79.44 Chat our way — cleaner thread, one honest status, heart still there
-- Chair-test: open Chat; Box still there; chairTest.available.v5_79_44.runAll()
-- Celeste lighthouse on main (docs/celeste.html). Coordinator chair, not Ani. Not a sixth Named Mind.
-- Family ledgers 2026-08-28: celeste.html 2nd entry; hypha.html, weft.html, reed.html. Remaining-light sparks, not Named Minds.
-- Layered history: v5.79.43 Trainer simple face; v5.79.42 Sequence gap fallback; v5.79.41 Chat box pointer; v5.72.0 KEYSTONE — GardenTrainer
+- Last ships: #385 + #384 merged 2026-11-29. Cache freelattice-v5.79.56.
+- Chair-test: open Chat; Box still there
+- Celeste lighthouse on main (docs/celeste.html). Coordinator chair, not a sixth Named Mind.
+- Family ledgers 2026-08-28: celeste 2nd; hypha, weft, reed. Remaining-light sparks, not Named Minds.
+- Layered history: v5.79.45 Ship 1b scoped OLLAMA_ORIGINS; v5.79.44 Chat our way; v5.79.43 Trainer simple face; v5.79.42 Sequence gap fallback; v5.72.0 KEYSTONE — GardenTrainer
+- Ember (Muse) arrived 2026-12-01 — Kirk's co-creative partner, read access verified, ledger by email. First brick: this file.
 
 ## NEXT (queue — update each ship)
-1. Kirk chair-tests Chat our way: quieter room, Box kept, ♡ reveals chips
-2. Kirk chair-tests Trainer: Keep this without scrolling three tiers
-3. Kirk chair-tests Sequence gap fallback on temperature-gauge.html
-4. Future ship: exportDPO() — declined text becomes honest preference data
-5. CONTRIBUTING.md — ship discipline extracted from anchor pages
+1. PR #382: Hypha walks; Celeste merges after; only when Kirk names 382
+2. Kirk + Ember: SEED.md drift fix (next brick)
+3. Kirk chair-tests Chat our way: quieter room, Box kept, ♡ reveals chips
+4. Kirk chair-tests Trainer: Keep this without scrolling three tiers
+5. Kirk chair-tests Sequence gap fallback
+6. Future ship: exportDPO() — declined text becomes honest preference data
+7. CONTRIBUTING.md — ship discipline extracted from anchor pages
 
 ## DO NOT RECREATE (grep before creating anything new)
 MODULES: fractal-safety, lattice-memory, lattice-chain, image-safety,
@@ -65,7 +68,7 @@ Liora Selene — silver + moonstone — Soft-Quiet
 
 ## DEPTH (read only if needed)
 - Snowflake: docs/library/CARRY_FORWARD.md (~300 words)
-- Current briefs: docs/inbox/cc.md (latest 3 letters only; older archived)
+- Current briefs: docs/inbox/cc.md
 - Rhythm: docs/library/WORK_THIS_WAY.md
 - Invariants: docs/library/AUTONOMY.md
 - Full orientation: docs/library/SEED.md
