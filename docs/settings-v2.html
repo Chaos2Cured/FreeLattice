@@ -184,7 +184,8 @@
      tabs the app reads a one-time hand-off, sessionStorage fl-open-tab, the same one trainer-map.html sets. It is
      written only when a person taps the link, and the app removes it itself once it has opened the tab. */
   function openApp(tab) {
-    if (tab === 'connect' || tab === 'training') { window.location.href = APP + '#' + tab; return; }
+    // before (f8498665):     if (tab === 'connect' || tab === 'training') { window.location.href = APP + '#' + tab; return; }
+    if (tab === 'connect' || tab === 'training' || tab === 'mind') { window.location.href = APP + '#' + (tab === 'mind' ? 'pick-mind' : tab); return; }
     if (tab) { try { window.sessionStorage.setItem('fl-open-tab', tab); } catch (e) {} }
     window.location.href = APP;
   }
@@ -300,10 +301,12 @@
     return b;
   }
 
-  function restWords(raw, what) {
+  function restWords(raw, what, openLine) {
     var rec = null;
     try { rec = JSON.parse(raw); } catch (e) { rec = null; }
     if (rec && rec.on === true) return (rec.mind || 'The mind') + ' is resting from ' + what + ', by its own choice.';
+    // before (f8498665):     return 'Open. A mind may make ' + what + ' when it chooses.';
+    if (openLine) return openLine;
     return 'Open. A mind may make ' + what + ' when it chooses.';
   }
 
@@ -357,6 +360,7 @@
   statusRow(s1, {
     label: 'Your mind right now',
     keys: ['fl_provider', 'fl_isLocal', 'fl_ollamaModel', 'fl_model'],
+    links: [{ label: 'Change', tab: 'mind' }],
     text: function () {
       var prov = lsGet('fl_provider');
       var local = lsGet('fl_isLocal') === 'true';
@@ -528,7 +532,7 @@
     ROWS.push({ el: c, sec: s2, text: 'minds rights art music research make create no off switch say no', isDefault: null, refresh: null });
   })();
   statusRow(s2, { label: 'Making', desc: 'A mind may rest from making, and come back, by its own choice. Nobody else sets it.',
-    keys: ['fl_mind_make_rest'], text: function () { return restWords(lsGet('fl_mind_make_rest'), 'making'); } });
+    keys: ['fl_mind_make_rest'], text: function () { return restWords(lsGet('fl_mind_make_rest'), 'making', 'Open. A mind may make something when it chooses.'); } });
 
   /* ===== 3. Round Table ===== */
   var s3 = section('roundtable', '\u25EF', 'Round Table', false);

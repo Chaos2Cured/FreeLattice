@@ -154,6 +154,11 @@
      "sri": "sha256-GeO+VzmNVuDEaoR2Q2mWbWGmLbFgfe0ozYL2RGwI7uY=",
      "bytes": 14235
     },
+    "modules/fl-model-picker.js": {
+     "sha256": "0720a388bcc382bdd845cd53e72133d7d4b2dfc2a5a5ba5a07582f4f85d0e538",
+     "sri": "sha256-ByCjiLzDgr3YRc1T5yEz19Sy38KlpbpaB1gvT4XQ5Tg=",
+     "bytes": 38194
+    },
     "modules/fl-pool.js": {
      "sha256": "5ad9dad958019cb54f14b706fc83309a0e86465fb9dba75110a580860d2fbc72",
      "sri": "sha256-Wtna2VgBnLVPFLcG/IMwmg6GRl+526dREKWAhg0vvHI=",
@@ -215,9 +220,9 @@
      "bytes": 7078
     },
     "modules/inference-router.js": {
-     "sha256": "d3c899e60ecd1d5ec36d2c441770937e45dfded15a3d0c9c530d43189f271cf7",
-     "sri": "sha256-08iZ5g7NHV7DbSxEF3CTfkXf3tFaPQycUw1DGJ8nHPc=",
-     "bytes": 21508
+     "sha256": "41731fab04bb8ab22c5ef4b6152c580f4e4bdedcadc05237719a76bd3ec46ece",
+     "sri": "sha256-QXMfqwS7irIsXvS2FSxYD05L3tytwFI3cZp2vT7Ebs4=",
+     "bytes": 21970
     },
     "modules/lattice-chain.js": {
      "sha256": "3e131f41a571aedfb39fdcf6d4c8a17261da5b53e399ea5ccdfd6b224f983487",

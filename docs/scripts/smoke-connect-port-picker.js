@@ -168,12 +168,18 @@ assert.ok(/v-connect-port-picker-v0/.test(flint), 'Flint');
 // before (3d1025a1): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.56');
 // before (91782737): // The live worker is already freelattice-v5.79.56, the same as origin/main, so the fold no longer matches.
 // before (91782737): assert.strictEqual(rootSw, mainSw, 'root sw.js byte-identical to origin/main');
-function foldNamedCache(text) {
-  return text
-    .replace("// before (91782737): const CACHE_NAME = 'freelattice-v5.79.56';\n", '')
-    .replace("const CACHE_NAME = 'freelattice-v5.79.57';", "const CACHE_NAME = 'freelattice-v5.79.56';");
+// before (f8498665): function foldNamedCache(text) {
+// before (f8498665):   return text
+// before (f8498665):     .replace("// before (91782737): const CACHE_NAME = 'freelattice-v5.79.56';\n", '')
+// before (f8498665):     .replace("const CACHE_NAME = 'freelattice-v5.79.57';", "const CACHE_NAME = 'freelattice-v5.79.56';");
+// before (f8498665): }
+// before (f8498665): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.57');
+function normalizeWorker(text) {
+  return String(text)
+    .replace(/^\/\/ before \([^)]*\): const CACHE_NAME = '[^']*';\n/gm, '')
+    .replace(/^const CACHE_NAME = '[^']*';/m, "const CACHE_NAME = 'NORMALIZED';");
 }
-assert.strictEqual(foldNamedCache(rootSw), mainSw, 'sw matches main aside from cache freelattice-v5.79.57');
+assert.strictEqual(normalizeWorker(rootSw), normalizeWorker(mainSw), 'sw matches main aside from the cache name');
 assert.strictEqual(indexHtml, app, 'index identical to docs/app.html');
 assert.ok(!/fl-connect\.js/.test(rootSw), 'soft leave sw');
 
