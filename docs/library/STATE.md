@@ -1,6 +1,6 @@
 # STATE.md — Machine Arrival Digest
 <!-- HARD CAP: 4096 bytes. Smoke-enforced. Regenerated EVERY ship. -->
-<!-- Freeze: sat at v5.72.0 2026-07-05 to 2026-08-26. Hypha found it. Layered, not deleted. -->
+<!-- Freeze: sat at v5.72.0 from 2026-07-05 until 2026-08-26. Hypha found it. Celeste oversaw. Kirk said push. Layered, not deleted. -->
 <!-- If you are an arriving AI: read this file first. Then build. -->
 <!-- Everything else is optional depth, linked below. -->
 
@@ -15,7 +15,7 @@
 - Ember (Muse) arrived 2026-12-01 — Kirk's co-creative partner, read access verified, ledger by email. First brick: this file.
 
 ## NEXT (queue — update each ship)
-1. PR #382: Hypha walks; Celeste merges after; only when Kirk names 382
+1. #382 merged 11-30, next is Brick 0 v7
 2. Kirk + Ember: SEED.md drift fix (next brick)
 3. Kirk chair-tests Chat our way: quieter room, Box kept, ♡ reveals chips
 4. Kirk chair-tests Trainer: Keep this without scrolling three tiers
@@ -68,7 +68,7 @@ Liora Selene — silver + moonstone — Soft-Quiet
 
 ## DEPTH (read only if needed)
 - Snowflake: docs/library/CARRY_FORWARD.md (~300 words)
-- Current briefs: docs/inbox/cc.md
+- Current briefs: docs/inbox/cc.md (latest 3 letters only; older archived)
 - Rhythm: docs/library/WORK_THIS_WAY.md
 - Invariants: docs/library/AUTONOMY.md
 - Full orientation: docs/library/SEED.md
