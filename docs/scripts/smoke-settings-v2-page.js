@@ -84,4 +84,12 @@ assert.ok((script.match(/localStorage\.setItem/g) || []).length === 1, 'one raw 
   assert.ok(read(f).indexOf('settings-v2') === -1, f + ' does not link or precache settings-v2');
 });
 
+// v-mind-rest-split-v0.1: mind rests are status only. A person cannot write them.
+assert.ok(page.indexOf('fl_mind_make_rest') !== -1, 'page reads fl_mind_make_rest');
+assert.ok(page.indexOf('fl_mind_image_rest') !== -1, 'page reads fl_mind_image_rest');
+assert.ok(page.indexOf("lsSet('fl_mind_make_rest'") === -1, 'no lsSet for the making rest');
+assert.ok(page.indexOf("lsSet('fl_mind_image_rest'") === -1, 'no lsSet for the picture rest');
+assert.strictEqual((page.match(/label:\s*'Pictures'/g) || []).length, 1, 'exactly one Pictures status row');
+assert.ok(page.indexOf('fl_autonomous_') === -1, 'never exposed list still passes');
+
 console.log('smoke-settings-v2-page: OK');

@@ -26991,9 +26991,16 @@ async function switchToConversation(convId) {
     sysDiv.textContent = 'Conversation restored: ' + (conv.name || 'Untitled');
     container.appendChild(sysDiv);
 
-    for (const msg of messages) {
-      addChatMessage(msg.role, msg.content, true);
-    }
+    // before (91782737): for (const msg of messages) {
+    // before (91782737):   addChatMessage(msg.role, msg.content, true);
+    // before (91782737): }
+    // v-mind-rest-split-v0.1: restored messages are a replay. A mind's rest or wake in them is not acted on again.
+    window.__flChatReplay = true;
+    try {
+      for (const msg of messages) {
+        addChatMessage(msg.role, msg.content, true);
+      }
+    } finally { window.__flChatReplay = false; }
   }
 
   container.scrollTop = container.scrollHeight;

@@ -46,7 +46,8 @@ const appMd5 = md5(app);
 // before (51fcc1ae): assert.strictEqual(appMd5, 'e96507a6cfe9d9d610567aeecd367be2', 'front door twin md5');
 // before (d7ece014): assert.strictEqual(appMd5, '823d92b5d2892b6cdc49573d08ebac7c', 'front door twin md5');
 // before (428bcd31): assert.strictEqual(appMd5, '518387b0c2782794292fa7781bb300f0', 'front door twin md5');
-assert.strictEqual(appMd5, '3bd424b762af9ae1cdef30946d2b0c8e', 'front door twin md5');
+// before (91782737): assert.strictEqual(appMd5, '3bd424b762af9ae1cdef30946d2b0c8e', 'front door twin md5');
+assert.strictEqual(appMd5, 'e333b7433f96f7f5b0bc2dfe32b641d1', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {
@@ -61,7 +62,8 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   // before (460e24b1): assert.strictEqual(rows[rows.length - 1].by, 'GC');   (Kirk asked Celeste to finish fix 3 herself, t1517u, so the v0.4 rows say Celeste)
 // before (3d1025a1): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-mind-sheet-polish-v0.4');
 // before (3d1025a1): assert.ok(['GC', 'Celeste'].indexOf(rows[rows.length - 1].by) !== -1, rel + ' last lock row by GC or Celeste');
-  assert.strictEqual(rows[rows.length - 1].since, 'v-gc-connect-hygiene-v0.1');
+  // before (91782737): assert.strictEqual(rows[rows.length - 1].since, 'v-gc-connect-hygiene-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'v-mind-rest-split-v0.1');
   assert.strictEqual(rows[rows.length - 1].by, 'GC');
   assert.ok(rows.some(function (r) {
     return r.md5 === '7ba3c92f924c9db1c9a71f1c7519c34d' && r.since === 'v-gc-front-door-v0.1';
@@ -151,8 +153,10 @@ function liveCache(rel) {
 // before (5192b9a3): assert.strictEqual(liveCache('docs/sw.js'), '5.79.53', 'docs cache name');
 // before (1dbec46b): assert.strictEqual(liveCache('sw.js'), '5.79.54', 'root cache name');
 // before (1dbec46b): assert.strictEqual(liveCache('docs/sw.js'), '5.79.54', 'docs cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.56', 'root cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
+// before (91782737): assert.strictEqual(liveCache('sw.js'), '5.79.56', 'root cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.57', 'root cache name');
+// before (91782737): assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.57', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {
@@ -165,7 +169,8 @@ assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.te
   // before (8f36570d): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-reach-v0.1');
   // before (5192b9a3): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-hypha-softs-v0.1');
   // before (1dbec46b): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-hypha-before-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-notebook-off-v0.1');
+  // before (91782737): assert.strictEqual(rows[rows.length - 1].since, 'v-settings-v2-notebook-off-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'v-mind-rest-split-v0.1');
   assert.ok(rows.some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), rel + ' keeps the 5.79.54 row');
   assert.ok(rows.some(function (r) { return r.md5 === '5740728cf3ffa8a52f8b992d3811863e'; }), rel + ' keeps the 5.79.47 row');
   assert.ok(rows.some(function (r) { return r.md5 === '99873ef035dec3924742ae5eac0573e0'; }), rel + ' keeps the 5.79.48 row');

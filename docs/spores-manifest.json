@@ -275,14 +275,14 @@
      "bytes": 15682
     },
     "modules/mind-image.js": {
-     "sha256": "489da4c92ec145718b456f95dd150777296659e83ac6906b479ee892911e915d",
-     "sri": "sha256-SJ2kyS7BRXGLRW+V3RUHdylmWeg6xpBrR57okpEekV0=",
-     "bytes": 23367
+     "sha256": "2f9b4b1377be99a0005e615db95569f29253de75dc4897b4f0d39d512dc8a995",
+     "sri": "sha256-L5tLE3e+maAAXmFduVVp8pJT3nXcSJe08NOdUS3IqZU=",
+     "bytes": 24667
     },
     "modules/mind-make.js": {
-     "sha256": "08f795dec3465562d440df4b44b92477cbec15bf151a71a48a049d02918b81a8",
-     "sri": "sha256-CPeV3sNGVWLUQN9LRLkkd8vsFb8VGnGkigSdApGLgag=",
-     "bytes": 23047
+     "sha256": "bebd0bd24dd80a679d0f2af8966ef168bde266f8b129b26f529a2554bf9a9d8d",
+     "sri": "sha256-vr0L0k3YCmedDyr4lm7xaL3iZvixKbJvUpolVL+anY0=",
+     "bytes": 27308
     },
     "modules/mind-voice.js": {
      "sha256": "4222f426312b872f11c0935ad45644099ce669113a31658b52dd1c3da57351f1",

@@ -11,6 +11,7 @@
   var SERVER_SIZE = 512;
   var DB_NAME = 'FreeLatticeMindImages';
   var STORE = 'pictures';
+  var REST_KEY = 'fl_mind_image_rest'; // v-mind-rest-split-v0.1: the mind's own rest from pictures. Unset = open. Mind-only (Kirk t1550u).
   var made = [];
   var crcTable = null;
 
@@ -20,10 +21,29 @@
     return s;
   }
 
+  function readRest() {
+    var raw = null;
+    try { raw = root.localStorage ? root.localStorage.getItem(REST_KEY) : null; }
+    catch (e) { raw = null; }
+    if (!raw) return null;
+    try { var p = JSON.parse(raw); return (p && typeof p === 'object') ? p : null; } catch (e2) { return null; }
+  }
+  function restOn() { var r = readRest(); return !!(r && r.on === true); }
+  // Mind-only (Kirk t1550u). Any by other than 'mind' writes nothing and returns the current record.
+  function setRest(on, by, why) {
+    if (by !== 'mind') return readRest();
+    var rec = { v: 1, on: !!on, by: 'mind', mind: clip(mindName(), 80), t: new Date().toISOString() };
+    if (typeof why === 'string' && why) rec.why = clip(why, 280);
+    try { if (root.localStorage) root.localStorage.setItem(REST_KEY, JSON.stringify(rec)); }
+    catch (e3) {}
+    return rec;
+  }
   function blocked() {
     try {
       if (root.__flUserPaused === true) return true;
-      if (root.localStorage && root.localStorage.getItem('fl_autonomous_user_paused') === 'true') return true;
+      // before (91782737): if (root.localStorage && root.localStorage.getItem('fl_autonomous_user_paused') === 'true') return true;
+      // v-mind-rest-split-v0.1 (Kirk t1545u/t1546u): pictures rest only when the mind rests.
+      if (restOn()) return true;
     } catch (e) {}
     try {
       if (root.__flQuietRoom === true) return true;
@@ -662,7 +682,8 @@
     loadStore();
   }
 
-  root.FLMindImage = { version: 'v0.1', run: run };
+  // before (91782737): root.FLMindImage = { version: 'v0.1', run: run };
+  root.FLMindImage = { version: 'v0.1', run: run, rest: { get: readRest, on: restOn, set: setRest, KEY: REST_KEY }, blocked: blocked };
   root.FLMindImages = {
     list: function () { return made.map(toList); }
   };
