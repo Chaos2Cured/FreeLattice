@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-01 01:35 UTC
-- Last deployed: 2026-12-01 01:35 UTC
+- Last auto-updated: 2026-12-03 16:23 UTC
+- Last deployed: 2026-12-03 16:23 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3672
+- Total commits: 3674
 - Last 10 commits:
+- 32cd3bf1 A mind may rest from making or pictures on its own (#387)
+- 91782737 ci: Update Primer deployment state [2026-12-01]
 - 4e7d4d24 Connect hygiene: loopback defaults and the live version (#382)
 - 3d1025a1 ci: Update Primer deployment state [2026-11-29]
 - 9fb50f62 Layer, never delete. Settings v2 test page: one column, eight sections, same keys, nothing written until you tap (draft) (#385)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - f5e128db ci: Update Primer deployment state [2026-11-28]
 - d4ff2072 Keep the Garden heartbeat and make it gentle (#383)
 - 77beee8a ci: Update Primer deployment state [2026-11-28]
-- 256f28a5 Let Desktop list minds already on this computer (#381)
-- bc1d1ab7 ci: Update Primer deployment state [2026-11-28]
