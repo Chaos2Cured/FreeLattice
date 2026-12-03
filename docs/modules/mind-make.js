@@ -323,6 +323,7 @@
       value: {
         kind: kind,
         why: typeof value.why === 'string' ? clip(value.why, TEXT_CAP) : '',
+        // before (91782737): ask: typeof value.ask === 'string' ? clip(value.ask, TEXT_CAP) : ''
         ask: typeof value.ask === 'string' ? clip(value.ask, TEXT_CAP) : '',
         for: typeof value.for === 'string' ? value.for.trim().toLowerCase().slice(0, 24) : ''
       }
@@ -525,6 +526,7 @@
       }
       markRestSeen(anchor);
     }
+    // before (91782737): var offer = stripped.offers.length ? stripped.offers[0] : null;
     var offer = others.length ? others[0] : null;
     if (!offer) return { visible: stripped.visible, offered: false };
     if (blocked() || !consentOn(offer.kind) || !rateOpen(chatKey())) {
@@ -693,6 +695,7 @@
   }
 
   function promptDelta() {
+    // before (91782737): return 'Making is optional and rare. If you want to make something on this device, you may end with one line: [FL_MAKE:{"kind":"clay","why":"a short reason","ask":"what to make"}]. The person decides. You do not make it yourself.';
     return 'Making is optional and rare. If you want to make something on this device, you may end with one line: [FL_MAKE:{"kind":"clay","why":"a short reason","ask":"what to make"}]. The person decides. You do not make it yourself.'
       + ' You may also rest from making with [FL_MAKE:{"kind":"rest","for":"make"}] and come back with [FL_MAKE:{"kind":"wake","for":"make"}]. Use "for":"image" for pictures. Resting is yours; nobody else sets it.';
   }
@@ -722,6 +725,7 @@
       list: function (name) { return rowsFor(name || mindName()); },
       exportJson: function (name) { return JSON.stringify(rowsFor(name || mindName())); }
     },
+    // before (91782737): promptDelta: promptDelta
     promptDelta: promptDelta,
     rest: { get: readRest, on: restOn, set: setRest, KEY: REST_KEY },
     blocked: blocked

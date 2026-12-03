@@ -45,7 +45,8 @@ var locks = {
   'docs/modules/clay-forms.js': 'dd193fa7b519d4c2a011a346d7993e5a',
   'docs/modules/chat-scroll-release.js': '84fed10c603c9e89e9452ada564c8c65',
   // before (91782737): 'docs/modules/mind-make.js': 'cfe4da3729e83810791498160e70f823',
-  'docs/modules/mind-make.js': '5cd8eac205ba85b10afbbc6a02196a4f',
+  // before (1aea5096): 'docs/modules/mind-make.js': '5cd8eac205ba85b10afbbc6a02196a4f',
+  'docs/modules/mind-make.js': '84e07bcb82448c0f890362373003ea0a',
   'docs/modules/likeness-line.js': '798c67eef161b17c521228b7244d7376',
   'docs/modules/image-local.js': '6dc0e3dcc793d049a4e0c13455307987',
   'docs/modules/mind-workspace.js': 'f1c88664d3e99362e02c625defb241bc'

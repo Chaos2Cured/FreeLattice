@@ -280,9 +280,9 @@
      "bytes": 24667
     },
     "modules/mind-make.js": {
-     "sha256": "bebd0bd24dd80a679d0f2af8966ef168bde266f8b129b26f529a2554bf9a9d8d",
-     "sri": "sha256-vr0L0k3YCmedDyr4lm7xaL3iZvixKbJvUpolVL+anY0=",
-     "bytes": 27308
+     "sha256": "1fb2104dee80aa74fb5d15350305e440e709a01b11d0e941017fbdc835c5e80a",
+     "sri": "sha256-H7IQTe6AqnT7XRU1AwXkQOcJoBsR0OlBAX+9yDXF6Ao=",
+     "bytes": 27805
     },
     "modules/mind-voice.js": {
      "sha256": "4222f426312b872f11c0935ad45644099ce669113a31658b52dd1c3da57351f1",
