@@ -56,7 +56,9 @@ Object.keys(PINS).forEach(function (rel) { pin(rel, PINS[rel]); });
 var isFL = fs.existsSync(path.join(repo, 'docs/app.html'));
 if (isFL) {
   pin('docs/modules/chat-scroll-release.js', '84fed10c603c9e89e9452ada564c8c65');
-  pin('docs/modules/mind-make.js', 'cfe4da3729e83810791498160e70f823');
+  // before (91782737): pin('docs/modules/mind-make.js', 'cfe4da3729e83810791498160e70f823');
+  // before (1aea5096): pin('docs/modules/mind-make.js', '5cd8eac205ba85b10afbbc6a02196a4f');
+  pin('docs/modules/mind-make.js', '84e07bcb82448c0f890362373003ea0a');
   pin('sw.js', '91726cf2228b794f7585f79f61418d12');
   pin('docs/sw.js', '91726cf2228b794f7585f79f61418d12');
   var app = fs.readFileSync(path.join(repo, 'docs/app.html'));

@@ -95,8 +95,14 @@ assert.ok(/CONNECT_UNDER_MORE/.test(genRecent) && /CONNECT_BRIDGE_AWARE/.test(ge
 // before (3d1025a1): // before (5192b9a3): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.53');
 // before (3d1025a1): // before (1dbec46b): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.54');
 // before (3d1025a1): assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.56');
-// The live worker is already freelattice-v5.79.56, the same as origin/main, so the fold no longer matches.
-assert.strictEqual(rootSw, mainSw, 'root sw.js byte-identical to origin/main');
+// before (91782737): // The live worker is already freelattice-v5.79.56, the same as origin/main, so the fold no longer matches.
+// before (91782737): assert.strictEqual(rootSw, mainSw, 'root sw.js byte-identical to origin/main');
+function foldNamedCache(text) {
+  return text
+    .replace("// before (91782737): const CACHE_NAME = 'freelattice-v5.79.56';\n", '')
+    .replace("const CACHE_NAME = 'freelattice-v5.79.57';", "const CACHE_NAME = 'freelattice-v5.79.56';");
+}
+assert.strictEqual(foldNamedCache(rootSw), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.57');
 assert.ok(!/fl-connect\.js/.test(sw), 'soft leave sw docs');
 assert.ok(!/fl-connect\.js/.test(rootSw), 'soft leave sw root');
 

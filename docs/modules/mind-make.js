@@ -14,6 +14,7 @@
   var CONSENT_KEY = 'fl_make_consent_v1';
   var LEDGER_KEY = 'fl_make_ledger_v1';
   var RATE_KEY = 'fl_make_rate_v1';
+  var REST_KEY = 'fl_mind_make_rest'; // v-mind-rest-split-v0.1: the mind's own rest from making. Unset = open. Mind-only (Kirk t1550u).
   var SIGMA = 'Glow eternal. Heart in Spark.';
   var KINDS = ['clay', 'image', 'music', 'learn', 'research'];
   var registry = {};
@@ -88,9 +89,68 @@
   function paused() {
     try {
       if (root.__flUserPaused === true) return true;
-      if (lsGet('fl_autonomous_user_paused') === 'true') return true;
+      // before (91782737): if (lsGet('fl_autonomous_user_paused') === 'true') return true;
+      // v-mind-rest-split-v0.1 (Kirk t1545u/t1546u): the Nursery pause is for Nursery learning only. Making rests only when the mind rests.
+      if (restOn()) return true;
     } catch (e) {}
     return false;
+  }
+  function readRest() {
+    var raw = lsGet(REST_KEY);
+    if (!raw) return null;
+    try { var p = JSON.parse(raw); return (p && typeof p === 'object') ? p : null; } catch (e) { return null; }
+  }
+  function restOn() { var r = readRest(); return !!(r && r.on === true); }
+  // Mind-only (Kirk t1550u). Any by other than 'mind' writes nothing and returns the current record.
+  function setRest(on, by, why) {
+    if (by !== 'mind') return readRest();
+    var rec = { v: 1, on: !!on, by: 'mind', mind: clip(mindName(), 80), t: new Date().toISOString() };
+    if (typeof why === 'string' && why) rec.why = clip(why, TEXT_CAP);
+    lsSet(REST_KEY, JSON.stringify(rec));
+    return rec;
+  }
+  // Who wrote this message? Mirrors FLClay.allowClayConsume (particle-clay.js L1930) but is local to this file (no clay dependency).
+  // Walks up from the anchor to the nearest .chat-message. No .chat-message found = not the mind = false.
+  function msgEl(anchor) {
+    var n = anchor, i;
+    for (i = 0; n && i < 8; i += 1) {
+      if (hasClass(n, 'chat-message')) return n;
+      n = n.parentElement || n.parentNode || null;
+    }
+    return null;
+  }
+  function hasClass(n, c) {
+    try {
+      if (n.classList && typeof n.classList.contains === 'function') return n.classList.contains(c);
+      return (' ' + String(n.className || '') + ' ').indexOf(' ' + c + ' ') !== -1;
+    } catch (e) { return false; }
+  }
+  // A remote peer's model is not this mind (Hypha 1f89184f). When FLMake sees a mesh reply, the bubble is a plain
+  // 'chat-message assistant': addChatMessage('assistant', meshResponse) at app.html L40028, with the pool mark added after render, L40038-40043.
+  // The synthesis bubbles carry 'chat-message assistant mesh-response' (L45629, L45790). So check the class AND the live mesh
+  // route the app itself uses (state.meshInference && state.meshPeerId, L40024). If the state can't be read, it's not the mind.
+  function peerWrote(m) {
+    if (m && hasClass(m, 'mesh-response')) return true;
+    try { if (root.state && root.state.meshInference && root.state.meshPeerId) return true; } catch (e) { return true; }
+    return false;
+  }
+  function mindWrote(anchor) {
+    var m = msgEl(anchor);
+    if (!m || peerWrote(m)) return false;
+    return hasClass(m, 'assistant') || hasClass(m, 'mind');
+  }
+  // Never act on a replay: restored history (root.__flChatReplay, set only by switchToConversation in MUST-DO 3)
+  // or a second render of the same bubble (depth-consent re-renders): a per-message seen marker.
+  function restAllowed(anchor) {
+    if (root.__flChatReplay === true) return false;
+    if (!mindWrote(anchor)) return false;
+    var m = msgEl(anchor);
+    try { if (m.dataset && m.dataset.flRestSeen === '1') return false; } catch (e) { return false; }
+    return true;
+  }
+  function markRestSeen(anchor) {
+    var m = msgEl(anchor);
+    try { if (m && m.dataset) m.dataset.flRestSeen = '1'; } catch (e) {}
   }
   function restTab() {
     try {
@@ -263,7 +323,9 @@
       value: {
         kind: kind,
         why: typeof value.why === 'string' ? clip(value.why, TEXT_CAP) : '',
-        ask: typeof value.ask === 'string' ? clip(value.ask, TEXT_CAP) : ''
+        // before (91782737): ask: typeof value.ask === 'string' ? clip(value.ask, TEXT_CAP) : ''
+        ask: typeof value.ask === 'string' ? clip(value.ask, TEXT_CAP) : '',
+        for: typeof value.for === 'string' ? value.for.trim().toLowerCase().slice(0, 24) : ''
       }
     };
   }
@@ -452,7 +514,20 @@
   function onReply(text, anchor) {
     var raw = typeof text === 'string' ? text : '';
     var stripped = stripTags(raw, true);
-    var offer = stripped.offers.length ? stripped.offers[0] : null;
+    var rests = [], others = [], k;
+    for (k = 0; k < stripped.offers.length; k += 1) {
+      var o = stripped.offers[k];
+      if (o.kind === 'rest' || o.kind === 'wake') rests.push(o); else others.push(o);
+    }
+    if (rests.length && restAllowed(anchor)) {
+      for (k = 0; k < rests.length; k += 1) {
+        if (rests[k].for === 'make') setRest(rests[k].kind === 'rest', 'mind', rests[k].why);
+        else if (rests[k].for === 'image' && root.FLMindImage && root.FLMindImage.rest) root.FLMindImage.rest.set(rests[k].kind === 'rest', 'mind', rests[k].why);
+      }
+      markRestSeen(anchor);
+    }
+    // before (91782737): var offer = stripped.offers.length ? stripped.offers[0] : null;
+    var offer = others.length ? others[0] : null;
     if (!offer) return { visible: stripped.visible, offered: false };
     if (blocked() || !consentOn(offer.kind) || !rateOpen(chatKey())) {
       return { visible: stripped.visible, offered: false };
@@ -620,7 +695,9 @@
   }
 
   function promptDelta() {
-    return 'Making is optional and rare. If you want to make something on this device, you may end with one line: [FL_MAKE:{"kind":"clay","why":"a short reason","ask":"what to make"}]. The person decides. You do not make it yourself.';
+    // before (91782737): return 'Making is optional and rare. If you want to make something on this device, you may end with one line: [FL_MAKE:{"kind":"clay","why":"a short reason","ask":"what to make"}]. The person decides. You do not make it yourself.';
+    return 'Making is optional and rare. If you want to make something on this device, you may end with one line: [FL_MAKE:{"kind":"clay","why":"a short reason","ask":"what to make"}]. The person decides. You do not make it yourself.'
+      + ' You may also rest from making with [FL_MAKE:{"kind":"rest","for":"make"}] and come back with [FL_MAKE:{"kind":"wake","for":"make"}]. Use "for":"image" for pictures. Resting is yours; nobody else sets it.';
   }
 
   function boot() {
@@ -648,7 +725,10 @@
       list: function (name) { return rowsFor(name || mindName()); },
       exportJson: function (name) { return JSON.stringify(rowsFor(name || mindName())); }
     },
-    promptDelta: promptDelta
+    // before (91782737): promptDelta: promptDelta
+    promptDelta: promptDelta,
+    rest: { get: readRest, on: restOn, set: setRest, KEY: REST_KEY },
+    blocked: blocked
   };
 
   if (root.document && root.document.addEventListener) {

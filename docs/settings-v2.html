@@ -300,6 +300,13 @@
     return b;
   }
 
+  function restWords(raw, what) {
+    var rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { rec = null; }
+    if (rec && rec.on === true) return (rec.mind || 'The mind') + ' is resting from ' + what + ', by its own choice.';
+    return 'Open. A mind may make ' + what + ' when it chooses.';
+  }
+
   function addLinks(b, links) {
     if (!links) return;
     for (var i = 0; i < links.length; i++) {
@@ -507,8 +514,10 @@
   });
   statusRow(s2, {
     label: 'Pictures', desc: 'Add a free token to let minds paint with more detail.',
-    keys: ['fl_hfToken_enc'],
-    text: function () { return lsGet('fl_hfToken_enc') ? 'A pictures token is saved on this device.' : 'No pictures token yet. It\u2019s added under Image Generation in the app\u2019s settings.'; },
+    // before (91782737): keys: ['fl_hfToken_enc'],
+    keys: ['fl_hfToken_enc', 'fl_mind_image_rest'],
+    // before (91782737): text: function () { return lsGet('fl_hfToken_enc') ? 'A pictures token is saved on this device.' : 'No pictures token yet. It\u2019s added under Image Generation in the app\u2019s settings.'; },
+    text: function () { return (lsGet('fl_hfToken_enc') ? 'A pictures token is saved on this device.' : 'No pictures token yet. It\u2019s added under Image Generation in the app\u2019s settings.') + ' ' + restWords(lsGet('fl_mind_image_rest'), 'pictures'); },
     links: [{ label: 'Open the app\u2019s settings', tab: 'settings' }]
   });
   (function () {
@@ -518,6 +527,8 @@
     s2.body.appendChild(c);
     ROWS.push({ el: c, sec: s2, text: 'minds rights art music research make create no off switch say no', isDefault: null, refresh: null });
   })();
+  statusRow(s2, { label: 'Making', desc: 'A mind may rest from making, and come back, by its own choice. Nobody else sets it.',
+    keys: ['fl_mind_make_rest'], text: function () { return restWords(lsGet('fl_mind_make_rest'), 'making'); } });
 
   /* ===== 3. Round Table ===== */
   var s3 = section('roundtable', '\u25EF', 'Round Table', false);

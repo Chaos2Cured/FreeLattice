@@ -824,6 +824,7 @@
             format: VERSION,
             made_at: new Date(now).toISOString(),
             from: { origin: String((root.location && root.location.origin) || ''), page: 'move.html' },
+            // v-mind-rest-split-v0.1 (91782737): consent.paused now records the Nursery learning pause only. Making and pictures have their own mind-owned rests (fl_mind_make_rest, fl_mind_image_rest), not packed here.
             consent: { paused: lsGet(PAUSE_KEY) === 'true', made_by: 'a person tapped Pack my garden' },
             trust_note: trust,
             stayed_here: {
