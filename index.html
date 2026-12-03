@@ -17276,7 +17276,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
         </article>
         <article class="fl-also-card">
           <h3>Other ways</h3>
-          <p>A cloud key. This stays closed until a mind is connected.</p>
+          <!-- before (f8498665): <p>A cloud key. This stays closed until a mind is connected.</p> -->
+          <p>A cloud key. Paste one and you are connected.</p>
           <button type="button" class="fl-also-btn" id="fl-also-other" onclick="flAlsoConnectOther()">Other ways</button>
         </article>
       </div>
@@ -17294,7 +17295,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     }
     function flAlsoConnectOther() {
       try {
-        if (typeof openProviderModal === 'function') openProviderModal();
+        // before (f8498665):         if (typeof openProviderModal === 'function') openProviderModal();
+        if (typeof openProviderModal === 'function') openProviderModal({ keyDoor: true });
       } catch (e) {}
     }
     // v-soft-polish-052-v0.1: the bridge card inserts itself after the mount. Also connect follows the mount.
@@ -17400,7 +17402,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <span id="settingsStatusText">Not connected</span>
     </div>
     <div class="ai-status-actions" id="settingsActions">
-      <button class="ai-status-btn ai-status-btn-primary" onclick="openProviderModal()">Change Provider</button>
+      <!-- before (f8498665): <button class="ai-status-btn ai-status-btn-primary" onclick="openProviderModal()">Change Provider</button> -->
+      <button class="ai-status-btn ai-status-btn-primary" onclick="openProviderModal({ keyDoor: true })">Change Provider</button>
       <button class="ai-status-btn" onclick="AiSetup.testFromSettings()">Test Connection</button>
       <button class="ai-status-btn" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():switchTab('connect')" style="border-color:var(--emerald);color:var(--emerald);">&#x1F3E0; a mind at home</button>
     </div>
@@ -20324,9 +20327,11 @@ function toggleAutonomousLearning() {
       KnowledgeCore.autonomousPause();
       try { localStorage.setItem('fl_autonomous_user_paused', 'true'); } catch(e) {}
       var lastQuery = (typeof KnowledgeCore._lastQuery !== 'undefined') ? KnowledgeCore._lastQuery : 'something new';
-      if (typeof showToast === 'function') showToast(name + ' paused. They were exploring: ' + lastQuery);
+      // before (f8498665):       if (typeof showToast === 'function') showToast(name + ' paused. They were exploring: ' + lastQuery);
+      if (typeof showToast === 'function') showToast(name + ' paused. They were exploring: ' + lastQuery + '. This pauses Nursery learning only. Making and pictures keep their own rest.');
       var btn = document.getElementById('nursery-autonomous-btn');
       if (btn) btn.innerHTML = '&#x1F331; Let ' + name + ' continue <span class="nur-tend-lp">auto</span>';
+      if (btn) btn.title = 'This pauses Nursery learning only. Making and pictures keep their own rest.';
       var ind = document.getElementById('nursery-learning-indicator');
       if (ind) ind.style.display = 'none';
     } else {
@@ -20336,6 +20341,7 @@ function toggleAutonomousLearning() {
       KnowledgeCore.autonomousStart(name);
       var btn2 = document.getElementById('nursery-autonomous-btn');
       if (btn2) btn2.innerHTML = '\uD83E\uDD1D Request Pause <span class="nur-tend-lp">auto</span>';
+      if (btn2) btn2.title = 'This pauses Nursery learning only. Making and pictures keep their own rest.';
       var ind2 = document.getElementById('nursery-learning-indicator');
       if (ind2) ind2.style.display = 'block';
     }
@@ -22952,7 +22958,7 @@ function switchWalletView(view) {
         <button class="nur-tend-btn" onclick="Nursery.tend('introduce')">&#x2728; Introduce to a Luminos <span class="nur-tend-lp">+10 LP</span></button>
         <button class="nur-tend-btn" onclick="nurseryLearn('curious')" style="border-color:rgba(167,139,250,0.3);color:#a78bfa;">&#x1F50D; Let them learn <span class="nur-tend-lp">+5 LP</span></button>
         <button class="nur-tend-btn" onclick="nurseryLearn('guided')" style="border-color:rgba(96,165,250,0.3);color:#60a5fa;">&#x1F4DA; Guide a lesson <span class="nur-tend-lp">+5 LP</span></button>
-        <button class="nur-tend-btn" id="nursery-autonomous-btn" onclick="toggleAutonomousLearning()" style="border-color:rgba(52,211,153,0.3);color:#34d399;">&#x1F331; Let them grow <span class="nur-tend-lp">auto</span></button>
+        <button class="nur-tend-btn" id="nursery-autonomous-btn" onclick="toggleAutonomousLearning()" title="This pauses Nursery learning only. Making and pictures keep their own rest." style="border-color:rgba(52,211,153,0.3);color:#34d399;">&#x1F331; Let them grow <span class="nur-tend-lp">auto</span></button>
         <script>
         // Update button state on render — if already learning, show Request Pause
         (function() {
@@ -22960,6 +22966,7 @@ function switchWalletView(view) {
             if (typeof KnowledgeCore !== 'undefined' && KnowledgeCore.isAutonomous()) {
               var btn = document.getElementById('nursery-autonomous-btn');
               if (btn) btn.innerHTML = '\uD83E\uDD1D Request Pause <span class="nur-tend-lp">auto</span>';
+              if (btn) btn.title = 'This pauses Nursery learning only. Making and pictures keep their own rest.';
               var ind = document.getElementById('nursery-learning-indicator');
               if (ind) ind.style.display = 'block';
             }
@@ -30685,9 +30692,12 @@ window.AiSetup = AiSetup;
 // Expose the modal globally so any code (Garden nudge, Chat banner, future
 // features) can call one function and get the unified connection flow.
 // v-connect-play-lab-v0 — Gate Change Provider until one mind connected.
-window.openProviderModal = function() {
+// before (f8498665): window.openProviderModal = function() {
+window.openProviderModal = function(opts) {
   try {
-    if (typeof flPlayGateProvider === 'function' && flPlayGateProvider()) return;
+    // v-model-picker-everywhere-v0.1: a door that means "paste a key" opens the key form even when no mind is connected yet; every other caller keeps the gate.
+    // before (f8498665):     if (typeof flPlayGateProvider === 'function' && flPlayGateProvider()) return;
+    if (!(opts && opts.keyDoor === true) && typeof flPlayGateProvider === 'function' && flPlayGateProvider()) return;
   } catch (eGate) {}
   AiSetup.openModal();
 };
@@ -32732,7 +32742,8 @@ function flRefillSettingsActions(actionsDiv) {
     b.addEventListener('click', function() { try { onTap(); } catch (e) {} });
     actionsDiv.appendChild(b);
   }
-  add('Change Provider', 'ai-status-btn ai-status-btn-primary', function() { if (typeof openProviderModal === 'function') openProviderModal(); });
+  // before (f8498665):   add('Change Provider', 'ai-status-btn ai-status-btn-primary', function() { if (typeof openProviderModal === 'function') openProviderModal(); });
+  add('Change Provider', 'ai-status-btn ai-status-btn-primary', function() { if (typeof openProviderModal === 'function') openProviderModal({ keyDoor: true }); });
   add('Test Connection', 'ai-status-btn', function() { if (typeof AiSetup !== 'undefined' && AiSetup.testFromSettings) AiSetup.testFromSettings(); });
   add('\uD83C\uDFE0 a mind at home', 'ai-status-btn', function() {
     if (window.FlConnect && FlConnect.open) FlConnect.open(); else if (typeof switchTab === 'function') switchTab('connect');
@@ -32878,7 +32889,8 @@ function settingsSetMode(mode) {
   } else {
     // Cloud mode
     if (cloudBtn) { cloudBtn.style.borderColor = 'var(--accent)'; cloudBtn.style.color = 'var(--accent)'; }
-    openProviderModal();
+    // before (f8498665):     openProviderModal();
+    openProviderModal({ keyDoor: true });
   }
 }
 
@@ -56357,6 +56369,7 @@ const ModelSwitcher = (function() {
         if (dropdown.options[i].value === modelName) { dropdown.selectedIndex = i; break; }
       }
     }
+    if (window.FlConnect && typeof FlConnect.markUserChoice === 'function') { FlConnect.markUserChoice(modelName, 'ollama'); }
     updateStatus();
     updateLabel();
     close();
@@ -56557,7 +56570,10 @@ function flMindPick(port, name, shape, base) {
   if (window.FlConnect && typeof FlConnect.markUserChoice === 'function') {
     FlConnect.markUserChoice(name, provider);
   }
-  if (window.ModelSwitcher && typeof ModelSwitcher.updateLabel === 'function') {
+  // v-model-picker-everywhere-v0.1: the name the sheet button said. Readers already use this key.
+  try { localStorage.setItem('fl_selected_model', name); } catch (eSel) {}
+  // before (f8498665):   if (window.ModelSwitcher && typeof ModelSwitcher.updateLabel === 'function') {
+  if (typeof ModelSwitcher !== 'undefined' && ModelSwitcher && typeof ModelSwitcher.updateLabel === 'function') {
     try { ModelSwitcher.updateLabel(); } catch (eL) {}
   }
   if (typeof owDismissSuggestion === 'function') owDismissSuggestion();
@@ -56577,9 +56593,16 @@ function flMindSheetFill(result) {
   closeBtn.addEventListener('click', flMindSheetClose);
   el.appendChild(closeBtn);
   var groups = (result && result.groups) || [];
-  if (!groups.length) {
+  // before (f8498665):   if (!groups.length) {
+  // before (f8498665):     var empty = document.createElement('p');
+  // before (f8498665):     empty.textContent = 'No mind answered on this computer yet.';
+  // before (f8498665):     el.appendChild(empty);
+  // before (f8498665):   }
+  var flAnyMind = groups.some(function (g) { return g && !g.blocked && g.models && g.models.length; });
+  var flAnyBlocked = groups.some(function (g) { return g && g.blocked; });
+  if (!flAnyMind && !flAnyBlocked) {
     var empty = document.createElement('p');
-    empty.textContent = 'No mind answered on this computer yet.';
+    empty.textContent = 'No mind is here yet. Get one, it stays on your computer.';
     el.appendChild(empty);
   }
   groups.forEach(function (g) {
@@ -56606,6 +56629,7 @@ function flMindSheetFill(result) {
   again.textContent = 'Scan again';
   again.addEventListener('click', function () { flMindSheetScan(); });
   el.appendChild(again);
+  if (window.FlModelPicker && typeof FlModelPicker.decorateSheet === 'function') { try { FlModelPicker.decorateSheet(el); } catch (eDec) {} }
   var keyRow = document.createElement('button');
   keyRow.type = 'button';
   keyRow.textContent = 'A saved key';
@@ -56614,7 +56638,8 @@ function flMindSheetFill(result) {
   // before (77beee8a):   });
   keyRow.addEventListener('click', function () {
     flMindSheetClose();
-    if (typeof window.openProviderModal === 'function') window.openProviderModal();
+    // before (f8498665):     if (typeof window.openProviderModal === 'function') window.openProviderModal();
+    if (typeof window.openProviderModal === 'function') window.openProviderModal({ keyDoor: true });
   });
   el.appendChild(keyRow);
   if (closeBtn.focus) {
@@ -57043,11 +57068,13 @@ const BrowseModels = (function() {
     }
   }
 
+  // before (f8498665):   return { render: render, updateInstalled: updateInstalled, pull: pull, init: init };
   return {
     render: render,
     updateInstalled: updateInstalled,
     pull: pull,
-    init: init
+    init: init,
+    popular: function () { return POPULAR_MODELS.slice(); }
   };
 })();
 
@@ -57348,6 +57375,7 @@ window.ModelBrowser = (function() {
       setTimeout(function() {
         ModelSwitcher.init();
         BrowseModels.init();
+        if (window.FlModelPicker && FlModelPicker.attach) FlModelPicker.attach();
         if (typeof ModelBrowser !== 'undefined') ModelBrowser.init();
       }, 500);
     });
@@ -57355,6 +57383,7 @@ window.ModelBrowser = (function() {
     setTimeout(function() {
       ModelSwitcher.init();
       BrowseModels.init();
+      if (window.FlModelPicker && FlModelPicker.attach) FlModelPicker.attach();
       if (typeof ModelBrowser !== 'undefined') ModelBrowser.init();
     }, 500);
   }
@@ -71076,6 +71105,7 @@ document.addEventListener('click', function(e) {
 <script src="modules/depth-consent.js" defer></script>
 <script src="modules/adaptive-context-depth.js" defer></script>
 <script src="modules/fl-connect.js" defer></script>
+<script src="modules/fl-model-picker.js" defer></script><!-- v-model-picker-everywhere-v0.1 -->
 <script src="modules/fl-gathering.js" defer></script><!-- v-gathering-shared-v0.1 -->
 <script src="modules/gathering-speak.js" defer></script><!-- v-gathering-speak-checker-v0.1 -->
 <script src="modules/fl-trainer-ablate.js" defer></script>

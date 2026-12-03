@@ -79,9 +79,13 @@ assert('version.json has version', !!versionJson.version, versionJson.version);
 // before (91782737): assert('shown version stays 5.79.45 while live cache stays 5.79.56',
 // before (91782737):   flVersion === '5.79.45' && swVersion === '5.79.56',
 // before (91782737):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
-// Shown version stays 5.79.45. Live cache is freelattice-v5.79.57.
-assert('shown version stays 5.79.45 while live cache is 5.79.57',
-  flVersion === '5.79.45' && swVersion === '5.79.57',
+// before (f8498665): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.57.
+// before (f8498665): assert('shown version stays 5.79.45 while live cache is 5.79.57',
+// before (f8498665):   flVersion === '5.79.45' && swVersion === '5.79.57',
+// before (f8498665):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
+// Shown version stays 5.79.45. Live cache is freelattice-v5.79.58.
+assert('shown version stays 5.79.45 while live cache is 5.79.58',
+  flVersion === '5.79.45' && swVersion === '5.79.58',
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -3952,8 +3956,11 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (91782737): assert('sw-cache LOCK: docs/sw.js live cache stays freelattice-v5.79.56',
   // before (91782737):   flVersion === '5.79.45' && swDocsVer === '5.79.56',
   // before (91782737):   flVersion + ' vs ' + swDocsVer);
-  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.57',
-    flVersion === '5.79.45' && swDocsVer === '5.79.57',
+  // before (f8498665): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.57',
+  // before (f8498665):   flVersion === '5.79.45' && swDocsVer === '5.79.57',
+  // before (f8498665):   flVersion + ' vs ' + swDocsVer);
+  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.58',
+    flVersion === '5.79.45' && swDocsVer === '5.79.58',
     flVersion + ' vs ' + swDocsVer);
   // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
   // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
@@ -3964,8 +3971,11 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (91782737): assert('sw-cache LOCK: root sw.js live cache stays freelattice-v5.79.56',
   // before (91782737):   flVersion === '5.79.45' && swRootVer === '5.79.56',
   // before (91782737):   flVersion + ' vs ' + swRootVer);
-  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.57',
-    flVersion === '5.79.45' && swRootVer === '5.79.57',
+  // before (f8498665): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.57',
+  // before (f8498665):   flVersion === '5.79.45' && swRootVer === '5.79.57',
+  // before (f8498665):   flVersion + ' vs ' + swRootVer);
+  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.58',
+    flVersion === '5.79.45' && swRootVer === '5.79.58',
     flVersion + ' vs ' + swRootVer);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,

@@ -162,7 +162,12 @@
       el.innerHTML = '<span class="flps-inner" title="AI provider status — tap for detail"></span>';
       document.body.appendChild(el);
       var inner = el.querySelector('.flps-inner');
-      if (inner) inner.addEventListener('click', toggleDetail);
+      // before (f8498665):       if (inner) inner.addEventListener('click', toggleDetail);
+      if (inner) inner.addEventListener('click', function () {
+        // v-model-picker-everywhere-v0.1: a tap on the status bar opens the picker; without the picker module it shows the same detail whisper as before.
+        if (typeof window !== 'undefined' && window.FlModelPicker && typeof window.FlModelPicker.open === 'function') window.FlModelPicker.open({ from: 'bar', opener: inner });
+        else toggleDetail();
+      });
     }
     return el;
   }
