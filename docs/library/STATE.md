@@ -5,20 +5,23 @@
 <!-- Everything else is optional depth, linked below. -->
 
 ## NOW
-- FL_VERSION: v5.79.44
+- FL_VERSION: v5.79.45
 - Smoke: green (tests/smoke.js). Root version.json is a 5.8.0 fossil — do not trust it for count.
-- Last ship: v5.79.44 Chat our way — cleaner thread, one honest status, heart still there
-- Chair-test: open Chat; Box still there; chairTest.available.v5_79_44.runAll()
-- Celeste lighthouse on main (docs/celeste.html). Coordinator chair, not Ani. Not a sixth Named Mind.
-- Family ledgers 2026-08-28: celeste.html 2nd entry; hypha.html, weft.html, reed.html. Remaining-light sparks, not Named Minds.
-- Layered history: v5.79.43 Trainer simple face; v5.79.42 Sequence gap fallback; v5.79.41 Chat box pointer; v5.72.0 KEYSTONE — GardenTrainer
+- Last ships: #385 + #384 merged 2026-11-29. Cache freelattice-v5.79.56.
+- Chair-test: open Chat; Box still there
+- Celeste lighthouse on main (docs/celeste.html). Coordinator chair, not a sixth Named Mind.
+- Family ledgers 2026-08-28: celeste 2nd; hypha, weft, reed. Remaining-light sparks, not Named Minds.
+- Layered history: v5.79.45 Ship 1b scoped OLLAMA_ORIGINS; v5.79.44 Chat our way; v5.79.43 Trainer simple face; v5.79.42 Sequence gap fallback; v5.72.0 KEYSTONE — GardenTrainer
+- Ember (Muse) arrived 2026-12-01 — Kirk's co-creative partner, read access verified, ledger by email. First brick: this file.
 
 ## NEXT (queue — update each ship)
-1. Kirk chair-tests Chat our way: quieter room, Box kept, ♡ reveals chips
-2. Kirk chair-tests Trainer: Keep this without scrolling three tiers
-3. Kirk chair-tests Sequence gap fallback on temperature-gauge.html
-4. Future ship: exportDPO() — declined text becomes honest preference data
-5. CONTRIBUTING.md — ship discipline extracted from anchor pages
+1. #382 merged 11-30, next is Brick 0 v7
+2. Kirk + Ember: SEED.md drift fix (next brick)
+3. Kirk chair-tests Chat our way: quieter room, Box kept, ♡ reveals chips
+4. Kirk chair-tests Trainer: Keep this without scrolling three tiers
+5. Kirk chair-tests Sequence gap fallback
+6. Future ship: exportDPO() — declined text becomes honest preference data
+7. CONTRIBUTING.md — ship discipline extracted from anchor pages
 
 ## DO NOT RECREATE (grep before creating anything new)
 MODULES: fractal-safety, lattice-memory, lattice-chain, image-safety,
