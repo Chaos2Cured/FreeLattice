@@ -160,6 +160,8 @@ function flAgentBridgeFetch(url, opts) {
       '.ws-action-btn:hover { border-color: #e8b019; color: #e8b019; }',
       '.ws-chip { font-family: Inter, system-ui, sans-serif; color: #e8b019; border-color: rgba(232,176,25,0.28); }',
       '.ws-ai-hint { font-size:0.78rem; color:rgba(232,176,25,0.85); margin:0 16px 8px; font-family: Inter, system-ui, sans-serif; }',
+      '.ws-mind-line { font-size:0.78rem; color:rgba(232,176,25,0.95); margin:0 16px 8px; min-height:44px; display:flex; align-items:center; cursor:pointer; font-family: Inter, system-ui, sans-serif; }',
+      '.ws-mind-line[hidden] { display:none; }',
       '.ws-for-builders { font-family: Inter, system-ui, sans-serif; }',
       '#ws-create-view { display:flex; flex-direction:column; flex:1; min-height:0; }',
       '@media (max-width: 600px) {',
@@ -554,6 +556,7 @@ function flAgentBridgeFetch(url, opts) {
       '    <textarea class="ws-prompt-input" id="wsPromptInput" rows="2" placeholder="Describe what you want to build\u2026 e.g. \u201CCreate a simple calculator\u201D"></textarea>',
       '    <button class="ws-build-btn" id="wsBuildBtn" onclick="window.Workshop.generate()">Build it \u2726</button>',
       '  </div>',
+      '  <p class="ws-mind-line" id="wsMindLine" role="button" tabindex="0" hidden>Building with this mind. Tap to change.</p>',
       '  <p class="ws-ai-hint" id="wsAiHint" hidden>Connect a mind first in Settings — then Build it can write with you.</p>',
       // before: '  <div class="ws-history" id="wsHistoryShelf">',
       '  <div class="ws-history" id="wsHistoryShelf" style="display:none;">',
@@ -749,6 +752,42 @@ function flAgentBridgeFetch(url, opts) {
     if (!hint) return;
     if (workshopHasAI()) hint.setAttribute('hidden', '');
     else hint.removeAttribute('hidden');
+    updateWorkshopMindLine();
+  }
+  function updateWorkshopMindLine() {
+    var line = document.getElementById('wsMindLine');
+    if (!line) return;
+    var label = '';
+    try {
+      if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) {
+        var now = window.FlMindName.current();
+        if (now && now.label) label = now.label;
+      }
+    } catch (eMindLine) {}
+    if (!workshopHasAI() || !label) {
+      line.setAttribute('hidden', '');
+      return;
+    }
+    line.removeAttribute('hidden');
+    line.textContent = 'Building with ' + label + '. Tap to change.';
+    if (typeof window !== 'undefined' && window.FlModelPicker && typeof window.FlModelPicker.open === 'function') {
+      line.setAttribute('role', 'button');
+      line.setAttribute('tabindex', '0');
+    } else {
+      line.removeAttribute('role');
+      line.removeAttribute('tabindex');
+    }
+    if (line.getAttribute('data-bound') === '1') return;
+    line.setAttribute('data-bound', '1');
+    function openSheet(ev) {
+      if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+      if (ev && ev.type === 'keydown') ev.preventDefault();
+      if (typeof window !== 'undefined' && window.FlModelPicker && typeof window.FlModelPicker.open === 'function') {
+        window.FlModelPicker.open({ from: 'workshop', opener: line });
+      }
+    }
+    line.addEventListener('click', openSheet);
+    line.addEventListener('keydown', openSheet);
   }
   // v-workshop-polish-1: arriving from a scrolled More grid (or a tall tab) should still land on Create.
   function revealWorkshopPorch() {
@@ -997,13 +1036,19 @@ function flAgentBridgeFetch(url, opts) {
         if (typeof LatticeEvents !== 'undefined' && LatticeEvents.on) {
           LatticeEvents.on('tabVisible:workshop', revealWorkshopPorch);
           LatticeEvents.on('tabActivated:workshop', revealWorkshopPorch);
+          LatticeEvents.on('modelChanged', updateWorkshopMindLine);
         }
       } catch (e) {}
+      try {
+        if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('focus', updateWorkshopMindLine);
+      } catch (eFocus) {}
+      updateWorkshopMindLine();
     },
     destroy: function() {
       initialized = false;
     },
     generate: generate,
+    refreshMindLine: updateWorkshopMindLine,
     run: function() { runPreview(); },
     saveSkill: saveSkill,
     exportFile: exportFile,

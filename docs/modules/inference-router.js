@@ -29,6 +29,9 @@
   var _ready = false;
   var _health = {}; // providerKey -> { state:'healthy'|'probation'|'unhealthy', sinceTs, lastLatency }
   var _lastStatus = null;
+  var _paintedKey = null;
+  var _paintedModel = null;
+  var _paintedFail = false;
 
   var TIMINGS = {
     local:   { unhealthy: 60000 },
@@ -49,6 +52,14 @@
   }
 
   function localHostLabel() {
+    // before (68c4ccda): if (typeof FLBoxPointer !== 'undefined' && FLBoxPointer.displayHost) {
+    try {
+      if (typeof state !== 'undefined' && state.provider === 'lmstudio') {
+        var lmHost = '';
+        try { lmHost = localStorage.getItem('fl_lmstudioHost') || ''; } catch (eLm) {}
+        return String(lmHost).replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      }
+    } catch (eLmOuter) {}
     try {
       if (typeof FLBoxPointer !== 'undefined' && FLBoxPointer.displayHost) {
         var h = FLBoxPointer.displayHost();
@@ -71,17 +82,37 @@
       }
       if (typeof state !== 'undefined') {
         if (state.provider === 'openai-compat-local') {
-          return { key: 'local:openai-compat', label: 'Local server', type: 'local', isLocal: true, model: state.ollamaModel || 'local', host: localHostLabel() };
+          // before (68c4ccda): return { key: 'local:openai-compat', label: 'Local server', type: 'local', isLocal: true, model: state.ollamaModel || 'local', host: localHostLabel() };
+          var compatModel = state.ollamaModel || 'local';
+          if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.modelLabel) compatModel = window.FlMindName.modelLabel();
+          return { key: 'local:openai-compat', label: 'Local server', type: 'local', isLocal: true, model: compatModel, host: localHostLabel() };
         }
         if (state.meshInference && state.meshPeerId) {
-          return { key: 'mesh:' + state.meshPeerId, label: 'Mesh peer', type: 'mesh', isLocal: false, model: state.meshModel || state.ollamaModel || 'peer' };
+          // before (68c4ccda): return { key: 'mesh:' + state.meshPeerId, label: 'Mesh peer', type: 'mesh', isLocal: false, model: state.meshModel || state.ollamaModel || 'peer' };
+          var meshModel = state.meshModel || state.ollamaModel || 'peer';
+          if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.modelLabel) meshModel = window.FlMindName.modelLabel();
+          return { key: 'mesh:' + state.meshPeerId, label: 'Mesh peer', type: 'mesh', isLocal: false, model: meshModel };
         }
         if (state.isLocal) {
+          // before (68c4ccda): var locLabel = (state.provider === 'lmstudio' ? 'LM Studio' : (state.provider === 'custom-openai' ? 'Custom endpoint' : 'Ollama'));
+          // before (68c4ccda): return { key: 'local:' + (state.provider || 'ollama'), label: locLabel, type: 'local', isLocal: true, model: state.ollamaModel || 'local', host: localHostLabel() };
           var locLabel = (state.provider === 'lmstudio' ? 'LM Studio' : (state.provider === 'custom-openai' ? 'Custom endpoint' : 'Ollama'));
-          return { key: 'local:' + (state.provider || 'ollama'), label: locLabel, type: 'local', isLocal: true, model: state.ollamaModel || 'local', host: localHostLabel() };
+          var locModel = state.ollamaModel || 'local';
+          if (typeof window !== 'undefined' && window.FlMindName) {
+            if (window.FlMindName.providerLabel) locLabel = window.FlMindName.providerLabel(state.provider || 'ollama');
+            if (window.FlMindName.modelLabel) locModel = window.FlMindName.modelLabel();
+          }
+          return { key: 'local:' + (state.provider || 'ollama'), label: locLabel, type: 'local', isLocal: true, model: locModel, host: localHostLabel() };
         }
         if (state.apiKey) {
-          return { key: 'cloud:' + state.provider, label: CLOUD_LABELS[state.provider] || (state.provider || 'Cloud'), type: 'cloud', isLocal: false, model: state.model || state.provider };
+          // before (68c4ccda): return { key: 'cloud:' + state.provider, label: CLOUD_LABELS[state.provider] || (state.provider || 'Cloud'), type: 'cloud', isLocal: false, model: state.model || state.provider };
+          var cloudLabel = CLOUD_LABELS[state.provider] || (state.provider || 'Cloud');
+          var cloudModel = state.model || state.provider;
+          if (typeof window !== 'undefined' && window.FlMindName) {
+            if (window.FlMindName.providerLabel) cloudLabel = window.FlMindName.providerLabel(state.provider || '');
+            if (window.FlMindName.modelLabel) cloudModel = window.FlMindName.modelLabel();
+          }
+          return { key: 'cloud:' + state.provider, label: cloudLabel, type: 'cloud', isLocal: false, model: cloudModel };
         }
       }
     } catch (e) {}
@@ -180,6 +211,9 @@
 
   function setStatus(p, latency, opts) {
     opts = opts || {};
+    _paintedKey = (p && p.key) ? p.key : '';
+    _paintedModel = (p && p.model) ? p.model : '';
+    _paintedFail = !!(opts.degraded || opts.cors);
     injectStyles();
     var el = ensureBar();
     if (!el) return;
@@ -470,12 +504,33 @@
     } catch (e) {}
   }
 
+  function syncName() {
+    var p = activeProvider();
+    var barText = '';
+    try {
+      var el = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('flProviderStatus') : null;
+      var inner = el && el.querySelector ? el.querySelector('.flps-inner') : null;
+      barText = inner ? String(inner.textContent || '') : '';
+    } catch (eBar) {}
+    var connected = p && p.key && p.key !== 'none';
+    if (barText.indexOf('No AI') !== -1 && connected) {
+      window.InferenceRouter.setStatus(p, null);
+      return;
+    }
+    if (_paintedFail && p && p.key === _paintedKey) return;
+    var key = (p && p.key) ? p.key : '';
+    var model = (p && p.model) ? p.model : '';
+    if (key !== _paintedKey || model !== _paintedModel) window.InferenceRouter.setStatus(p, null);
+  }
+
+  // before (68c4ccda): window.InferenceRouter = {
   window.InferenceRouter = {
     isReady: isReady,
     route: route,
     observe: observe,
     setStatus: function (p, l, o) { setStatus(p || activeProvider(), l, o); },
     activeProvider: activeProvider,
+    syncName: syncName,
     _health: _health,
     _stamp: stamp
   };
