@@ -96,6 +96,23 @@
   }
 
   function nowLine() {
+    // before (68c4ccda): return providerName(st.provider || 'ollama') + ', ' + model + ', on this computer';
+    // before (68c4ccda): return providerName(st.provider) + ', ' + (mid || 'a model') + ', your saved key';
+    if (typeof window !== 'undefined' && window.FlMindName && typeof window.FlMindName.current === 'function') {
+      var stNamed = pageState();
+      if (stNamed && stNamed.meshInference) return 'Mesh peer';
+      var cur = null;
+      try { cur = window.FlMindName.current(); } catch (eNow) { cur = null; }
+      if (!cur || cur.kind === 'none' || !cur.label) return 'No mind connected yet';
+      if (cur.kind === 'local') {
+        if (!cur.model) return 'No mind connected yet';
+        return cur.provider + ', ' + cur.model + ', on this computer';
+      }
+      if (cur.kind === 'cloud') return cur.provider + ', ' + (cur.model || 'a model') + ', your saved key';
+      if (cur.kind === 'mesh') return 'Mesh peer';
+      if (cur.kind === 'browser') return cur.label;
+      return 'No mind connected yet';
+    }
     var st = pageState();
     if (!st) return 'No mind connected yet';
     if (st.meshInference) return 'Mesh peer';

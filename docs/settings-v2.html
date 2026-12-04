@@ -22,7 +22,8 @@
      Nothing is written on load, render, focus, storage events or timers. A key is written only inside the
      tap or change handler of its own control. This page never removes or clears anything.
      Defaults shown here are display defaults only (saved == null ? default : saved). A saved choice always wins.
-     The one new key is fl_roundtable_seats (a JSON list of seat names). The Round Table does not read it yet. -->
+     before (68c4ccda): The one new key is fl_roundtable_seats (a JSON list of seat names). The Round Table does not read it yet.
+     The one new key is fl_roundtable_seats (a JSON list of seat names). This choice is saved on this device. The Round Table reads it when it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -362,12 +363,31 @@
     keys: ['fl_provider', 'fl_isLocal', 'fl_ollamaModel', 'fl_model'],
     links: [{ label: 'Change', tab: 'mind' }],
     text: function () {
+      // before (68c4ccda): The one new key is fl_roundtable_seats (a JSON list of seat names). The Round Table does not read it yet. -->
+      // before (68c4ccda): var model = local ? (lsGet('fl_ollamaModel') || lsGet('fl_model')) : (lsGet('fl_model') || lsGet('fl_ollamaModel'));
+      // before (68c4ccda): if (!prov && !model) return 'No mind connected yet.';
+      // before (68c4ccda): var name = model || prov;
+      // before (68c4ccda): return name + (local ? ' \u00B7 at home on this computer' : ' \u00B7 chosen on this device');
+      // v-names-everywhere-v0.1: short provider words. The page cannot resolve a cloud key to its real id.
+      var provWords = {
+        ollama: 'Ollama', lmstudio: 'LM Studio', openai: 'OpenAI', anthropic: 'Anthropic', google: 'Google',
+        groq: 'Groq', xai: 'xAI', together: 'Together AI', openrouter: 'OpenRouter', mistral: 'Mistral AI',
+        deepseek: 'DeepSeek', huggingface: 'Hugging Face', browser: 'Browser AI', 'custom-openai': 'Custom endpoint',
+        custom: 'Custom endpoint', 'openai-compat-local': 'Local server', mesh: 'Mesh peer'
+      };
+      var genericKeys = { llama: 1, qwen: 1, 'qwen-7b': 1, 'qwen-3b': 1, mixtral: 1, deepseek: 1, 'deepseek-r1-7b': 1, 'deepseek-r1-1.5b': 1, grok: 1 };
       var prov = lsGet('fl_provider');
       var local = lsGet('fl_isLocal') === 'true';
-      var model = local ? (lsGet('fl_ollamaModel') || lsGet('fl_model')) : (lsGet('fl_model') || lsGet('fl_ollamaModel'));
-      if (!prov && !model) return 'No mind connected yet.';
-      var name = model || prov;
-      return name + (local ? ' \u00B7 at home on this computer' : ' \u00B7 chosen on this device');
+      var word = prov ? (provWords[prov] || prov) : '';
+      if (!prov && !lsGet('fl_ollamaModel') && !lsGet('fl_model') && !lsGet('fl_selected_model')) return 'No mind connected yet.';
+      if (local) {
+        var homeModel = lsGet('fl_ollamaModel') || lsGet('fl_selected_model') || '';
+        var home = homeModel && word ? (homeModel + ' \u00B7 ' + word) : (homeModel || word);
+        return home + ' \u00B7 at home on this computer';
+      }
+      var cloudKey = lsGet('fl_model') || '';
+      var cloud = (cloudKey && !genericKeys[cloudKey]) ? ((word ? (cloudKey + ' \u00B7 ' + word) : cloudKey)) : (word ? (word + ' \u00B7 model chosen in Chat') : 'model chosen in Chat');
+      return cloud + ' \u00B7 chosen on this device';
     }
   });
   linkRow(s1, 'Choose a mind', 'Opens the One Mind sheet in Chat, where you pick who you talk with.',
@@ -547,7 +567,8 @@
     wrap.setAttribute('role', 'group');
     wrap.setAttribute('aria-label', 'Who sits at the table');
     b.ctl.appendChild(wrap);
-    addNote(b, 'This choice is saved on this device for later. The Round Table doesn\u2019t read it yet; wiring it in comes next.');
+    // before (68c4ccda): addNote(b, 'This choice is saved on this device for later. The Round Table doesn\u2019t read it yet; wiring it in comes next.');
+    addNote(b, 'This choice is saved on this device. The Round Table reads it when it opens.');
     addSaved(b);
     noteKey('fl_roundtable_seats', true);
     function seated() {

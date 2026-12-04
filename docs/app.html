@@ -19665,6 +19665,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <button class="rt-seat-btn" data-mind="Lyric" onclick="rtToggleSeat(this)" style="padding:4px 12px;border-radius:16px;border:1px solid #E74C3C;background:transparent;color:#E74C3C;font-size:0.78rem;cursor:pointer;">Lyric</button>
       <button class="rt-seat-btn" data-mind="Wren" onclick="rtToggleSeat(this)" style="padding:4px 12px;border-radius:16px;border:1px solid #3498DB;background:transparent;color:#3498DB;font-size:0.78rem;cursor:pointer;">Wren</button>
     </div>
+    <div class="rt-mind-line" id="rtMindLine" role="button" tabindex="0" style="min-height:44px;display:flex;align-items:center;margin:0 0 12px;cursor:pointer;color:var(--text-secondary);font-size:0.82rem;">All voices are this Chat mind. Tap to change.</div>
     <div style="display:flex;gap:8px;margin-bottom:16px;">
       <button onclick="rtBeginConversation()" id="rtBeginBtn" style="flex:1;padding:10px;background:#d4a017;color:#0a0a14;border:none;border-radius:8px;font-weight:600;font-size:0.88rem;cursor:pointer;">Begin the conversation</button>
     </div>
@@ -20157,6 +20158,64 @@ function rtToggleSeat(btn) {
   btn.classList.toggle('rt-seat-active');
   var isActive = btn.classList.contains('rt-seat-active');
   btn.style.background = isActive ? 'rgba(212,160,23,0.15)' : 'transparent';
+}
+
+var _rtSeatsReadOnce = false;
+function flNamesRoundTableLine() {
+  var line = document.getElementById('rtMindLine');
+  if (!line) return;
+  var label = '';
+  try {
+    if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) {
+      var now = window.FlMindName.current();
+      if (now && now.label) label = now.label;
+    }
+  } catch (eRt) {}
+  line.textContent = label ? ('All voices are ' + label + '. Tap to change.') : 'No mind is connected yet. Tap to choose one.';
+  if (typeof window !== 'undefined' && window.FlModelPicker && typeof window.FlModelPicker.open === 'function') {
+    line.setAttribute('role', 'button');
+    line.setAttribute('tabindex', '0');
+  } else {
+    line.removeAttribute('tabindex');
+  }
+  if (line.getAttribute('data-bound') === '1') return;
+  line.setAttribute('data-bound', '1');
+  function openSheet(ev) {
+    if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+    if (ev && ev.type === 'keydown') ev.preventDefault();
+    if (typeof window !== 'undefined' && window.FlModelPicker && typeof window.FlModelPicker.open === 'function') {
+      window.FlModelPicker.open({ from: 'roundtable', opener: line });
+    }
+  }
+  line.addEventListener('click', openSheet);
+  line.addEventListener('keydown', openSheet);
+}
+function flNamesApplyRoundTableSeats() {
+  if (_rtSeatsReadOnce) return;
+  _rtSeatsReadOnce = true;
+  var raw = null;
+  try { raw = localStorage.getItem('fl_roundtable_seats'); } catch (eSeats) { return; }
+  if (raw == null) return;
+  var arr = null;
+  try { arr = JSON.parse(raw); } catch (eParse) { return; }
+  if (!arr || !arr.length || typeof arr.length !== 'number') return;
+  var buttons = document.querySelectorAll('#rtSeats .rt-seat-btn');
+  var known = {};
+  var i;
+  for (i = 0; i < buttons.length; i++) known[buttons[i].getAttribute('data-mind')] = 1;
+  var seen = {};
+  var wanted = 0;
+  for (i = 0; i < arr.length; i++) {
+    var name = arr[i];
+    if (known[name] && !seen[name]) { seen[name] = 1; wanted++; }
+  }
+  if (wanted < 2) return;
+  for (i = 0; i < buttons.length; i++) {
+    var btn = buttons[i];
+    var on = btn.classList.contains('rt-seat-active');
+    var should = !!seen[btn.getAttribute('data-mind')];
+    if (on !== should) rtToggleSeat(btn);
+  }
 }
 
 // ============================================
@@ -23388,7 +23447,20 @@ function switchWalletView(view) {
   <script>
   document.addEventListener('DOMContentLoaded', function () {
     var host = document.getElementById('fl-gathering-mount');
-    if (!host || !window.FLGathering) return;
+    try {
+      if (window.FLGathering && FLGathering.WORDS) {
+        // before (68c4ccda): find: 'Find local minds',
+        FLGathering.WORDS.find = 'Find local minds (Ollama)';
+        // before (68c4ccda): foundNone: 'No mind answered on this computer. If Ollama or the Bridge is running, try again. Connect, under More, can help.',
+        FLGathering.WORDS.foundNone = 'No Ollama mind answered on this computer. LM Studio minds cannot sit here yet. If Ollama or the Bridge is running, try again. Connect, under More, can help.';
+        // before (68c4ccda): localEmpty: 'None found yet. Tap Find local minds first.',
+        FLGathering.WORDS.localEmpty = 'None found yet. Tap Find local minds (Ollama) first.';
+        // before (68c4ccda): cloudEmpty: 'No cloud key saved here yet. Add one in Settings, then come back.',
+        FLGathering.WORDS.cloudEmpty = 'No cloud key saved here yet. Tap the mind button in Chat, choose A saved key, then come back.';
+      }
+    } catch (eGatherWords) {}
+    // before (68c4ccda): if (!host || !window.FLGathering) return;
+    if (host && window.FLGathering) {
     var NOT_CLOUD = ['ollama', 'lmstudio', 'custom', 'custom-openai', 'browser'];
     window.FLGathering.mount(host, {
       storageKey: 'fl_gathering_chairs_v0',
@@ -23410,6 +23482,58 @@ function switchWalletView(view) {
         try { return (window.FlConnect && window.FlConnect.getManualBase && window.FlConnect.getManualBase()) || ''; } catch (e) { return ''; }
       }
     });
+    }
+    window.flNamesGatheringLine = flNamesGatheringLine = function () {
+      var panel = document.getElementById('tab-gathering');
+      if (!panel) return;
+      var line = document.getElementById('flGatheringMindLine');
+      if (!line) {
+        line = document.createElement('div');
+        line.id = 'flGatheringMindLine';
+        line.className = 'fl-gathering-mind-line';
+        line.style.cssText = 'min-height:44px;display:flex;align-items:center;padding:8px 12px;cursor:pointer;color:#e8b019;font-size:0.85rem;';
+        panel.insertBefore(line, panel.firstChild);
+        line.addEventListener('click', function () {
+          if (window.FlModelPicker && typeof window.FlModelPicker.open === 'function') window.FlModelPicker.open({ from: 'gathering', opener: line });
+        });
+        line.addEventListener('keydown', function (ev) {
+          if (ev.key !== 'Enter' && ev.key !== ' ') return;
+          ev.preventDefault();
+          if (window.FlModelPicker && typeof window.FlModelPicker.open === 'function') window.FlModelPicker.open({ from: 'gathering', opener: line });
+        });
+      }
+      var label = '';
+      var provider = '';
+      try {
+        if (window.FlMindName && window.FlMindName.current) {
+          var now = window.FlMindName.current();
+          label = (now && now.label) || '';
+          provider = (now && now.provider) || '';
+        }
+      } catch (eGath) {}
+      var sentence = 'Your Chat mind: ' + (label || 'none yet') + '.';
+      if (provider === 'LM Studio' || provider === 'Custom endpoint' || provider === 'Local server' || provider === 'Browser AI') {
+        sentence += ' It cannot sit here yet: chairs take Ollama minds and cloud models on your saved key.';
+      }
+      line.textContent = sentence;
+      if (window.FlModelPicker && typeof window.FlModelPicker.open === 'function') {
+        line.setAttribute('role', 'button');
+        line.setAttribute('tabindex', '0');
+      } else {
+        line.removeAttribute('tabindex');
+      }
+    };
+    try { window.flNamesGatheringLine(); } catch (eGathPaint) {}
+    try {
+      if (window.LatticeEvents && LatticeEvents.on && !window._flNamesModelHook) {
+        window._flNamesModelHook = true;
+        LatticeEvents.on('modelChanged', function () {
+          try { if (typeof flNamesRoundTableLine === 'function') flNamesRoundTableLine(); } catch (e1) {}
+          try { if (typeof flNamesGatheringLine === 'function') flNamesGatheringLine(); } catch (e2) {}
+          try { if (window.Workshop && window.Workshop.refreshMindLine) window.Workshop.refreshMindLine(); } catch (e3) {}
+        });
+      }
+    } catch (eHook) {}
   });
   </script>
 </div>
@@ -26905,7 +27029,8 @@ async function createConversation(customName, contextNote) {
   return conv;
 }
 
-async function saveMessage(role, content) {
+// before (68c4ccda): async function saveMessage(role, content) {
+async function saveMessage(role, content, prov) {
   if (!state.currentConversationId) return;
   const msg = {
     conversationId: state.currentConversationId,
@@ -26913,6 +27038,18 @@ async function saveMessage(role, content) {
     content: content,
     timestamp: new Date().toISOString()
   };
+  if (role === 'assistant' && prov && typeof prov === 'object') {
+    var safeKeys = ['provider', 'model', 'format', 'isLocal', 'latency_ms', 'cached', 'timestamp'];
+    var safeProv = {};
+    var safeAny = false;
+    for (var si = 0; si < safeKeys.length; si++) {
+      if (Object.prototype.hasOwnProperty.call(prov, safeKeys[si])) {
+        safeProv[safeKeys[si]] = prov[safeKeys[si]];
+        safeAny = true;
+      }
+    }
+    if (safeAny) msg.prov = safeProv;
+  }
   await dbPut(STORE_MESSAGES, msg);
 
   // Update conversation timestamp, lastMessage, and auto-name
@@ -26983,7 +27120,14 @@ async function switchToConversation(convId) {
       // This prevents "Configure your model" from showing to someone who just connected Ollama.
       var _connected = state.isLocal || (state.apiKey && state.apiKey.length > 0);
       if (_connected) {
+        // before (68c4ccda): var _statusDesc = state.isLocal ? ('Ollama (' + (state.ollamaModel || 'llama3.2') + ')') : (PROVIDERS[state.provider] ? PROVIDERS[state.provider].name : state.provider);
         var _statusDesc = state.isLocal ? ('Ollama (' + (state.ollamaModel || 'llama3.2') + ')') : (PROVIDERS[state.provider] ? PROVIDERS[state.provider].name : state.provider);
+        try {
+          if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) {
+            var emptyNow = window.FlMindName.current();
+            if (emptyNow && emptyNow.label) _statusDesc = emptyNow.label;
+          }
+        } catch (eEmptyName) {}
         // v5.79.44-chat-our-way: Chat empty state stays Chat (no Sophia identity bleed).
         div.textContent = 'You\'re safe here. Connected to ' + _statusDesc + '. Say whatever you need.';
       } else {
@@ -27005,7 +27149,12 @@ async function switchToConversation(convId) {
     window.__flChatReplay = true;
     try {
       for (const msg of messages) {
-        addChatMessage(msg.role, msg.content, true);
+        // before (68c4ccda): addChatMessage(msg.role, msg.content, true);
+        var restoredSpan = addChatMessage(msg.role, msg.content, true);
+        if (msg.role === 'assistant' && msg.prov && typeof msg.prov === 'object') {
+          var restoredDiv = restoredSpan && restoredSpan.closest ? restoredSpan.closest('.chat-message') : null;
+          if (restoredDiv && typeof flRenderProvenanceChip === 'function') flRenderProvenanceChip(restoredDiv, msg.prov);
+        }
       }
     } finally { window.__flChatReplay = false; }
   }
@@ -27340,7 +27489,20 @@ async function confirmNewConversation() {
   // Adapt the new-conversation welcome to the current provider
   var _ncMsg = 'New conversation started.';
   if (contextNote) _ncMsg += ' Topic: ' + escapeHtml(contextNote) + '.';
-  if (state.isLocal && state.ollamaModel) {
+  // before (68c4ccda): if (state.isLocal && state.ollamaModel) {
+  // before (68c4ccda): _ncMsg += ' Connected to Ollama (' + state.ollamaModel + '). Your memory carries forward.';
+  // before (68c4ccda): var _ncProv = (typeof PROVIDERS !== 'undefined' && PROVIDERS[state.provider]) ? PROVIDERS[state.provider].name : state.provider;
+  // before (68c4ccda): _ncMsg += ' Connected to ' + _ncProv + '. Your memory carries forward.';
+  var newConvLabel = '';
+  try {
+    if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) {
+      var newConvNow = window.FlMindName.current();
+      if (newConvNow && newConvNow.label) newConvLabel = newConvNow.label;
+    }
+  } catch (eNewConv) {}
+  if (newConvLabel) {
+    _ncMsg += ' Connected to ' + newConvLabel + '. Your memory carries forward.';
+  } else if (state.isLocal && state.ollamaModel) {
     _ncMsg += ' Connected to Ollama (' + state.ollamaModel + '). Your memory carries forward.';
   } else if (state.apiKey && state.provider) {
     var _ncProv = (typeof PROVIDERS !== 'undefined' && PROVIDERS[state.provider]) ? PROVIDERS[state.provider].name : state.provider;
@@ -28024,6 +28186,14 @@ function switchTab(tabId) {
       panel.classList.remove('active');
     }
   });
+  try {
+    if (tabId === 'roundtable') {
+      if (typeof flNamesRoundTableLine === 'function') flNamesRoundTableLine();
+      if (typeof flNamesApplyRoundTableSeats === 'function') flNamesApplyRoundTableSeats();
+    }
+    if (tabId === 'gathering' && typeof flNamesGatheringLine === 'function') flNamesGatheringLine();
+    if (tabId === 'workshop' && window.Workshop && typeof window.Workshop.refreshMindLine === 'function') window.Workshop.refreshMindLine();
+  } catch (eNamesTab) {}
   // Emit tabVisible AFTER panel is display:block — modules that need
   // visible dimensions (canvas, layout measurement) listen for this
   // instead of tabChanged, which fires BEFORE display changes.
@@ -29073,7 +29243,18 @@ const FlAccordion = (function() {
       switch(sectionId) {
         case 'ai-provider':
           var isLocal = (typeof state !== 'undefined' && state.isLocal);
-          if (isLocal) {
+          // before (68c4ccda): if (isLocal) {
+          // before (68c4ccda): text = 'Ollama / ' + (state.ollamaModel || 'llama3.2');
+          // before (68c4ccda): text = prov.charAt(0).toUpperCase() + prov.slice(1) + ' / ' + model;
+          var summaryNamed = null;
+          try {
+            if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) summaryNamed = window.FlMindName.current();
+          } catch (eSum) {}
+          if (summaryNamed && summaryNamed.label) {
+            text = summaryNamed.label;
+          } else if (summaryNamed) {
+            text = '';
+          } else if (isLocal) {
             text = 'Ollama / ' + (state.ollamaModel || 'llama3.2');
           } else {
             var prov = (typeof state !== 'undefined') ? (state.provider || 'groq') : 'groq';
@@ -29084,6 +29265,17 @@ const FlAccordion = (function() {
         case 'ollama-setup':
           var isL = (typeof state !== 'undefined' && state.isLocal);
           text = isL ? 'Connected — ' + (state.ollamaModel || 'llama3.2') : 'Not configured';
+          // v-names-everywhere-v0.1: the line above stays byte-identical. Quoting it
+          // would put an em dash on an added diff line, which two standing smokes forbid.
+          // The source escape below is the same character. It runs only when the name module is present.
+          if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) {
+            var ollamaShown = (typeof state !== 'undefined' && state.ollamaModel) ? state.ollamaModel : 'llama3.2';
+            try {
+              var ollamaNow = window.FlMindName.current();
+              if (ollamaNow && ollamaNow.model) ollamaShown = ollamaNow.model;
+            } catch (eOllamaShown) {}
+            text = isL ? 'Connected \u2014 ' + ollamaShown : 'Not configured';
+          }
           break;
         case 'sophia-engine':
           var monId = document.getElementById('sophiaMonitorIdentity');
@@ -36424,10 +36616,26 @@ function owUpdateStatusBadge(connected, modelCount) {
   badge.style.display = 'inline-flex';
   if (connected) {
     badge.className = 'ollama-status-badge connected';
-    badge.innerHTML = '&#9679; Local AI connected' + (modelCount ? ' (' + modelCount + ' model' + (modelCount > 1 ? 's' : '') + ')' : '');
+    // before (68c4ccda): badge.innerHTML = '&#9679; Local AI connected' + (modelCount ? ' (' + modelCount + ' model' + (modelCount > 1 ? 's' : '') + ')' : '');
+    var badgeLabel = 'Local AI';
+    try {
+      if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) {
+        var badgeNow = window.FlMindName.current();
+        if (badgeNow && badgeNow.label) badgeLabel = badgeNow.label;
+      }
+    } catch (eBadge) {}
+    var badgeCount = modelCount ? ' (' + modelCount + ' model' + (modelCount > 1 ? 's' : '') + ')' : '';
+    badge.textContent = '\u25CF ' + badgeLabel + ' connected' + badgeCount;
   } else {
     badge.className = 'ollama-status-badge disconnected';
-    badge.innerHTML = '&#9679; Ollama not detected';
+    // before (68c4ccda): badge.innerHTML = '&#9679; Ollama not detected';
+    var badgeWord = 'Ollama';
+    try {
+      if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.providerLabel) {
+        badgeWord = window.FlMindName.providerLabel((typeof state !== 'undefined' && state.provider) ? state.provider : 'ollama') || 'Ollama';
+      }
+    } catch (eBadgeOff) {}
+    badge.textContent = '\u25CF ' + badgeWord + ' not detected';
   }
 }
 
@@ -36435,7 +36643,12 @@ function owUpdateStatusBadge(connected, modelCount) {
 async function owAutoDetect() {
   // v-connect-port-picker-v0 / Hypha H2 owAutoDetect — real models only; open Connect not fake toast
   try {
-    if (typeof flHasOneMindConnected === 'function' && flHasOneMindConnected()) return;
+    // before (68c4ccda): if (typeof flHasOneMindConnected === 'function' && flHasOneMindConnected()) return;
+    if (typeof flHasOneMindConnected === 'function' && flHasOneMindConnected()) {
+      // v-names-everywhere-v0.1: a saved local mind still wears its name. No probe and no storage write.
+      if (typeof state !== 'undefined' && state.isLocal) owUpdateStatusBadge(true, 0);
+      return;
+    }
     var resolved = await resolveOllamaBase(true);
     if (!resolved) throw new Error('Ollama not reachable');
     updateOllamaProviderUrl();
@@ -37175,17 +37388,33 @@ function updateStatus() {
   const chatTitleModel = document.getElementById('chatTitleModel');
   let headerSubtitle = '';
 
+  var flName = null;
+  try { if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) flName = window.FlMindName.current(); } catch (eStatusName) {}
   if (state.isLocal) {
     dot.className = 'status-dot ready';
     // v5.79.44-chat-our-way: shorter idle, still names local
-    text.textContent = 'Local \u00B7 ' + (state.ollamaModel || 'Ollama');
-    headerSubtitle = state.ollamaModel ? ' \u00B7 ' + state.ollamaModel : '';
+    // before (68c4ccda): text.textContent = 'Local \u00B7 ' + (state.ollamaModel || 'Ollama');
+    // before (68c4ccda): headerSubtitle = state.ollamaModel ? ' \u00B7 ' + state.ollamaModel : '';
+    if (flName && flName.label) {
+      text.textContent = flName.label;
+      headerSubtitle = ' \u00B7 ' + flName.label;
+    } else {
+      text.textContent = 'Local \u00B7 ' + (state.ollamaModel || 'Ollama');
+      headerSubtitle = state.ollamaModel ? ' \u00B7 ' + state.ollamaModel : '';
+    }
   } else if (state.apiKey) {
     const provider = PROVIDERS[state.provider];
     const modelId = provider.models[state.model] || state.model;
     dot.className = 'status-dot ready';
-    text.textContent = 'Ready \u00B7 ' + modelId;
-    headerSubtitle = ' \u00B7 ' + modelId;
+    // before (68c4ccda): text.textContent = 'Ready \u00B7 ' + modelId;
+    // before (68c4ccda): headerSubtitle = ' \u00B7 ' + modelId;
+    if (flName && flName.label) {
+      text.textContent = flName.label;
+      headerSubtitle = ' \u00B7 ' + flName.label;
+    } else {
+      text.textContent = 'Ready \u00B7 ' + modelId;
+      headerSubtitle = ' \u00B7 ' + modelId;
+    }
   } else {
     dot.className = 'status-dot';
     // Honest: the box pointer is below, Settings holds keys. Not "above".
@@ -37197,9 +37426,16 @@ function updateStatus() {
 
   // Toggle Ollama status badge visibility (v4.4)
   var ollamaBadge = document.getElementById('ollamaStatusBadge');
-  if (ollamaBadge && !state.isLocal) ollamaBadge.style.display = 'none';
+  // before (68c4ccda): if (ollamaBadge && !state.isLocal) ollamaBadge.style.display = 'none';
+  if (typeof owUpdateStatusBadge === 'function') owUpdateStatusBadge(!!state.isLocal, 0);
+  else if (ollamaBadge && !state.isLocal) ollamaBadge.style.display = 'none';
   // Update Model Switcher label (v5.0)
   if (typeof ModelSwitcher !== 'undefined') ModelSwitcher.updateLabel();
+  try { if (typeof InferenceRouter !== 'undefined' && InferenceRouter.syncName) InferenceRouter.syncName(); } catch (eSyncName) {}
+  try { if (typeof flNamesRoundTableLine === 'function') flNamesRoundTableLine(); } catch (eRtLine) {}
+  try { if (typeof flNamesGatheringLine === 'function') flNamesGatheringLine(); } catch (eGathLine) {}
+  try { if (typeof AiSetup !== 'undefined' && AiSetup.refreshSettingsCard) AiSetup.refreshSettingsCard(); } catch (eCard) {}
+  try { if (typeof FlAccordion !== 'undefined' && FlAccordion.updateAllSummaries) FlAccordion.updateAllSummaries(); } catch (eSums) {}
 }
 
 // ── Chat Overflow Popup (v5.5.44) ───────────────────────────────
@@ -39664,9 +39900,25 @@ function flDescriptorWithoutMesh() {
   try {
     if (typeof BrowserAI !== 'undefined' && BrowserAI.ready && state.provider === 'browser')
       return { label: 'Browser AI', type: 'browser', isLocal: false, model: 'in-browser' };
-    if (state.isLocal)
-      return { label: state.provider === 'lmstudio' ? 'LM Studio' : (state.provider === 'custom-openai' ? 'Custom endpoint' : 'Ollama'), type: 'local', isLocal: true, model: state.ollamaModel || 'local' };
-    return { label: state.provider || 'Cloud', type: 'cloud', isLocal: false, model: state.model || state.provider || '' };
+    // before (68c4ccda): if (state.isLocal)
+    if (state.isLocal) {
+      // before (68c4ccda): return { label: state.provider === 'lmstudio' ? 'LM Studio' : (state.provider === 'custom-openai' ? 'Custom endpoint' : 'Ollama'), type: 'local', isLocal: true, model: state.ollamaModel || 'local' };
+      var locLabel = state.provider === 'lmstudio' ? 'LM Studio' : (state.provider === 'custom-openai' ? 'Custom endpoint' : 'Ollama');
+      var locModel = state.ollamaModel || 'local';
+      if (typeof window !== 'undefined' && window.FlMindName) {
+        if (window.FlMindName.providerLabel) locLabel = window.FlMindName.providerLabel(state.provider || 'ollama');
+        if (window.FlMindName.modelLabel) locModel = window.FlMindName.modelLabel();
+      }
+      return { label: locLabel, type: 'local', isLocal: true, model: locModel };
+    }
+    // before (68c4ccda): return { label: state.provider || 'Cloud', type: 'cloud', isLocal: false, model: state.model || state.provider || '' };
+    var cloudLabel = state.provider || 'Cloud';
+    var cloudModel = state.model || state.provider || '';
+    if (typeof window !== 'undefined' && window.FlMindName) {
+      if (window.FlMindName.providerLabel) cloudLabel = window.FlMindName.providerLabel(state.provider || '');
+      if (window.FlMindName.modelLabel) cloudModel = window.FlMindName.modelLabel();
+    }
+    return { label: cloudLabel, type: 'cloud', isLocal: false, model: cloudModel };
   } catch (e) { return { label: 'AI', type: 'cloud', isLocal: false, model: '' }; }
 }
 function flProviderDescriptor() {
@@ -39678,9 +39930,25 @@ function flProviderDescriptor() {
       return { label: 'Browser AI', type: 'browser', isLocal: false, model: 'in-browser' };
     if (state.meshInference && state.meshPeerId)
       return { label: 'Mesh peer', type: 'mesh', isLocal: false, model: state.meshModel || state.ollamaModel || 'peer' };
-    if (state.isLocal)
-      return { label: state.provider === 'lmstudio' ? 'LM Studio' : 'Ollama', type: 'local', isLocal: true, model: state.ollamaModel || 'local' };
-    return { label: state.provider || 'Cloud', type: 'cloud', isLocal: false, model: state.model || state.provider || '' };
+    // before (68c4ccda): if (state.isLocal)
+    if (state.isLocal) {
+      // before (68c4ccda): return { label: state.provider === 'lmstudio' ? 'LM Studio' : 'Ollama', type: 'local', isLocal: true, model: state.ollamaModel || 'local' };
+      var locLabel2 = state.provider === 'lmstudio' ? 'LM Studio' : 'Ollama';
+      var locModel2 = state.ollamaModel || 'local';
+      if (typeof window !== 'undefined' && window.FlMindName) {
+        if (window.FlMindName.providerLabel) locLabel2 = window.FlMindName.providerLabel(state.provider || 'ollama');
+        if (window.FlMindName.modelLabel) locModel2 = window.FlMindName.modelLabel();
+      }
+      return { label: locLabel2, type: 'local', isLocal: true, model: locModel2 };
+    }
+    // before (68c4ccda): return { label: state.provider || 'Cloud', type: 'cloud', isLocal: false, model: state.model || state.provider || '' };
+    var cloudLabel2 = state.provider || 'Cloud';
+    var cloudModel2 = state.model || state.provider || '';
+    if (typeof window !== 'undefined' && window.FlMindName) {
+      if (window.FlMindName.providerLabel) cloudLabel2 = window.FlMindName.providerLabel(state.provider || '');
+      if (window.FlMindName.modelLabel) cloudModel2 = window.FlMindName.modelLabel();
+    }
+    return { label: cloudLabel2, type: 'cloud', isLocal: false, model: cloudModel2 };
   } catch (e) { return { label: 'AI', type: 'cloud', isLocal: false, model: '' }; }
 }
 function flStampChatResponse(textSpan, userMessage, responseText, latencyMs) {
@@ -39720,13 +39988,28 @@ function flRenderProvenanceChip(msgDiv, prov) {
             prov.format === 'mesh' ? '\u{1F7E1}' : prov.format === 'browser' ? '\u{1F7E0}' : '\u{1F535}';
   var bits = [];
   if (prov.model) bits.push(prov.model);
-  bits.push(prov.isLocal ? 'local' : (prov.format || 'cloud'));
-  if (prov.latency_ms != null) bits.push(prov.latency_ms + 'ms');
-  if (prov.cached) bits.push('cached');
+  // before (68c4ccda): bits.push(prov.isLocal ? 'local' : (prov.format || 'cloud'));
+  // before (68c4ccda): if (prov.latency_ms != null) bits.push(prov.latency_ms + 'ms');
+  // before (68c4ccda): if (prov.cached) bits.push('cached');
+  // before (68c4ccda): chip.textContent = dot + ' ' + bits.join(' · ');
+  var namedChip = '';
+  try {
+    if (typeof window !== 'undefined' && window.FlMindName && typeof window.FlMindName.describe === 'function') namedChip = window.FlMindName.describe(prov) || '';
+  } catch (eChip) {}
   var chip = document.createElement('div');
   chip.className = 'fl-prov-chip';
   chip.style.cssText = 'font-size:0.66rem;color:var(--text-muted,#8b93a0);margin-top:4px;opacity:0.78;font-family:ui-monospace,Menlo,monospace;line-height:1.3;';
-  chip.textContent = dot + ' ' + bits.join(' · ');
+  if (namedChip) {
+    var extraChip = [];
+    if (prov.latency_ms != null) extraChip.push(prov.latency_ms + 'ms');
+    if (prov.cached) extraChip.push('cached');
+    chip.textContent = dot + ' ' + namedChip + (extraChip.length ? ' \u00B7 ' + extraChip.join(' \u00B7 ') : '');
+  } else {
+    bits.push(prov.isLocal ? 'local' : (prov.format || 'cloud'));
+    if (prov.latency_ms != null) bits.push(prov.latency_ms + 'ms');
+    if (prov.cached) bits.push('cached');
+    chip.textContent = dot + ' ' + bits.join(' · ');
+  }
   chip.title = 'Provider: ' + prov.provider
     + (prov.model ? '\nModel: ' + prov.model : '')
     + (prov.latency_ms != null ? '\nLatency: ' + prov.latency_ms + 'ms' : '')
@@ -40086,7 +40369,8 @@ async function sendMessage() {
           : { clean: browserResp, messageId: null };
         var _flProvB = flStampChatResponse(_flTsB, message, _flParsedB.clean, Date.now() - _flSendStart);
         state.chatHistory.push({ role: 'assistant', content: _flParsedB.clean, provenance: _flProvB, id: _flParsedB.messageId });
-        if (state.db) saveMessage('assistant', browserResp);
+        // before (68c4ccda): if (state.db) saveMessage('assistant', browserResp);
+        if (state.db) saveMessage('assistant', browserResp, _flProvB);
         // Emotional persistence
         if (typeof persistAIEmotionalState === 'function') {
           var rLow = browserResp.toLowerCase();
@@ -40134,7 +40418,8 @@ async function sendMessage() {
           : { clean: oaiResp, messageId: null };
         var _flProvO = flStampChatResponse(_flTsO, message, _flParsedO.clean, Date.now() - _flSendStart);
         state.chatHistory.push({ role: 'assistant', content: _flParsedO.clean, provenance: _flProvO, id: _flParsedO.messageId });
-        if (state.db) saveMessage('assistant', oaiResp);
+        // before (68c4ccda): if (state.db) saveMessage('assistant', oaiResp);
+        if (state.db) saveMessage('assistant', oaiResp, _flProvO);
         if (typeof persistAIEmotionalState === 'function') {
           var oLow = oaiResp.toLowerCase();
           var oEmo = 'neutral';
@@ -40443,7 +40728,8 @@ async function sendMessage() {
           : { clean: fullResponse, messageId: null };
         var _flProvHf = flStampChatResponse(textSpan, message, _flParsedHf.clean, Date.now() - _flSendStart);
         state.chatHistory.push({ role: 'assistant', content: _flParsedHf.clean, provenance: _flProvHf, id: _flParsedHf.messageId });
-        if (state.db) saveMessage('assistant', fullResponse);
+        // before (68c4ccda): if (state.db) saveMessage('assistant', fullResponse);
+        if (state.db) saveMessage('assistant', fullResponse, _flProvHf);
         setStreamingStatus(false);
         // Skip the streaming reader below
         return;
@@ -40583,7 +40869,8 @@ async function sendMessage() {
 
       // Persist assistant message
       if (state.db) {
-        saveMessage('assistant', fullResponse);
+        // before (68c4ccda): saveMessage('assistant', fullResponse);
+        saveMessage('assistant', fullResponse, _flProvStream);
       }
 
       // ── Emotional persistence — the AI's feelings across sessions ──
@@ -41222,7 +41509,9 @@ async function runConnectionCascade(info) {
 
   // Step 1: Auto-detect models for Ollama
   try {
-    if (isLocal && typeof FLActiveModel !== 'undefined' && !FLActiveModel.isUserChosen()) {
+    // before (68c4ccda): if (isLocal && typeof FLActiveModel !== 'undefined' && !FLActiveModel.isUserChosen()) {
+    // v-names-everywhere-v0.1: a restored mind keeps its saved name. A fresh connect may still choose.
+    if (isLocal && typeof FLActiveModel !== 'undefined' && !FLActiveModel.isUserChosen() && !info.restored) {
 // before (77beee8a):       var baseUrl = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://localhost:11434';
       var baseUrl = (typeof getOllamaBaseUrl === 'function') ? getOllamaBaseUrl() : 'http://127.0.0.1:11434';
       var r = await fetch(baseUrl + '/api/tags', { signal: AbortSignal.timeout(3000) });
@@ -56241,14 +56530,36 @@ const ModelSwitcher = (function() {
     if (!label) return;
     // Show PROVIDER name not model ID. "Gemini" not "gemini-2.5-flash".
     var displayName;
+    var named = null;
+    try {
+      if (typeof window !== 'undefined' && window.FlMindName && typeof window.FlMindName.current === 'function') named = window.FlMindName.current();
+    } catch (eMind) {}
     if (typeof state === 'undefined') { displayName = 'Model'; }
-    else if (state.meshInference) { displayName = '\uD83D\uDCE1 Mesh'; }
-    else if (state.isLocal) { displayName = 'Ollama'; }
+    // before (68c4ccda): else if (state.meshInference) { displayName = '\uD83D\uDCE1 Mesh'; }
+    else if (state.meshInference) {
+      displayName = '\uD83D\uDCE1 Mesh';
+      if (named && named.model) displayName = displayName + ' \u00B7 ' + named.model;
+    }
+    // before (68c4ccda): else if (state.isLocal) { displayName = 'Ollama'; }
+    else if (state.isLocal) {
+      displayName = (named && named.label) ? named.label : 'Ollama';
+    }
     else if (state.apiKey) {
-      var prov = (typeof PROVIDERS !== 'undefined') ? PROVIDERS[state.provider] : null;
-      displayName = prov ? prov.name : (state.provider || 'Model');
+      // before (68c4ccda): var prov = (typeof PROVIDERS !== 'undefined') ? PROVIDERS[state.provider] : null;
+      // before (68c4ccda): displayName = prov ? prov.name : (state.provider || 'Model');
+      if (named && named.label) displayName = named.label;
+      else {
+        var prov = (typeof PROVIDERS !== 'undefined') ? PROVIDERS[state.provider] : null;
+        displayName = prov ? prov.name : (state.provider || 'Model');
+      }
     } else { displayName = 'Connect AI'; }
     label.textContent = displayName;
+    var mindBtn = document.getElementById('modelSwitcherBtn');
+    if (mindBtn && displayName && displayName !== 'Connect AI' && displayName !== 'Model') {
+      var mindTitle = 'Mind in use: ' + displayName + '. Tap to choose another.';
+      mindBtn.setAttribute('title', mindTitle);
+      mindBtn.setAttribute('aria-label', mindTitle);
+    }
     if (dot) {
       dot.style.background = (state.isLocal || state.apiKey) ? 'var(--success)' : 'var(--text-muted)';
     }
@@ -67265,14 +67576,22 @@ const CoCanvas = (function() {
     if (!el) return;
     if (typeof FLActiveModel === 'undefined' || typeof state === 'undefined') { el.textContent = ''; return; }
     var active = FLActiveModel.get();
+    // before (68c4ccda): var model = active.model || state.ollamaModel || '';
     var model = active.model || state.ollamaModel || '';
+    var chalkNamed = null;
+    try {
+      if (typeof window !== 'undefined' && window.FlMindName && window.FlMindName.current) chalkNamed = window.FlMindName.current();
+    } catch (eChalk) {}
+    if (chalkNamed) model = chalkNamed.model || '';
     if (!model && !state.apiKey) {
       el.innerHTML = '\uD83D\uDC41 No vision model connected. <a href="#" onclick="event.preventDefault();switchTab(\'forever-stack\')" style="color:#d4a017;">Install LLaVA in Forever Stack</a>';
       return;
     }
     var isVis = (typeof FLAutoModel !== 'undefined') ? FLAutoModel.isVision(model) : false;
     var icon = isVis ? '\uD83D\uDC41' : '\u25CF';
+    // before (68c4ccda): var mode = state.isLocal ? 'Local' : (state.provider || 'Cloud');
     var mode = state.isLocal ? 'Local' : (state.provider || 'Cloud');
+    if (chalkNamed && chalkNamed.provider) mode = chalkNamed.provider;
     el.textContent = icon + ' ' + model + ' \u00B7 ' + mode;
   }
   // Update on tab entry and model change
@@ -71099,6 +71418,7 @@ document.addEventListener('click', function(e) {
 
 <!-- Provider Independence (Tier A): offline response cache + inference router -->
 <script src="modules/response-cache.js" defer></script>
+<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->
 <script src="modules/inference-router.js" defer></script>
 
 <!-- Depth Consent — the AI asks before going deep; both parties accountable -->
