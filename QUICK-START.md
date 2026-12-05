@@ -71,6 +71,8 @@ The installers handle Python, Ollama, CORS configuration, downloading FreeLattic
 
 ### Linux (Terminal Method)
 
+The easy way first: open Connect and say Yes (Bridge or Desktop), then use this only if that did not work.
+
 **Step 1.** Download [`install-freelattice.sh`](https://raw.githubusercontent.com/Chaos2Cured/FreeLattice/main/install-freelattice.sh).
 
 **Step 2.** Open a Terminal and run:
@@ -104,6 +106,10 @@ Understanding what's happening helps if anything goes wrong.
 ---
 
 ## Setting Up Local AI with Ollama
+
+The easy way first: open Connect and say Yes (Bridge or Desktop), then use this only if that did not work.
+
+This computer only, unless you ask to share. Run the server again with --share to open it on a phone on the same WiFi. Anyone on that WiFi could then open this page and use your Ollama through it.
 
 FreeLattice works with cloud AI providers (OpenAI, Anthropic, Groq, etc.) out of the box. But for full privacy — where your conversations never leave your machine — you want Ollama.
 
@@ -145,6 +151,8 @@ ollama pull llama3.1:8b
 ---
 
 ### "Ollama is not responding" / CORS errors
+
+The easy way first: open Connect and say Yes (Bridge or Desktop), then use this only if that did not work.
 
 The installer configures CORS automatically and restarts Ollama. If you're running FreeLattice manually, you need to set this environment variable:
 

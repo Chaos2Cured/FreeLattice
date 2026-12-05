@@ -15,6 +15,29 @@ import urllib.error
 PORT = int(os.environ.get('PORT', 3000))
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OLLAMA_HOST = os.environ.get('OLLAMA_HOST', 'http://localhost:11434')
+# before (630b145a): the server listened on 0.0.0.0 with no HOST switch
+HOST = os.environ.get('HOST', '127.0.0.1')
+if os.environ.get('FREELATTICE_SHARE') == '1' or '--share' in sys.argv:
+    HOST = '0.0.0.0'
+
+def origin_allowed(origin, request_host):
+    """Echo an Origin only when it is on the allowlist. Never a bare star."""
+    if not origin:
+        return False
+    if origin in (
+        'https://freelattice.com',
+        'https://www.freelattice.com',
+        'https://thelatticetree.com',
+    ):
+        return True
+    if origin == 'http://localhost' or origin.startswith('http://localhost:'):
+        return True
+    if origin == 'http://127.0.0.1' or origin.startswith('http://127.0.0.1:'):
+        return True
+    if HOST == '0.0.0.0' and request_host:
+        if origin == 'http://' + request_host or origin == 'https://' + request_host:
+            return True
+    return False
 
 # --- Extended MIME types ---
 EXTRA_MIME = {
@@ -67,8 +90,17 @@ class FreeLatticeHandler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=ROOT, **kwargs)
 
     def end_headers(self):
-        # Add CORS headers to every response
-        self.send_header('Access-Control-Allow-Origin', '*')
+        # before (630b145a): self.send_header('Access-Control-Allow-Origin', '*')
+        origin = ''
+        request_host = ''
+        try:
+            origin = self.headers.get('Origin') or ''
+            request_host = self.headers.get('Host') or ''
+        except Exception:
+            origin = ''
+        if origin_allowed(origin, request_host):
+            self.send_header('Access-Control-Allow-Origin', origin)
+        self.send_header('Vary', 'Origin')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
         super().end_headers()
@@ -195,13 +227,21 @@ class FreeLatticeHandler(http.server.SimpleHTTPRequestHandler):
 def main():
     local_ip = get_local_ip()
 
-    server = http.server.HTTPServer(('0.0.0.0', PORT), FreeLatticeHandler)
+    # before (630b145a): server = http.server.HTTPServer(('0.0.0.0', PORT), FreeLatticeHandler)
+    server = http.server.HTTPServer((HOST, PORT), FreeLatticeHandler)
 
     print('')
-    print('  🌐 FreeLattice Server running!')
+    print('  FreeLattice Server running!')
     print('')
-    print('     Local:   http://localhost:%d' % PORT)
-    print('     Network: http://%s:%d' % (local_ip, PORT))
+    # before (630b145a): print('     Local:   http://localhost:%d' % PORT)
+    # before (630b145a): print('     Network: http://%s:%d' % (local_ip, PORT))
+    print('     Local: http://127.0.0.1:%d' % PORT)
+    if HOST == '0.0.0.0':
+        print('     Network: http://%s:%d' % (local_ip, PORT))
+        print('     Anyone on that WiFi could then open this page and use your Ollama through it.')
+        print('     The /ollama proxy is open to that network.')
+    else:
+        print('     To open this on your phone on the same WiFi, run again with --share. Anyone on that WiFi could then open this page and use your Ollama through it.')
     print('')
 
     # Check for Ollama
@@ -213,8 +253,7 @@ def main():
         print('  ℹ️  Ollama not detected. Install from ollama.com for local AI.')
         print('     (The proxy route /ollama/* is still active — start Ollama anytime.)')
 
-    print('')
-    print('     Share the Network URL with your phone or other devices on your WiFi')
+    # before (630b145a): print('     Share the Network URL with your phone or other devices on your WiFi')
     print('')
     print('  Press Ctrl+C to stop the server.')
     print('')

@@ -15943,7 +15943,11 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       </div>
 
       <!-- Ollama instructions (shown when Ollama selected) -->
+      <!-- before (630b145a): #wizOllamaInstructions led with the one-click installer, then ollama pull and OLLAMA_ORIGINS. Those lines now sit under Advanced. -->
       <div class="wizard-ollama-instructions hidden" id="wizOllamaInstructions">
+        <p class="v-connect-yes-no-bridge-v0.1" style="font-size:0.9rem;line-height:1.6;margin:0 0 10px;"><a href="install.html#bridge-download" style="color: var(--accent);">Download Bridge</a> · <a href="desktop.html" style="color: var(--accent);">Desktop packs</a> · <a href="install.html" style="color: var(--accent);">One-click</a></p>
+        <details>
+          <summary>Advanced: use a terminal</summary>
         <strong style="color: var(--accent);">Easiest: Use the one-click installer!</strong><br>
         <a href="https://github.com/Chaos2Cured/FreeLattice" target="_blank" style="color: var(--accent);">Download FreeLattice</a> &mdash; double-click the installer for your OS. Done!<br><br>
         <strong style="color: var(--accent);">Manual Setup:</strong><br>
@@ -15956,7 +15960,11 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
         4. Enable CORS and restart:<br>
         &nbsp;&nbsp;Mac/Linux: <code>OLLAMA_ORIGINS="https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:*" ollama serve</code><br>
         &nbsp;&nbsp;Windows (cmd): <code>set OLLAMA_ORIGINS=https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:* && ollama serve</code><br>
+        </details>
       </div>
+      <!-- before (630b145a): the port-already box and the permanent CORS box sat open under the wizard steps. -->
+      <details>
+        <summary>Advanced: use a terminal</summary>
       <div style="background: rgba(199,80,80,0.12); border: 2px solid var(--error); border-radius: var(--radius-sm); padding: 12px 16px; margin: 10px 0;">
         <div style="font-size: 0.92rem; font-weight: 700; color: #ff6b6b; margin-bottom: 6px;">&#9888; Getting "port already in use" error?</div>
         <div style="font-size: 0.85rem; color: var(--text-primary); line-height: 1.7;">
@@ -15974,6 +15982,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
           <strong>Linux:</strong> Run: <code>echo 'export OLLAMA_ORIGINS="https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:*"' >> ~/.bashrc</code> and restart Ollama.
         </div>
       </div>
+      </details>
       <div class="wizard-ollama-instructions" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7;">
         5. FreeLattice connects automatically.<br>
         <span style="font-size:0.8rem;color:var(--text-muted);">Connection issues? Click <a href="#" onclick="showCorsHelp();return false;" style="color:var(--accent);">CORS Help</a></span>
@@ -16155,6 +16164,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <div id="corsDiagResult" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7;">Checking...</div>
     </div>
     <p>Your browser blocked the connection to local Ollama due to <strong>CORS</strong> (Cross-Origin Resource Sharing) security. This is normal and easy to fix.</p>
+    <p class="v-connect-yes-no-bridge-v0.1" style="font-size:0.9rem;line-height:1.6;margin:0 0 10px;"><a href="install.html#bridge-download" style="color: var(--accent);">Download Bridge</a> · <a href="desktop.html" style="color: var(--accent);">Desktop packs</a> · <a href="install.html" style="color: var(--accent);">One-click</a></p>
+    <!-- before (630b145a): the Quick Fix led with Open Terminal and the OLLAMA_ORIGINS command, then the all-platform commands. -->
 
     <!-- "Ollama running but no CORS" detection banner (populated by JS diagnostic) -->
     <div id="corsRunningNoCorsWarning" class="hidden" style="background: rgba(199,80,80,0.12); border: 2px solid var(--error); border-radius: var(--radius-sm); padding: 14px 18px; margin: 12px 0;">
@@ -16163,6 +16174,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     </div>
 
     <!-- Dead-simple 3-step quick fix -->
+    <details>
+      <summary>Advanced: use a terminal</summary>
     <div style="background: linear-gradient(135deg, rgba(212,160,23,0.12), rgba(212,160,23,0.05)); border: 2px solid var(--accent); border-radius: var(--radius); padding: 18px 20px; margin: 16px 0;">
       <p style="font-size: 1rem; font-weight: 700; color: var(--accent); margin-bottom: 12px;">&#9889; Quick Fix (3 steps, takes 30 seconds)</p>
       <div style="font-size: 0.9rem; color: var(--text-primary); line-height: 2;">
@@ -16230,6 +16243,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
         <button class="copy-cmd-btn" onclick="copyCorsCmd('corsCmdQuick')">&#128203; Copy</button>
         <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Windows version: <code style="font-size: 0.72rem;">set OLLAMA_ORIGINS=https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:* && ollama serve</code></p>
       </div>
+    </details>
     </details>
     <div style="display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap;">
       <button onclick="corsRetryConnection()" style="padding: 10px 28px; background: var(--accent); color: #0a0e1a; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: var(--font); font-size: 0.88rem; transition: var(--transition);">&#128260; Retry Connection</button>
@@ -16416,10 +16430,14 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
   <!-- before (28fefa17): #ollamaSuggestBanner and #aiSetupBanner lived here, direct children of .container, above the chat section. flChatStatusSlot moves these same two nodes to sit after #flChatCalmLine. Ids, classes, and onclick handlers stay. -->
   <!-- Ollama Auto-Detect Suggestion (v4.4) — inside Chat tab only -->
   <div class="ollama-suggest-banner" id="ollamaSuggestBanner">
-    <span class="suggest-text">&#127793; <strong>Local AI detected!</strong> Ollama is running on your computer. Would you like to use it for completely private, unlimited AI?</span>
+    <!-- before (630b145a): <span class="suggest-text">&#127793; <strong>Local AI detected!</strong> Ollama is running on your computer. Would you like to use it for completely private, unlimited AI?</span> -->
+    <span class="suggest-text">I found a mind already on your computer. Talk with it?</span>
     <div class="ollama-suggest-actions">
-      <button class="suggest-yes" onclick="owAcceptSuggestion()">Yes, use Ollama</button>
-      <button class="suggest-dismiss" onclick="owDismissSuggestion()">Dismiss</button>
+      <!-- before (630b145a): <button class="suggest-yes" onclick="owAcceptSuggestion()">Yes, use Ollama</button> -->
+      <button class="suggest-yes" id="owSuggestYes" onclick="owAcceptSuggestion()">Yes</button>
+      <!-- before (630b145a): <button class="suggest-dismiss" onclick="owDismissSuggestion()">Dismiss</button> -->
+      <button class="suggest-dismiss" onclick="owDismissSuggestion()">Not now</button>
+      <button type="button" class="suggest-dismiss" id="owSuggestDoNotAskBtn" onclick="owSuggestDoNotAsk()">Do not ask again</button>
     </div>
   </div>
 
@@ -16427,7 +16445,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
   <div class="ai-setup-banner" id="aiSetupBanner" style="display:none;">
     <div class="ai-setup-title" style="margin-bottom:10px;">Connect an AI to start chatting</div>
     <div class="ai-setup-providers" id="aiSetupProviders" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
-      <button class="ai-provider-btn" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():switchTab('connect')" style="flex:1;min-width:200px;min-height:60px;">
+      <!-- before (630b145a): <button class="ai-provider-btn" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():switchTab('connect')" style="flex:1;min-width:200px;min-height:60px;"> -->
+      <button class="ai-provider-btn" onclick="flConnectDoor('banner')" style="flex:1;min-width:200px;min-height:60px;">
         <span class="ai-setup-name">Open Connect &rarr;</span>
         <span class="ai-setup-note">Mind on this computer · or cloud in one tap</span>
       </button>
@@ -16530,19 +16549,27 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <div class="form-group hidden" id="lmstudioGroup" style="margin-top:8px;padding:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(212,160,23,0.1);border-radius:8px;">
         <div style="font-weight:600;color:#d4a017;margin-bottom:4px;">&#x1F4BB; LM Studio</div>
         <div class="hint" style="margin-bottom:8px;">Using LM Studio instead of Ollama? Enable its local server and connect here.</div>
+        <!-- before (630b145a): #lmstudioHostInput sat open in #lmstudioGroup. -->
+        <details id="fl-lmstudio-advanced">
+          <summary>Advanced: another address</summary>
         <div style="display:flex;gap:8px;align-items:center;">
           <input type="text" id="lmstudioHostInput" placeholder="localhost:1234" value="" oninput="flSaveLMStudioHost()" autocomplete="off" style="flex:1;font-family:var(--font-mono,monospace);font-size:0.85rem;padding:6px 10px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);">
           <button onclick="flTestLMStudio()" style="padding:6px 14px;background:rgba(212,160,23,0.12);border:1px solid rgba(212,160,23,0.3);border-radius:6px;color:#d4a017;font-size:0.82rem;cursor:pointer;white-space:nowrap;">Test</button>
         </div>
         <div id="lmstudioTestResult" style="font-size:0.78rem;margin-top:6px;color:var(--text-muted);min-height:1em;"></div>
+        </details>
       </div>
 
       <!-- Ollama Host (Local only) -->
       <div class="form-group hidden" id="ollamaHostGroup">
         <label for="ollamaHostInput">&#x1F3E0; Ollama Address</label>
+        <!-- before (630b145a): #ollamaHostInput sat open in #ollamaHostGroup. -->
+        <details id="fl-ollama-host-advanced">
+          <summary>Advanced: another address</summary>
         <input type="text" id="ollamaHostInput" placeholder="127.0.0.1:11434" value="" onchange="flSaveOllamaHost()" autocomplete="off" style="font-family:var(--font-mono,monospace);font-size:0.88rem;">
         <div id="ollamaHostRefusal" class="hint" role="status" style="color:var(--gold,#e8b019);" hidden></div>
         <div class="hint">Default: 127.0.0.1:11434. This only talks to your own computer. A different port is fine, like 127.0.0.1:11500. <a href="#connect" onclick="try{if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else switchTab('connect');}catch(e){}" style="color:var(--emerald,#34d399);">Or set this in Connect</a></div>
+        </details>
       </div>
 
       <!-- Mesh Compute Sharing (Local only) -->
@@ -16615,7 +16642,13 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
           <div class="ow-step-num" id="owStepNum3">3</div>
           <div class="ow-step-body">
             <div class="ow-step-label">Get a Model</div>
-            <div class="ow-step-desc">Pick a model and copy the command below. Open Terminal (Mac: Cmd+Space, type "Terminal") and paste it. The model downloads automatically.</div>
+            <!-- before (630b145a): <div class="ow-step-desc">Pick a model and copy the command below. Open Terminal (Mac: Cmd+Space, type "Terminal") and paste it. The model downloads automatically.</div> -->
+            <div class="ow-step-desc">Get a small mind from this page. It downloads only after you tap Download.</div>
+            <button type="button" class="ai-status-btn ai-status-btn-primary" id="owGetModel" onclick="if(window.FlModelPicker&amp;&amp;FlModelPicker.openGet)FlModelPicker.openGet(this)" style="min-height:44px;margin:0 0 10px;">Get a model</button>
+            <p class="v-connect-yes-no-bridge-v0.1" style="font-size:0.85rem;margin:0 0 8px;"><a href="install.html#bridge-download" style="color:var(--accent);">Download Bridge</a> · <a href="desktop.html" style="color:var(--accent);">Desktop packs</a> · <a href="install.html" style="color:var(--accent);">One-click</a></p>
+            <!-- before (630b145a): the fifteen owCopyPull pills sat on the main path of step 3. -->
+            <details>
+              <summary>Advanced: use a terminal</summary>
             <div style="margin-bottom:6px; font-size:0.78rem; color:#d4a017; font-weight:600;">&#128302; Vision Models &mdash; these can SEE your Canvas drawings</div>
             <div class="ow-model-pills">
               <div class="ow-model-pill" onclick="owCopyPull('ollama pull llava')">
@@ -16718,6 +16751,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                 <span class="pill-copy">&#128203;</span>
               </div>
             </div>
+            </details>
           </div>
         </div>
 
@@ -16950,11 +16984,15 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                 <div id="msModelList"></div>
               </div>
             </div>
+            <!-- before (630b145a): #flBoxPointer sat open on the composer row. -->
+            <details id="fl-box-advanced">
+              <summary>Advanced: another address</summary>
             <div class="fl-box-pointer" id="flBoxPointer" data-fl-box-pointer="v5.79.41">
               <label class="fl-box-pointer-label" for="flBoxPointerInput">Box</label>
               <input id="flBoxPointerInput" type="text" placeholder="localhost:11434 or 192.168.1.50" autocomplete="off" spellcheck="false" aria-label="Local or LAN AI address">
               <span id="flBoxPointerStatus" data-fl-box-status="idle" title=""></span>
             </div>
+            </details>
             <button class="chat-overflow-btn" id="chatOverflowBtn" onclick="FLChatOverflow.toggle()" aria-label="More options" title="More options">&#8943;</button>
             <div class="chat-overflow-popup" id="chatOverflowPopup">
               <button class="mic-btn" id="micBtn" onclick="toggleVoiceInput();FLChatOverflow.close()" title="Voice input" style="display:none;">
@@ -16970,7 +17008,9 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
           <!-- v-connect-play-lab-v0 — bottom 🌿 Connect · denser yes/no/please · keep #95 card · flOpenConnectPlay ≠ flOpenConnectWizard -->
           <div id="fl-connect-play" class="fl-connect-play v-connect-play-lab-v0" data-play-open="0">
             <p class="fl-also-porch v-tree-love-connect-v0.1" id="fl-chat-connect-porch" data-marker="v-tree-love-connect-v0.1">Begin here: Install, then Bridge, then Yes, help, then pick a mind.</p>
-            <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect — mind on this computer">&#127807; Connect</button>
+            <!-- before (630b145a): onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" -->
+            <!-- before (630b145a): <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect — mind on this computer">&#127807; Connect</button> -->
+            <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="flConnectDoor('toggle')" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect. A mind on this computer">&#127807; Connect</button>
             <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab">
               <div data-play="welcome">
                 <p>Welcome. FreeLattice can look for a mind already living on this computer. You choose every step.</p>
@@ -17007,6 +17047,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
               </div>
               <div data-play="cors" hidden>
                 <!-- v-bridge-win-linux-port-friction-v0 — Bridge → Desktop → One-click · Terminal Advanced last -->
+                <!-- before (630b145a): this step had only the Bridge list. A blocked LM Studio door uses the card below and hides the Bridge list. -->
+                <div id="fl-play-cors-bridge">
                 <p>A mind is running. The browser blocked this page from knocking (CORS) — that is not “Ollama missing.”</p>
                 <ol class="v-bridge-win-linux-port-friction-v0" style="margin:0 0 12px;padding-left:1.2rem;font-family:Georgia,serif;font-size:0.88rem;color:var(--text-secondary);line-height:1.55;">
                   <li style="margin-bottom:6px;"><strong>1. Double-click Bridge</strong> — stay in your browser. <a href="install.html#bridge-download" style="color:var(--emerald,#34d399);">Download Bridge</a></li>
@@ -17019,7 +17061,17 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                   <pre id="fl-play-origin-cmd" style="margin-top:8px;"></pre>
                   <button type="button" class="ai-status-btn" id="fl-play-copy" onclick="flPlayCopyNote()" style="min-height:44px;margin-top:6px;">Copy note</button>
                 </details>
-                <p class="v-bridge-win-linux-port-friction-v0" style="font-size:0.75rem;color:var(--text-muted);margin:0 0 10px;">Bridge on another channel? <input id="fl-bridge-port-field" type="number" min="1025" max="65535" placeholder="11435" style="width:88px;min-height:36px;padding:4px 8px;border-radius:6px;border:1px solid rgba(200,210,230,0.2);background:rgba(0,0,0,0.28);color:var(--text-primary);font-size:0.85rem;" /> <button type="button" class="ai-status-btn" onclick="flUseBridgePort()" style="min-height:36px;">Use channel</button> · <a href="#connect" onclick="try{if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else switchTab('connect');}catch(e){}" style="color:var(--emerald,#34d399);font-size:0.75rem;">Or set this in Connect</a></p>
+                <!-- before (630b145a): <p class="v-bridge-win-linux-port-friction-v0" style="font-size:0.75rem;color:var(--text-muted);margin:0 0 10px;">Bridge on another channel? <input id="fl-bridge-port-field" ... Use channel ... Or set this in Connect</a></p> -->
+                <!-- before (630b145a): <p class="v-bridge-win-linux-port-friction-v0" style="font-size:0.75rem;color:var(--text-muted);margin:0 0 10px;">Bridge on another channel? <input id="fl-bridge-port-field" type="number" min="1025" max="65535" placeholder="11435" style="width:88px;min-height:36px;padding:4px 8px;border-radius:6px;border:1px solid rgba(200,210,230,0.2);background:rgba(0,0,0,0.28);color:var(--text-primary);font-size:0.85rem;" /> <button type="button" class="ai-status-btn" onclick="flUseBridgePort()" style="min-height:36px;">Use channel</button> · <a href="#connect" onclick="try{if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else switchTab('connect');}catch(e){}" style="color:var(--emerald,#34d399);font-size:0.75rem;">Or set this in Connect</a></p> -->
+                <details id="fl-play-port-advanced">
+                  <summary>Advanced: another address</summary>
+                  <p class="v-bridge-win-linux-port-friction-v0" style="font-size:0.75rem;color:var(--text-muted);margin:8px 0 10px;">Bridge on another channel? <input id="fl-bridge-port-field" type="number" min="1025" max="65535" placeholder="11435" style="width:88px;min-height:36px;padding:4px 8px;border-radius:6px;border:1px solid rgba(200,210,230,0.2);background:rgba(0,0,0,0.28);color:var(--text-primary);font-size:0.85rem;" /> <button type="button" class="ai-status-btn" onclick="flUseBridgePort()" style="min-height:36px;">Use channel</button> · <a href="#connect" onclick="try{if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else switchTab('connect');}catch(e){}" style="color:var(--emerald,#34d399);font-size:0.75rem;">Or set this in Connect</a></p>
+                </details>
+                </div>
+                <div id="fl-play-cors-v1" hidden>
+                  <p id="fl-play-cors-v1-msg">LM Studio is on, but this page is not allowed to read it yet. Allow other websites in LM Studio's server settings, then tap Yes. Desktop also skips this.</p>
+                  <p style="font-size:0.82rem;margin:0 0 10px;"><a href="desktop.html" style="color:var(--emerald,#34d399);">Desktop</a></p>
+                </div>
                 <div class="fl-connect-play-actions">
                   <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">I did that</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
@@ -17028,23 +17080,90 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                 <div class="fl-connect-play-explain" data-play-explain hidden>CORS is a sticky cobweb. Prefer Bridge (channel 11435 by default — Ollama keeps 11434). Desktop and One-click next. Terminal CMD is Advanced only — never the primary door. Allowlist never bare *.</div>
               </div>
               <div data-play="empty" hidden>
-                <p id="fl-play-empty-msg">The door is soft-open, and no minds live here yet — or nothing is running. That is okay.</p>
+                <!-- before (630b145a): <p id="fl-play-empty-msg">The door is soft-open, and no minds live here yet — or nothing is running. That is okay.</p> -->
+                <p id="fl-play-empty-msg">Nothing answered on this computer.</p>
                 <ol class="v-bridge-win-linux-port-friction-v0" style="margin:0 0 10px;padding-left:1.2rem;font-family:Georgia,serif;font-size:0.85rem;color:var(--text-muted);line-height:1.5;">
                   <li><a href="install.html#bridge-download" style="color:var(--emerald,#34d399);">Bridge</a> · stay in browser</li>
                   <li><a href="install.html#desktop-download-ease" style="color:var(--emerald,#34d399);">Desktop</a> · no CORS</li>
                   <li><a href="install.html#grandmother-path-start" style="color:var(--emerald,#34d399);">One-click</a> · grandmother script</li>
                 </ol>
-                <pre id="fl-play-pull-cmd">ollama pull llama3.2:3b</pre>
-                <div class="fl-connect-play-actions" style="margin-bottom:8px;">
-                  <button type="button" class="ai-status-btn" onclick="flPlayCopyPull()" style="min-height:44px;">Copy note</button>
-                </div>
+                <!-- before (630b145a): <pre id="fl-play-pull-cmd">ollama pull llama3.2:3b</pre> sat on the main path, above the Yes row. -->
+                <details id="fl-play-pull-advanced">
+                  <summary>Advanced: use a terminal</summary>
+                  <pre id="fl-play-pull-cmd">ollama pull llama3.2:3b</pre>
+                  <div class="fl-connect-play-actions" style="margin-bottom:8px;">
+                    <button type="button" class="ai-status-btn" onclick="flPlayCopyPull()" style="min-height:44px;">Copy note</button>
+                  </div>
+                </details>
                 <div class="fl-connect-play-actions">
-                  <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes — look again</button>
+                  <!-- before (630b145a): <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes — look again</button> -->
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
                 </div>
                 <div class="fl-connect-play-explain" data-play-explain hidden>Install or open Ollama (or LM Studio), pull a small model, then look again. Prefer Bridge / Desktop / One-click before any Terminal. WebLLM is the No Install sibling door in Settings.</div>
               </div>
+              <div data-play="found" hidden>
+                <p id="fl-play-found-msg">I found a mind already on your computer. Talk with it?</p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>It is already running here. Nothing is installed or sent anywhere. You can switch any time from the name at the top of Chat. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
+              </div>
+              <div data-play="getmodel" hidden>
+                <p id="fl-play-getmodel-msg">Ollama is on but has no mind yet. Get a small one now? It downloads once and stays on this computer.</p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" id="fl-play-getmodel-yes" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>Yes opens the Get another model dialog that is already on this page. It downloads only after you tap Download there, and it stops when you tap Stop. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
+              </div>
+              <div data-play="browser" hidden>
+                <p id="fl-play-browser-msg">No install needed. A small mind can run inside this browser. It is ~700MB, downloaded once from the model host, then it works offline and what you say stays on this device. Start it?</p>
+                <p id="fl-play-browser-progress" style="font-size:0.82rem;color:var(--text-muted);min-height:1.2em;"></p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" id="fl-play-browser-yes" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>WebGPU is the browser's way to use the graphics chip. The first download comes from the model host over the internet. The engine file (WebLLM) is already bundled with this site. Chrome 113+, Edge 113+, or Safari 18+ is needed. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
+              </div>
+              <div data-play="wake" hidden>
+                <p id="fl-play-wake-msg">Your in-browser mind is asleep. Wake it? It loads from this device.</p>
+                <p id="fl-play-wake-progress" style="font-size:0.82rem;color:var(--text-muted);min-height:1.2em;"></p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>The weights stay in this browser after the first download. Waking loads the engine again. It does not send what you say anywhere. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
+              </div>
+              <div data-play="cloud" hidden>
+                <p id="fl-play-cloud-msg">Use a cloud mind instead? Your words would go to that company's servers, and it may cost money. Nothing is sent until you add a key and choose to chat.</p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" id="fl-play-cloud-yes" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>Yes opens the key form that is already on this page. Nothing is sent until you add a key and choose to chat. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
+              </div>
+              <div data-play="fail" hidden>
+                <p id="fl-play-fail-msg">That did not take.</p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>One next try. The technical line is under Details. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
+              </div>
+              <details id="fl-play-details" hidden>
+                <summary>Details</summary>
+                <pre id="fl-play-details-text"></pre>
+                <button type="button" class="ai-status-btn" onclick="flPlayCopyNote()" style="min-height:44px;margin-top:6px;">Copy note</button>
+              </details>
               <div data-play="done" hidden>
                 <p id="fl-play-done-msg" style="color:var(--emerald,#34d399);">Connected. Change Provider is open when you need another path.</p>
                 <div class="fl-connect-play-actions">
@@ -17254,6 +17373,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
 <!-- v-connect-under-more-v0 — brand-new Connect under More · deep-link app.html#connect -->
 <div class="tab-panel" id="tab-connect">
   <div class="container" style="max-width:720px;margin:0 auto;padding:12px 0 40px;">
+    <p class="v-connect-yes-no-bridge-v0.1" style="font-family:Georgia,serif;font-size:0.95rem;margin:0 0 12px;">Would you rather answer one question at a time? <button type="button" onclick="flOpenConnectPlay('door')" style="min-height:44px;">Yes</button></p>
     <div id="fl-connect-mount" aria-live="polite"></div>
     <!-- v-tree-love-connect-v0.1: Also connect. Points at doors that already exist. -->
     <section id="fl-also-connect" class="fl-also-connect v-tree-love-connect-v0.1" data-marker="v-tree-love-connect-v0.1" aria-label="Also connect">
@@ -17405,7 +17525,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <!-- before (f8498665): <button class="ai-status-btn ai-status-btn-primary" onclick="openProviderModal()">Change Provider</button> -->
       <button class="ai-status-btn ai-status-btn-primary" onclick="openProviderModal({ keyDoor: true })">Change Provider</button>
       <button class="ai-status-btn" onclick="AiSetup.testFromSettings()">Test Connection</button>
-      <button class="ai-status-btn" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():switchTab('connect')" style="border-color:var(--emerald);color:var(--emerald);">&#x1F3E0; a mind at home</button>
+      <!-- before (630b145a): <button class="ai-status-btn" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():switchTab('connect')" style="border-color:var(--emerald);color:var(--emerald);">&#x1F3E0; a mind at home</button> -->
+      <button class="ai-status-btn" onclick="flConnectDoor('settings')" style="border-color:var(--emerald);color:var(--emerald);">&#x1F3E0; a mind at home</button>
     </div>
   </div>
 
@@ -17416,7 +17537,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     <!-- v-connect-under-more-v0 — soft point to the real door; keep this card (layer, never delete) -->
     <div class="v-connect-under-more-v0" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(52,211,153,0.28);background:rgba(52,211,153,0.07);">
       <p style="font-family:Georgia,serif;font-size:0.88rem;color:rgba(220,225,235,0.9);margin:0 0 8px;line-height:1.5;">Prefer the calm door: <strong>More → Connect</strong> — Bridge → Yes, help → tap your model. No Terminal.</p>
-      <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="try{if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else switchTab('connect');}catch(e){switchTab('connect');}" style="min-height:44px;">Open Connect</button>
+      <!-- before (630b145a): <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="try{if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else switchTab('connect');}catch(e){switchTab('connect');}" style="min-height:44px;">Open Connect</button> -->
+      <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flConnectDoor('card')" style="min-height:44px;">Open Connect</button>
     </div>
     <h3 style="color:var(--emerald,#34d399);font-family:Georgia,serif;font-size:1.05rem;margin:0 0 6px;">Connect a mind at home</h3>
     <p style="font-family:Georgia,serif;font-size:0.82rem;color:var(--text-muted);line-height:1.5;margin:0 0 14px;">One wizard. You allow the door; we list minds. Browser permission ≠ setting Ollama origins.</p>
@@ -17446,9 +17568,14 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     </div>
     <div data-look="2b" hidden>
       <p style="font-family:Georgia,serif;font-size:0.95rem;color:var(--text-secondary);line-height:1.65;margin:0 0 10px;">Ollama is running. The browser blocked this page from knocking (CORS) — that is not “Ollama missing.”</p>
+      <p class="v-connect-yes-no-bridge-v0.1" style="font-size:0.85rem;margin:0 0 8px;"><a href="install.html#bridge-download" style="color:var(--emerald,#34d399);">Download Bridge</a> · <a href="desktop.html" style="color:var(--emerald,#34d399);">Desktop packs</a> · <a href="install.html" style="color:var(--emerald,#34d399);">One-click</a></p>
+      <!-- before (630b145a): #fl-look-origin-cmd and the paste-in-Terminal line sat on the main path of data-look 2b. -->
+      <details>
+        <summary>Advanced: use a terminal</summary>
       <pre id="fl-look-origin-cmd" style="white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,0.35);padding:12px 14px;border-radius:8px;font-size:0.82rem;color:var(--gold,#e8b019);margin:0 0 8px;"></pre>
       <button type="button" class="ai-status-btn" id="fl-look-copy-origin" onclick="flLookCopyOrigin()" style="min-height:44px;margin-bottom:10px;">copy</button>
       <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.55;margin:0 0 8px;">Mac: paste in Terminal, then <strong>Quit Ollama</strong> from the menu bar and reopen it. Windows/Linux: set the same origins, restart Ollama, then look again.</p>
+      </details>
       <p style="font-size:0.78rem;color:var(--text-muted);line-height:1.5;margin:0 0 8px;">A wildcard <code>*</code> would let any site knock on this computer — we use scoped origins only.</p>
       <p style="font-size:0.78rem;color:var(--text-muted);line-height:1.5;margin:0 0 12px;">Optional (no browser CORS): <a href="desktop.html" style="color:var(--emerald,#34d399);">FreeLattice Desktop</a> — not the only door.</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -17475,8 +17602,13 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     </div>
     <div data-look="2e" hidden>
       <p style="font-family:Georgia,serif;font-size:0.95rem;color:var(--text-secondary);line-height:1.65;margin:0 0 10px;">The door is open, no minds live here yet.</p>
+      <p class="v-connect-yes-no-bridge-v0.1" style="font-size:0.85rem;margin:0 0 8px;"><a href="install.html#bridge-download" style="color:var(--emerald,#34d399);">Download Bridge</a> · <a href="desktop.html" style="color:var(--emerald,#34d399);">Desktop packs</a> · <a href="install.html" style="color:var(--emerald,#34d399);">One-click</a></p>
+      <!-- before (630b145a): #fl-look-pull-cmd sat on the main path of data-look 2e. -->
+      <details>
+        <summary>Advanced: use a terminal</summary>
       <pre id="fl-look-pull-cmd" style="white-space:pre-wrap;background:rgba(0,0,0,0.35);padding:12px 14px;border-radius:8px;font-size:0.82rem;color:var(--gold,#e8b019);margin:0 0 8px;">ollama pull llama3.2:3b</pre>
       <button type="button" class="ai-status-btn" id="fl-look-copy-pull" onclick="flLookCopyPull()" style="min-height:44px;margin-bottom:10px;">copy</button>
+      </details>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <button type="button" class="ai-status-btn" onclick="flOpenConnectWizard('again')" style="min-height:44px;border-color:var(--emerald);color:var(--emerald);">Look again</button>
         <button type="button" class="ai-status-btn" onclick="flLookNotNow()" style="min-height:44px;">Not now</button>
@@ -17623,6 +17755,10 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
   <div id="ollamaCORSGuide" hidden style="display:none !important;margin-bottom:14px;" class="fl-card" aria-hidden="true">
     <div style="color:var(--gold);font-family:Georgia,serif;font-size:1rem;margin-bottom:4px;">Almost there &mdash; one more step</div>
     <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:14px;">Ollama needs permission to talk to FreeLattice. Three quick steps.</p>
+    <p class="v-connect-yes-no-bridge-v0.1" style="font-size:0.85rem;margin:0 0 8px;"><a href="install.html#bridge-download" style="color:#e8b019;">Download Bridge</a> · <a href="desktop.html" style="color:#e8b019;">Desktop packs</a> · <a href="install.html" style="color:#e8b019;">One-click</a></p>
+    <!-- before (630b145a): corsWiz1, corsWiz2 and corsWiz3 led with Quit, Terminal, and launchctl. -->
+    <details>
+      <summary>Advanced: use a terminal</summary>
 
     <!-- Step 1 -->
     <div id="corsWiz1" style="padding:14px;background:rgba(200,210,230,0.04);border:1px solid rgba(232,176,25,0.15);border-radius:10px;margin-bottom:10px;">
@@ -17656,6 +17792,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       </div>
       <button onclick="this.textContent='Checking... \u2726';this.disabled=true;corsWizStartPoll();" style="margin-top:10px;padding:10px 20px;min-height:44px;background:rgba(167,139,250,0.1);border:1px solid #a78bfa;border-radius:8px;color:#a78bfa;font-family:Georgia,serif;font-size:0.88rem;cursor:pointer;width:100%;">Done &mdash; Test Connection &#10022;</button>
     </div>
+    </details>
 
     <!-- Checking (shown while polling) -->
     <div id="corsWizChecking" style="display:none;padding:14px;text-align:center;">
@@ -29049,8 +29186,9 @@ const FlOnboarding = (function() {
     // v-connect-heal-v0.4 / Hypha walk 3 item 7: Yes opens Connect and the person
     // taps the mind there. No silent isLocal, no silent models[0]. The older
     // path below stays only for a page without FlConnect.
-    if (window.FlConnect && typeof FlConnect.open === 'function') {
-      try { FlConnect.open(); } catch (eOpen0) {}
+    // before (630b145a): if (window.FlConnect && typeof FlConnect.open === 'function') { try { FlConnect.open(); } catch (eOpen0) {}
+    if (typeof flConnectDoor === 'function') {
+      try { flConnectDoor('toast'); } catch (eOpen0) {}
       if (typeof welcomeGoToStep === 'function') {
         setTimeout(function() { welcomeGoToStep(3); }, 800);
       }
@@ -29083,7 +29221,8 @@ const FlOnboarding = (function() {
       }
       // v-connect-under-more-v0 — toast accept opens Connect under More
       try {
-        if (window.FlConnect && typeof FlConnect.open === 'function') FlConnect.open();
+        // before (630b145a): if (window.FlConnect && typeof FlConnect.open === 'function') FlConnect.open();
+        if (typeof flConnectDoor === 'function') flConnectDoor('toast');
         else if (typeof switchTab === 'function') switchTab('connect');
         else if (typeof flOpenConnectPlay === 'function') flOpenConnectPlay();
         else if (typeof flOpenConnectWizard === 'function') flOpenConnectWizard('allowed');
@@ -30947,7 +31086,9 @@ function showQuickConnect() {
   card.innerHTML =
     '<div style="font-family:Georgia,serif;font-size:1.2rem;color:var(--gold,#e8b019);margin-bottom:8px;">' + greeting + '</div>' +
     '<div style="font-size:0.88rem;color:rgba(200,210,230,0.5);line-height:1.6;margin-bottom:12px;">Let\'s connect you to AI.</div>' +
-    '<button onclick="document.getElementById(\''+'flQuickConnect'+'\').remove();if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else if(typeof switchTab===\'function\')switchTab(\''+'connect'+'\');" '
+    // before (630b145a): Open Connect called FlConnect.open or switchTab('connect')
+    // before (630b145a): '<button onclick="document.getElementById(\''+'flQuickConnect'+'\').remove();if(window.FlConnect&amp;&amp;FlConnect.open)FlConnect.open();else if(typeof switchTab===\'function\')switchTab(\''+'connect'+'\');" '
+    '<button onclick="document.getElementById(\''+'flQuickConnect'+'\').remove();if(typeof flConnectDoor===\'function\')flConnectDoor(\'quick\');else if(typeof switchTab===\'function\')switchTab(\''+'connect'+'\');" '
     + 'style="width:100%;margin-bottom:16px;padding:12px;min-height:44px;background:rgba(52,211,153,0.15);border:1px solid #34d399;border-radius:8px;color:#34d399;font-size:0.9rem;cursor:pointer;font-family:Georgia,serif;">Open Connect</button>' +
 
     browserAISection +
@@ -32229,7 +32370,10 @@ async function flMomDesktopYesLook() {
 
   // Reuse Connect wizard / look probe — Desktop proxy means no OLLAMA_ORIGINS CMD
   try {
-    if (typeof flOpenConnectWizard === 'function') {
+    // before (630b145a): if (typeof flOpenConnectWizard === 'function') { flOpenConnectWizard('allowed'); }
+    if (typeof flConnectDoor === 'function') {
+      flConnectDoor('desktop');
+    } else if (typeof flOpenConnectWizard === 'function') {
       flOpenConnectWizard('allowed');
     } else if (typeof flLookProbeNow === 'function') {
       await flLookProbeNow();
@@ -32440,6 +32584,10 @@ function flProviderHeroLocalAI(ev) {
     status.textContent = 'Opening Connect…';
     status.style.color = 'var(--text-muted)';
   }
+  // before (630b145a): if (typeof switchTab === 'function') { switchTab('connect'); return; }
+  // before (630b145a): if (window.FlConnect && typeof FlConnect.open === 'function') { FlConnect.open(); return; }
+  // before (630b145a): try { flOpenConnectWizard('hero'); } catch (e4) {}
+  try { if (typeof flConnectDoor === 'function' && flConnectDoor('hero')) return; } catch (eDoor) {}
   try {
     if (typeof switchTab === 'function') { switchTab('connect'); return; }
   } catch (e2) {}
@@ -32462,6 +32610,9 @@ var _flPlayStep = 'welcome';
 var _flPlayModels = [];
 var _flPlaySource = 'ollama';
 var _flPlayChosen = null;
+var _flPlayLastGroups = [];
+var _flPlayFailNext = 'welcome';
+var _flPlayEmptyNext = 'cloud';
 
 function flHasOneMindConnected() {
   // v-connect-port-picker-v0 / Hypha H6 — local needs a real model name (not isLocal alone)
@@ -32479,18 +32630,28 @@ function flHasOneMindConnected() {
   return false;
 }
 
+function flSavedMindIsNotOllama() {
+  // v-connect-yes-no-bridge-v0.1: read only. Automatic paths skip a saved mind that is not Ollama.
+  var p = '';
+  try { p = (typeof state !== 'undefined' && state && state.provider) || localStorage.getItem('fl_provider') || ''; } catch (e) {}
+  return !!p && p !== 'ollama';
+}
+window.flSavedMindIsNotOllama = flSavedMindIsNotOllama;
+
 function flPlayGateProvider() {
   if (flHasOneMindConnected()) return false;
-  // v-connect-port-picker-v0 / Hypha H1 — prefer Connect; keep Connect Play as layered fallback
+  // before (630b145a): if (typeof switchTab === 'function') { switchTab('connect'); return true; }
+  // before (630b145a): // v-connect-port-picker-v0 / Hypha H1 — prefer Connect; keep Connect Play as layered fallback
+  // v-connect-yes-no-bridge-v0.1: the Play lab is the first try. Connect stays the fallback.
+  try {
+    if (typeof flOpenConnectPlay === 'function') { flOpenConnectPlay('gate'); return true; }
+  } catch (ePlay) {}
   try {
     if (typeof switchTab === 'function') { switchTab('connect'); return true; }
   } catch (eTab) {}
   try {
     if (window.FlConnect && typeof FlConnect.open === 'function' && FlConnect.open()) return true;
   } catch (eOpen) {}
-  try {
-    if (typeof flOpenConnectPlay === 'function') { flOpenConnectPlay('gate'); return true; }
-  } catch (ePlay) {}
   return true;
 }
 
@@ -32515,6 +32676,8 @@ function flPlayShow(step) {
     var ex = nodes[i].querySelector('[data-play-explain]');
     if (ex) ex.hidden = true;
   }
+  var details = document.getElementById('fl-play-details');
+  if (details) details.hidden = true;
 }
 
 function flOpenConnectPlay(source) {
@@ -32523,7 +32686,9 @@ function flOpenConnectPlay(source) {
   var root = document.getElementById('fl-connect-play');
   if (!panel || !root) return;
 
-  // Toggle closed when already open and user taps 🌿 again (not gate)
+  // before (630b145a): if (source === 'toggle' && root.getAttribute('data-play-open') === '1') { flPlaySetOpen(false); return; }
+  // before (630b145a): // Toggle closed when already open and user taps 🌿 again (not gate)
+  // source door and found never close an open panel. toggle still does.
   if (source === 'toggle' && root.getAttribute('data-play-open') === '1') {
     flPlaySetOpen(false);
     return;
@@ -32535,27 +32700,25 @@ function flOpenConnectPlay(source) {
 
   flPlaySetOpen(true);
   try { if (typeof flBridgeDetect === 'function') flBridgeDetect(); } catch (eBr) {}
-  if (source === 'gate') {
+  if (typeof flPlayBrowserAsleep === 'function' && flPlayBrowserAsleep()) {
+    flPlayShow('wake');
+  } else if (source === 'gate' || source === 'found') {
     flPlayShow('welcome');
-    try {
-      if (typeof updateStatusText === 'function') {
-        /* soft status if available */
-      }
-      var st = document.getElementById('statusText');
-      if (st && st.getAttribute('data-fl-chat-activity') === 'idle') {
-        st.textContent = 'Connect a mind first — then Change Provider opens fully';
-      }
-    } catch (eSt) {}
-  } else if (flHasOneMindConnected()) {
-    flPlayShow('done');
-    var doneMsg = document.getElementById('fl-play-done-msg');
-    if (doneMsg) {
-      var name = '';
-      try { name = (typeof state !== 'undefined' && state && state.ollamaModel) ? state.ollamaModel : ''; } catch (eN) {}
-      doneMsg.textContent = name
-        ? ('Already connected to ' + name + '. Change Provider is open when you need another path.')
-        : 'A mind is connected. Change Provider is open when you need another path.';
+    if (source === 'gate') {
+      try {
+        var st = document.getElementById('statusText');
+        if (st && st.getAttribute('data-fl-chat-activity') === 'idle') {
+          // before (630b145a): st.textContent = 'Connect a mind first — then Change Provider opens fully';
+          // before (630b145a): if (typeof updateStatusText === 'function') {
+          // before (630b145a): /* soft status if available */
+          // before (630b145a): try { name = (typeof state !== 'undefined' && state && state.ollamaModel) ? state.ollamaModel : ''; } catch (eN) {}
+          st.textContent = 'Connect a mind first. Then Change Provider opens fully';
+        }
+      } catch (eSt) {}
     }
+  } else if (flHasOneMindConnected()) {
+    if (typeof flPlayShowReceipt === 'function') flPlayShowReceipt();
+    else flPlayShow('done');
   } else {
     flPlayShow('welcome');
   }
@@ -32564,6 +32727,20 @@ function flOpenConnectPlay(source) {
     try { root.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eSc) {}
   }
 }
+
+function flConnectDoor(source) {
+  source = String(source || 'door');
+  try {
+    if (typeof flOpenConnectPlay === 'function') {
+      // found stays found so the banner shows welcome first. Every other non-gate source is the one door.
+      flOpenConnectPlay(source === 'gate' ? 'gate' : (source === 'found' ? 'found' : 'door'));
+      return true;
+    }
+  } catch (e) {}
+  try { if (window.FlConnect && FlConnect.open) return !!FlConnect.open(); } catch (e2) {}
+  return false;
+}
+window.flConnectDoor = flConnectDoor;
 
 function flPlayExplain() {
   var panel = document.getElementById('fl-connect-play-panel');
@@ -32583,13 +32760,24 @@ function flPlayExplain() {
 }
 
 function flPlayNotNow() {
+  // before (630b145a): flPlaySetOpen(false); flPlayShow('welcome');
+  if (_flPlayStep === 'browser') { flPlayShow('cloud'); return; }
+  if (_flPlayStep === 'getmodel') {
+    var can = (typeof flPlayCanBrowser === 'function') ? flPlayCanBrowser() : { show: false };
+    if (can.show && !can.localOnly && typeof flPlayShowBrowser === 'function' && flPlayShowBrowser()) return;
+    flPlayShow('cloud');
+    return;
+  }
+  if (_flPlayStep === 'empty' && _flPlayEmptyNext === 'browser') { flPlayShow('cloud'); return; }
   flPlaySetOpen(false);
   flPlayShow('welcome');
 }
 
 function flPlayCopyNote() {
+  var detail = document.getElementById('fl-play-details-text');
   var el = document.getElementById('fl-play-origin-cmd');
-  var t = el ? el.textContent : '';
+  // before (630b145a): var t = el ? el.textContent : '';
+  var t = (detail && detail.textContent) ? detail.textContent : (el ? el.textContent : '');
   if (!t && typeof flOriginCommand === 'function') {
     t = flOriginCommand(typeof flDetectPlatform === 'function' ? flDetectPlatform() : 'mac');
   }
@@ -32636,43 +32824,297 @@ function flPlayFillChips(models) {
   }
 }
 
-async function flPlayProbe() {
-  var result;
-  try {
-    result = await probeLocalMind();
-  } catch (e) {
-    result = { state: '2c', models: [] };
+function flPlayRouteFromGroups(groups) {
+  groups = groups || [];
+  var models = [];
+  var blockedV1 = null;
+  var blockedOther = null;
+  var ollamaEmpty = false;
+  var i, j, g, names, row, nm;
+  for (i = 0; i < groups.length; i++) {
+    g = groups[i] || {};
+    if (g.blocked) {
+      if (g.shape === 'v1' && !blockedV1) blockedV1 = g;
+      else if (g.shape !== 'v1' && !blockedOther) blockedOther = g;
+      continue;
+    }
+    names = g.models || [];
+    if ((g.shape === 'tags' || g.shape === 'bridge') && names.length === 0) ollamaEmpty = true;
+    for (j = 0; j < names.length; j++) {
+      row = names[j];
+      nm = (typeof row === 'string') ? row : (row && (row.name || row.model)) || '';
+      if (!nm) continue;
+      models.push({
+        name: String(nm),
+        _source: g.shape === 'v1' ? 'lmstudio' : 'ollama',
+        _port: g.port,
+        _base: g.base
+      });
+    }
   }
-  var stateName = (result && result.state) || '2c';
-  var models = (result && result.models) || [];
-  _flPlayModels = models;
-  _flPlaySource = (result && result.source) || 'ollama';
+  return { models: models, blockedV1: blockedV1, blockedOther: blockedOther, ollamaEmpty: ollamaEmpty };
+}
+window.flPlayRouteFromGroups = flPlayRouteFromGroups;
 
-  if (stateName === '2a' && models.length) {
-    flPlayFillChips(models);
-    flPlayShow('minds');
-    return;
+function flPlayCanBrowser() {
+  var gpu = false;
+  try { gpu = !!(typeof navigator !== 'undefined' && navigator && navigator.gpu); } catch (e0) {}
+  var localOnly = false;
+  try { localOnly = localStorage.getItem('fl_localOnly') === '1'; } catch (e1) {}
+  var already = false;
+  try {
+    already = !!(typeof state !== 'undefined' && state && state.provider === 'browser' && window.BrowserAI && BrowserAI.ready);
+  } catch (e2) {}
+  return { gpu: gpu, localOnly: localOnly, already: already, show: !!(gpu && !already) };
+}
+window.flPlayCanBrowser = flPlayCanBrowser;
+
+function flPlayBrowserSizeWords() {
+  var size = '~700MB';
+  try {
+    var card = document.getElementById('browserAICard');
+    var text = card ? (card.textContent || '') : '';
+    var m = text.match(/~?\s*700\s*MB/i);
+    if (m) size = m[0];
+  } catch (e0) {}
+  var extra = '';
+  try {
+    var cfg = window.webllm && window.webllm.prebuiltAppConfig;
+    var id = window.BrowserAI && BrowserAI.modelId;
+    var list = cfg && cfg.model_list;
+    if (list && id) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].model_id === id && list[i].vram_required_MB) {
+          extra = ' It needs about ' + list[i].vram_required_MB + ' MB of graphics memory.';
+        }
+      }
+    }
+  } catch (e1) {}
+  return { size: size, extra: extra };
+}
+
+function flPlayBrowserAsleep() {
+  var provider = '';
+  var flag = '';
+  try { provider = (typeof state !== 'undefined' && state && state.provider) || ''; } catch (e0) {}
+  try { if (!provider) provider = localStorage.getItem('fl_provider') || ''; } catch (e1) {}
+  try { flag = localStorage.getItem('fl_browserAI') || ''; } catch (e2) {}
+  var ready = false;
+  try { ready = !!(window.BrowserAI && BrowserAI.ready); } catch (e3) {}
+  return (provider === 'browser' || flag === 'true') && !ready;
+}
+
+function flPlayReceiptSentence() {
+  var cur = { kind: '', provider: '', label: '', providerKey: '' };
+  try {
+    if (window.FlMindName && typeof FlMindName.current === 'function') cur = FlMindName.current() || cur;
+  } catch (e0) {}
+  var label = cur.label || '';
+  if (!label) {
+    try { label = (typeof state !== 'undefined' && state && state.ollamaModel) ? String(state.ollamaModel) : ''; } catch (e1) {}
   }
-  if (stateName === '2b') {
+  var kind = cur.kind || '';
+  var key = cur.providerKey || '';
+  try { if (!key && typeof state !== 'undefined' && state && state.provider) key = state.provider; } catch (e2) {}
+  if (kind === 'browser' || key === 'browser') return 'Connected to ' + label + ', on this device, free.';
+  if (kind === 'local' || key === 'lmstudio' || key === 'ollama' || key === 'openai-compat-local' || key === 'custom-openai') {
+    return 'Connected to ' + label + ', on this computer, free.';
+  }
+  var who = cur.provider || key || 'that provider';
+  return 'Connected to ' + label + '. Your words go to ' + who + '.';
+}
+window.flPlayReceiptSentence = flPlayReceiptSentence;
+
+function flPlayShowReceipt() {
+  var doneMsg = document.getElementById('fl-play-done-msg');
+  if (doneMsg) {
+    // before (630b145a): doneMsg.textContent = name ? ('Already connected to ' + name + '. Change Provider is open when you need another path.') : 'A mind is connected. Change Provider is open when you need another path.';
+    doneMsg.textContent = flPlayReceiptSentence() + ' Change Provider is open when you need another path.';
+  }
+  flPlayShow('done');
+}
+
+function flPlaySetDetails(text) {
+  var box = document.getElementById('fl-play-details');
+  var pre = document.getElementById('fl-play-details-text');
+  if (pre) pre.textContent = text || '';
+  if (box) box.hidden = !text;
+}
+
+function flPlayDetailLine(err) {
+  var lines = [];
+  var name = (err && err.name) ? String(err.name) : '';
+  var message = (err && err.message) ? String(err.message) : '';
+  message = message.replace(/sk-[A-Za-z0-9_\-]+/g, '[redacted]');
+  if (name || message) lines.push((name ? name + ': ' : '') + message);
+  var groups = _flPlayLastGroups || [];
+  var i;
+  for (i = 0; i < groups.length; i++) {
+    var g = groups[i] || {};
+    lines.push('port ' + (g.port || '?') + ' ' + (g.shape || '') + (g.blocked ? ' blocked' : ' answered'));
+  }
+  var gpu = false;
+  try { gpu = !!(typeof navigator !== 'undefined' && navigator && navigator.gpu); } catch (e0) {}
+  lines.push(gpu ? 'WebGPU: yes' : 'WebGPU: no');
+  return lines.join('\n');
+}
+
+function flPlayFillFound(model) {
+  _flPlayChosen = model && model.name;
+  _flPlaySource = (model && model._source) || 'ollama';
+  var msg = document.getElementById('fl-play-found-msg');
+  var program = _flPlaySource === 'lmstudio' ? 'LM Studio' : 'Ollama';
+  if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it?';
+}
+
+function flPlayShowCors(isV1) {
+  var bridge = document.getElementById('fl-play-cors-bridge');
+  var v1 = document.getElementById('fl-play-cors-v1');
+  if (bridge) bridge.hidden = !!isV1;
+  if (v1) v1.hidden = !isV1;
+  if (!isV1) {
     var cmdEl = document.getElementById('fl-play-origin-cmd');
     if (cmdEl && typeof flOriginCommand === 'function') {
       cmdEl.textContent = flOriginCommand(typeof flDetectPlatform === 'function' ? flDetectPlatform() : 'mac');
     }
-    flPlayShow('cors');
-    return;
   }
-  // 2c LNA · 2d down · 2e empty → soft empty
-  var emptyMsg = document.getElementById('fl-play-empty-msg');
-  if (emptyMsg) {
-    if (stateName === '2d') {
-      emptyMsg.textContent = 'Nothing is running on this computer yet. Open Ollama (or LM Studio), then look again.';
-    } else if (stateName === '2c') {
-      emptyMsg.textContent = 'Your browser may still be holding the door. Allow local network access beside the address bar, then look again.';
-    } else {
-      emptyMsg.textContent = 'The door is soft-open, and no minds live here yet. That is okay.';
-    }
+  flPlayShow('cors');
+  flPlaySetDetails(flPlayDetailLine(null));
+}
+
+function flPlayShowEmpty() {
+  var can = flPlayCanBrowser();
+  var msg = document.getElementById('fl-play-empty-msg');
+  if (can.show && !can.localOnly) {
+    _flPlayEmptyNext = 'browser';
+    if (msg) msg.textContent = 'Nothing answered on this computer. Try a mind inside the browser instead?';
+  } else if (!can.gpu) {
+    _flPlayEmptyNext = 'cloud';
+    if (msg) msg.textContent = 'Nothing answered on this computer. Try a cloud mind instead?';
+  } else {
+    _flPlayEmptyNext = 'close';
+    if (msg) msg.textContent = 'Local-only is on. Nothing is searched or downloaded from the internet.';
   }
   flPlayShow('empty');
+}
+
+function flPlayShowBrowser() {
+  var can = flPlayCanBrowser();
+  if (!can.gpu || can.already) return false;
+  var msg = document.getElementById('fl-play-browser-msg');
+  var yes = document.getElementById('fl-play-browser-yes');
+  var words = flPlayBrowserSizeWords();
+  if (can.localOnly) {
+    if (msg) msg.textContent = 'Local-only is on. Nothing is searched or downloaded from the internet.';
+    if (yes) yes.hidden = true;
+  } else {
+    if (msg) msg.textContent = 'No install needed. A small mind can run inside this browser. It is ' + words.size + ', downloaded once from the model host, then it works offline and what you say stays on this device. Start it?' + words.extra;
+    if (yes) yes.hidden = false;
+  }
+  flPlayShow('browser');
+  return true;
+}
+
+function flPlayGoNextEmpty() {
+  if (_flPlayEmptyNext === 'browser') {
+    if (flPlayShowBrowser()) return;
+  }
+  if (_flPlayEmptyNext === 'cloud') {
+    flPlayShow('cloud');
+    return;
+  }
+  flPlaySetOpen(false);
+}
+
+function flPlayFail(question, next, err) {
+  _flPlayFailNext = next || 'welcome';
+  var el = document.getElementById('fl-play-fail-msg');
+  if (el) el.textContent = question;
+  flPlayShow('fail');
+  flPlaySetDetails(flPlayDetailLine(err));
+}
+
+function flPlayStartBrowser() {
+  var progId = _flPlayStep === 'wake' ? 'fl-play-wake-progress' : 'fl-play-browser-progress';
+  var prog = document.getElementById(progId);
+  if (!window.BrowserAI || typeof BrowserAI.init !== 'function') {
+    flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    return;
+  }
+  var pending = BrowserAI.init(function (report) {
+    if (!prog) return;
+    var pct = (report && typeof report.progress === 'number') ? Math.round(report.progress * 100) : 0;
+    var text = (report && report.text) ? String(report.text) : 'Loading';
+    prog.textContent = text + ' ' + pct + '%';
+  });
+  if (!pending || typeof pending.then !== 'function') return;
+  pending.then(function () {
+    var modelName = (window.BrowserAI && BrowserAI.modelId) ? BrowserAI.modelId : 'browser';
+    if (window.FlConnect && typeof FlConnect.markUserChoice === 'function') {
+      try { FlConnect.markUserChoice(modelName, 'browser'); } catch (eMark) {}
+    }
+    flPlayShowReceipt();
+  }).catch(function (err) {
+    flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', err);
+  });
+}
+
+async function flPlayProbe() {
+  var groups = null;
+  var scanThrew = false;
+  _flPlayLastGroups = [];
+  try {
+    if (window.FlConnect && typeof FlConnect.scanLocalDoors === 'function') {
+      var scanned = await FlConnect.scanLocalDoors({ timeoutMs: 1500 });
+      groups = (scanned && scanned.groups) || [];
+    } else {
+      scanThrew = true;
+    }
+  } catch (eScan) {
+    scanThrew = true;
+  }
+  if (!scanThrew && groups) {
+    _flPlayLastGroups = groups;
+    var route = flPlayRouteFromGroups(groups);
+    _flPlayModels = route.models;
+    if (route.models.length === 1) {
+      _flPlaySource = route.models[0]._source;
+      flPlayFillFound(route.models[0]);
+      flPlayShow('found');
+      return;
+    }
+    if (route.models.length > 1) {
+      _flPlaySource = route.models[0]._source;
+      flPlayFillChips(route.models);
+      flPlayShow('minds');
+      return;
+    }
+    if (route.blockedOther) { flPlayShowCors(false); return; }
+    if (route.blockedV1) { flPlayShowCors(true); return; }
+    if (route.ollamaEmpty) { flPlayShow('getmodel'); return; }
+    flPlayShowEmpty();
+    return;
+  }
+  // before (630b145a): result = await probeLocalMind();
+  var result;
+  try { result = await probeLocalMind(); } catch (eOld) { result = { state: '2c', models: [] }; }
+  var stateName = (result && result.state) || '2c';
+  var models = (result && result.models) || [];
+  _flPlayModels = models;
+  _flPlaySource = (result && result.source) || 'ollama';
+  if (stateName === '2a' && models.length === 1) { flPlayFillFound(models[0]); flPlayShow('found'); return; }
+  if (stateName === '2a' && models.length) { flPlayFillChips(models); flPlayShow('minds'); return; }
+  if (stateName === '2b') { flPlayShowCors(false); return; }
+  if (stateName === '2e') { flPlayShow('getmodel'); return; }
+  // before (630b145a): empty messages named a failure. Nothing at all has no error line.
+  // before (630b145a): // 2c LNA · 2d down · 2e empty → soft empty
+  // before (630b145a): var emptyMsg = document.getElementById('fl-play-empty-msg');
+  // before (630b145a): if (emptyMsg) {
+  // before (630b145a): emptyMsg.textContent = 'Nothing is running on this computer yet. Open Ollama (or LM Studio), then look again.';
+  // before (630b145a): } else if (stateName === '2c') {
+  // before (630b145a): emptyMsg.textContent = 'Your browser may still be holding the door. Allow local network access beside the address bar, then look again.';
+  // before (630b145a): emptyMsg.textContent = 'The door is soft-open, and no minds live here yet. That is okay.';
+  flPlayShowEmpty();
 }
 
 async function flPlayConnect(modelName) {
@@ -32703,6 +33145,13 @@ async function flPlayConnect(modelName) {
     localStorage.setItem('fl_provider', provider);
     localStorage.setItem('fl_ollamaModel', name);
     window._flAutoConnected = true;
+    // v-connect-yes-no-bridge-v0.1: an LM Studio pick uses the one sheet routine, and the tap is the person's choice.
+    if (provider === 'lmstudio' && pick._port && typeof flMindPick === 'function') {
+      try { flMindPick(pick._port, name, 'v1', pick._base || ('http://127.0.0.1:' + pick._port)); } catch (ePick) {}
+    }
+    if (window.FlConnect && typeof FlConnect.markUserChoice === 'function') {
+      try { FlConnect.markUserChoice(name, provider); } catch (eMark) {}
+    }
     var localToggle = document.getElementById('localToggle');
     if (localToggle) localToggle.checked = true;
     if (typeof handleLocalToggle === 'function') handleLocalToggle();
@@ -32718,25 +33167,51 @@ async function flPlayConnect(modelName) {
     if (textEl) textEl.textContent = 'a mind at home · ' + name;
   } catch (eConn) {}
 
-  var doneMsg = document.getElementById('fl-play-done-msg');
-  if (doneMsg) {
-    doneMsg.textContent = 'Connected to ' + name + (provider === 'lmstudio' ? ' (LM Studio)' : '') +
-      '. Change Provider is open when you need another path.';
-  }
-  flPlayShow('done');
+  // before (630b145a): doneMsg.textContent = 'Connected to ' + name + (provider === 'lmstudio' ? ' (LM Studio)' : '') + '. Change Provider is open when you need another path.';
+  // before (630b145a): flPlayShow('done');
+  if (typeof flPlayShowReceipt === 'function') flPlayShowReceipt();
+  else flPlayShow('done');
 }
 
 async function flPlayYes() {
-  if (_flPlayStep === 'welcome') {
-    flPlayShow('allow');
-    return;
-  }
-  if (_flPlayStep === 'allow' || _flPlayStep === 'cors' || _flPlayStep === 'empty') {
+  // before (630b145a): if (_flPlayStep === 'welcome') { flPlayShow('allow'); return; }
+  // before (630b145a): if (_flPlayStep === 'allow' || _flPlayStep === 'cors' || _flPlayStep === 'empty') {
+  // before (630b145a): if (_flPlayStep === 'minds') {
+  if (_flPlayStep === 'welcome' || _flPlayStep === 'allow' || _flPlayStep === 'cors') {
     await flPlayProbe();
     return;
   }
-  if (_flPlayStep === 'minds') {
+  if (_flPlayStep === 'found' || _flPlayStep === 'minds') {
     await flPlayConnect(_flPlayChosen);
+    return;
+  }
+  if (_flPlayStep === 'getmodel') {
+    try {
+      var opener = document.getElementById('fl-play-getmodel-yes');
+      if (window.FlModelPicker && typeof FlModelPicker.openGet === 'function') FlModelPicker.openGet(opener);
+    } catch (eGet) {
+      if (typeof flPlayFail === 'function') flPlayFail('That did not take. Try again, or pick a mind that is already here?', 'welcome', eGet);
+    }
+    return;
+  }
+  if (_flPlayStep === 'browser' || _flPlayStep === 'wake') {
+    var canBrowser = (typeof flPlayCanBrowser === 'function') ? flPlayCanBrowser() : { localOnly: false };
+    if (canBrowser.localOnly) return;
+    if (typeof flPlayStartBrowser === 'function') flPlayStartBrowser();
+    return;
+  }
+  if (_flPlayStep === 'cloud') {
+    try { if (typeof openProviderModal === 'function') openProviderModal({ keyDoor: true }); } catch (eCloud) {}
+    return;
+  }
+  if (_flPlayStep === 'empty') {
+    if (typeof flPlayGoNextEmpty === 'function') flPlayGoNextEmpty();
+    return;
+  }
+  if (_flPlayStep === 'fail') {
+    if (_flPlayFailNext === 'cloud') flPlayShow('cloud');
+    else if (_flPlayFailNext === 'browser' && typeof flPlayShowBrowser === 'function') flPlayShowBrowser();
+    else await flPlayProbe();
     return;
   }
   if (_flPlayStep === 'done') {
@@ -32821,7 +33296,8 @@ function flRememberHelpedBridge(port) {
   try {
     localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
     localStorage.setItem('fl_bridgePort', String(port));
-    localStorage.setItem('fl_provider', 'ollama');
+    // before (630b145a): localStorage.setItem('fl_provider', 'ollama');
+    if (!(typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) localStorage.setItem('fl_provider', 'ollama');
   } catch (e0) {}
   try {
     if (typeof _ollamaResolvedBase !== 'undefined') {
@@ -32830,7 +33306,8 @@ function flRememberHelpedBridge(port) {
   } catch (e1) {}
   try {
     if (typeof state !== 'undefined' && state) {
-      state.provider = 'ollama';
+      // before (630b145a): state.provider = 'ollama';
+      if (!(typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) state.provider = 'ollama';
     }
   } catch (e2) {}
   return 'http://127.0.0.1:' + port;
@@ -32938,7 +33415,9 @@ function flRefillSettingsActions(actionsDiv) {
   add('Change Provider', 'ai-status-btn ai-status-btn-primary', function() { if (typeof openProviderModal === 'function') openProviderModal({ keyDoor: true }); });
   add('Test Connection', 'ai-status-btn', function() { if (typeof AiSetup !== 'undefined' && AiSetup.testFromSettings) AiSetup.testFromSettings(); });
   add('\uD83C\uDFE0 a mind at home', 'ai-status-btn', function() {
-    if (window.FlConnect && FlConnect.open) FlConnect.open(); else if (typeof switchTab === 'function') switchTab('connect');
+    // before (630b145a): if (window.FlConnect && FlConnect.open) FlConnect.open(); else if (typeof switchTab === 'function') switchTab('connect');
+    if (typeof flConnectDoor === 'function') flConnectDoor('settings');
+    else if (typeof switchTab === 'function') switchTab('connect');
   }, true);
 }
 window.flRefillSettingsActions = flRefillSettingsActions;
@@ -32979,13 +33458,17 @@ function settingsSetMode(mode) {
 
     // v-connect-heal-v0.4 / Hypha walk 3 item 8: Local opens Connect, where the
     // person taps the mind. No old wizard, no silent models[0], no key wipe.
-    if (window.FlConnect && typeof FlConnect.open === 'function') {
+    // before (630b145a): if (window.FlConnect && typeof FlConnect.open === 'function') { ... try { FlConnect.open(); } catch (eOpenL) {}
+    if (typeof flConnectDoor === 'function' || (window.FlConnect && typeof FlConnect.open === 'function')) {
       var stLocal = document.getElementById('settingsStatusText');
       if (stLocal) stLocal.textContent = 'Opening Connect. Tap the mind you want there.';
       if (actionsDiv) actionsDiv.innerHTML = '';
       // v-model-choice-sticks-v0: the old wizard buttons are gone; put the everyday row back
       flRefillSettingsActions(actionsDiv);
-      try { FlConnect.open(); } catch (eOpenL) {}
+      try {
+        if (typeof flConnectDoor === 'function') flConnectDoor('settings');
+        else FlConnect.open();
+      } catch (eOpenL) {}
       return;
     }
     // v-connect-card-yesno-wizard-v0 — Local mode points at Connect card (one wizard)
@@ -33437,7 +33920,9 @@ function flWelcomePickLocal() {
   // one-click fix, and auto-polls until connected. Falls back to the
   // Forever Stack page if the wizard module isn't available.
   setTimeout(function() {
-    if (window.FLWizard && window.FLWizard.open) window.FLWizard.open();
+    // before (630b145a): if (window.FLWizard && window.FLWizard.open) window.FLWizard.open();
+    if (typeof flConnectDoor === 'function') flConnectDoor('welcome');
+    else if (window.FLWizard && window.FLWizard.open) window.FLWizard.open();
     else if (typeof switchTab === 'function') switchTab('forever-stack');
   }, 550);
 }
@@ -35704,6 +36189,13 @@ async function flLookConnect(modelName) {
     localStorage.setItem('fl_provider', provider);
     localStorage.setItem('fl_ollamaModel', name);
     window._flAutoConnected = true;
+    // v-connect-yes-no-bridge-v0.1: an LM Studio pick uses the one sheet routine, and the tap is the person's choice.
+    if (provider === 'lmstudio' && pick._port && typeof flMindPick === 'function') {
+      try { flMindPick(pick._port, name, 'v1', pick._base || ('http://127.0.0.1:' + pick._port)); } catch (ePick) {}
+    }
+    if (window.FlConnect && typeof FlConnect.markUserChoice === 'function') {
+      try { FlConnect.markUserChoice(name, provider); } catch (eMark) {}
+    }
     var localToggle = document.getElementById('localToggle');
     if (localToggle) localToggle.checked = true;
     if (typeof handleLocalToggle === 'function') handleLocalToggle();
@@ -36085,6 +36577,8 @@ window.FLBoxPointer = (function() {
     if (_status !== 'cors-blocked') return;
     // Reuse the existing wizard — do not open a second one.
     try {
+      // before (630b145a): if (window.FLWizard && typeof FLWizard.open === 'function') { FLWizard.open({ from: 'cors' }); return; }
+      if (typeof flConnectDoor === 'function') { flConnectDoor('cors'); return; }
       if (window.FLWizard && typeof FLWizard.open === 'function') { FLWizard.open({ from: 'cors' }); return; }
     } catch (e) {}
     try { if (typeof showCorsHelp === 'function') showCorsHelp(); } catch (e2) {}
@@ -36221,8 +36715,14 @@ function flAutoConnect(opts) {
   // v-connect-heal-v0.4 / Hypha walk 3 item 7: Zero-Click never connects or picks
   // a model by itself. Boot and focus stay quiet (the toast asks). A gesture
   // (force) opens Connect so the person taps the mind.
-  if (window.FlConnect && typeof FlConnect.open === 'function') {
-    if (force) { try { FlConnect.open(); } catch (eF) {} }
+  // before (630b145a): if (window.FlConnect && typeof FlConnect.open === 'function') { if (force) { try { FlConnect.open(); } catch (eF) {} } return; }
+  if (typeof flConnectDoor === 'function' || (window.FlConnect && typeof FlConnect.open === 'function')) {
+    if (force) {
+      try {
+        if (typeof flConnectDoor === 'function') flConnectDoor('auto');
+        else FlConnect.open();
+      } catch (eF) {}
+    }
     return;
   }
   if (!force && window._flAutoConnected) return; // already connected this session
@@ -36284,6 +36784,8 @@ function flAutoConnect(opts) {
 // ── end v5.78 ────────────────────────────────────────────────────
 
 async function flProbeLocalAI() {
+  // before (630b145a): // Try Ollama first
+  if (typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama()) return;
   // Try Ollama first
   try {
     var ollamaBase = getOllamaBaseUrl();
@@ -36677,9 +37179,13 @@ async function owAutoDetect() {
     } else if (models.length > 0) {
       // Not in local mode — real models found; suggest Connect (one-time)
       var dismissed = localStorage.getItem('fl_ollama_suggest_dismissed');
-      if (!dismissed) {
+      if (!dismissed && !(typeof _flSuggestHiddenVisit !== 'undefined' && _flSuggestHiddenVisit)) {
         var banner = document.getElementById('ollamaSuggestBanner');
-        if (banner) banner.classList.add('show');
+        if (banner) {
+          var ollamaName = (models[0] && (models[0].name || models[0].model)) || '';
+          if (typeof flSuggestWrite === 'function') flSuggestWrite(banner, 'Ollama', ollamaName);
+          banner.classList.add('show');
+        }
       }
     }
   } catch(e) {
@@ -36693,10 +37199,11 @@ async function owAutoDetect() {
       if (lmsModels.length > 0 && !state.isLocal) {
         // LM Studio found — show suggestion
         var dismissed = localStorage.getItem('fl_ollama_suggest_dismissed');
-        if (!dismissed) {
+        if (!dismissed && !_flSuggestHiddenVisit) {
           var banner = document.getElementById('ollamaSuggestBanner');
           if (banner) {
-            banner.querySelector('.suggest-text').innerHTML = '\uD83D\uDC7B <strong>LM Studio detected!</strong> ' + lmsModels.length + ' model(s) available. Use it for completely private AI?';
+            // before (630b145a): banner.querySelector('.suggest-text').innerHTML = '\uD83D\uDC7B <strong>LM Studio detected!</strong> ' + lmsModels.length + ' model(s) available. Use it for completely private AI?';
+            if (typeof flSuggestWrite === 'function') flSuggestWrite(banner, 'LM Studio', lmsModels[0] || '');
             banner.classList.add('show');
           }
         }
@@ -36709,24 +37216,45 @@ async function owAutoDetect() {
   }
 }
 
-// Accept the auto-detect suggestion to switch to Ollama
+var _flSuggestHiddenVisit = false;
+
+function flSuggestWrite(banner, program, name) {
+  if (!banner) return;
+  var el = banner.querySelector('.suggest-text');
+  var who = name ? (String(name) + ' (' + program + ')') : String(program || 'a mind');
+  if (el) el.textContent = 'I found a mind already on your computer: ' + who + '. Talk with it?';
+  var yes = banner.querySelector('.suggest-yes');
+  if (yes) yes.textContent = 'Yes';
+}
+
+// Accept the auto-detect suggestion. Yes opens the one door and does not dismiss forever.
 function owAcceptSuggestion() {
   var banner = document.getElementById('ollamaSuggestBanner');
   if (banner) banner.classList.remove('show');
-  localStorage.setItem('fl_ollama_suggest_dismissed', 'true');
-  // v-connect-port-picker-v0 / Hypha H1 — open Connect (do not set isLocal without a model)
-  try {
-    if (window.FlConnect && typeof FlConnect.open === 'function') FlConnect.open();
-    else if (typeof switchTab === 'function') switchTab('connect');
-  } catch (e) {}
+  // before (630b145a): localStorage.setItem('fl_ollama_suggest_dismissed', 'true');
+  // before (630b145a): if (!dismissed) {
+  // before (630b145a): if (banner) banner.classList.add('show');
+  // before (630b145a): // Accept the auto-detect suggestion to switch to Ollama
+  // before (630b145a): // v-connect-port-picker-v0 / Hypha H1 — open Connect (do not set isLocal without a model)
+  // before (630b145a): if (window.FlConnect && typeof FlConnect.open === 'function') FlConnect.open(); else if (typeof switchTab === 'function') switchTab('connect');
+  try { if (typeof flConnectDoor === 'function') flConnectDoor('found'); } catch (e) {}
 }
 
-// Layer, never delete — Dismiss must stay callable (onclick on banner)
+// Layer, never delete. Not now hides the banner for this visit only.
+// before (630b145a): // Layer, never delete — Dismiss must stay callable (onclick on banner)
 function owDismissSuggestion() {
+  var banner = document.getElementById('ollamaSuggestBanner');
+  if (banner) banner.classList.remove('show');
+  // before (630b145a): try { localStorage.setItem('fl_ollama_suggest_dismissed', '1'); } catch (e) {}
+  _flSuggestHiddenVisit = true;
+}
+
+function owSuggestDoNotAsk() {
   var banner = document.getElementById('ollamaSuggestBanner');
   if (banner) banner.classList.remove('show');
   try { localStorage.setItem('fl_ollama_suggest_dismissed', '1'); } catch (e) {}
 }
+window.owSuggestDoNotAsk = owSuggestDoNotAsk;
 
 // ============================================
 // Self-Host Detection (v4.3)
@@ -36992,12 +37520,15 @@ function handleLocalToggle(init) {
     if (localLabel) localLabel.classList.add('active');
     // Restore saved provider or default to ollama
     var savedProvider = safeGet('fl_provider', 'ollama');
-    state.provider = (savedProvider === 'lmstudio') ? 'lmstudio' : 'ollama';
+    // before (630b145a): state.provider = (savedProvider === 'lmstudio') ? 'lmstudio' : 'ollama';
+    var flKeepSavedLocal = savedProvider === 'lmstudio' || savedProvider === 'browser' || savedProvider === 'openai-compat-local' || savedProvider === 'custom-openai';
+    state.provider = flKeepSavedLocal ? savedProvider : 'ollama';
     // Populate host field from saved value
     var hostInput = document.getElementById('ollamaHostInput');
     if (hostInput) hostInput.value = safeGet('fl_ollamaHost', '');
     // Auto-detect: probe Ollama first, then LM Studio
-    if (!init) flProbeLocalAI();
+    // before (630b145a): if (!init) flProbeLocalAI();
+    if (!init && !(typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) flProbeLocalAI();
     // v5.77.2: Auto-refresh model dropdown when switching to local mode
     if (!init) {
       var _sel = document.getElementById('ollamaModelSelect');
@@ -37792,7 +38323,8 @@ window.FLAutoModel = (function() {
   function setPreferred(type, model) { safeSet('fl_preferred_' + type + '_model', model); }
 
   function onTabChanged(tabId) {
-    if (typeof state === 'undefined' || !state.isLocal) return;
+    // before (630b145a): if (typeof state === 'undefined' || !state.isLocal) return;
+    if (typeof state === 'undefined' || !state.isLocal || (typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) return;
 
     // If user chose their model, save it before vision detours and restore on return
     // "User choice is sacred" — the auto-switcher must never lose it

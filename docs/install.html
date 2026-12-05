@@ -550,6 +550,7 @@ details[open] summary::before{
       <div class="step-num">2</div>
       <div class="step-content">
         <h3>Make it executable and run</h3>
+        <p>The easy way first: open Connect and say Yes (Bridge or Desktop), then use this only if that did not work.</p>
         <p>Open a terminal and run: <code>chmod +x ~/Downloads/install-freelattice.sh && ~/Downloads/install-freelattice.sh</code></p>
       </div>
     </div>
@@ -660,6 +661,7 @@ details[open] summary::before{
         <li>Confirm <strong>Open</strong> when asked. You only do this once for that copy.</li>
       </ol>
       <p><strong>Alternate:</strong> Right-click the app → <strong>Open</strong> → <strong>Open</strong> in the dialog.</p>
+      <p>The easy way first: open Connect and say Yes (Bridge or Desktop), then use this only if that did not work.</p>
       <p><strong>Power users (optional):</strong> clear quarantine after placing the app in Applications:</p>
       <pre><code>xattr -cr /Applications/FreeLattice.app</code></pre>
       <p style="font-size:0.85rem;color:var(--text-muted);">If the app lives elsewhere, use that path instead. Full Mac guide: <a href="install-mac.html">install-mac.html</a>.</p>
@@ -669,6 +671,7 @@ details[open] summary::before{
   <details>
     <summary>Ollama CORS errors / "Failed to fetch" in browser console</summary>
     <div class="details-body">
+      <p>The easy way first: open Connect and say Yes (Bridge or Desktop), then use this only if that did not work.</p>
       <p>The installer configures CORS automatically, but if you're running manually:</p>
       <p><strong>Windows:</strong></p>
       <pre><code>setx OLLAMA_ORIGINS "https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:*"</code></pre>

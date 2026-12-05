@@ -158,7 +158,8 @@
       localStorage.setItem('fl_bridgePort', String(port));
       if (!isAlpha()) {
         localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
-        localStorage.setItem('fl_provider', 'ollama');
+        // before (630b145a): localStorage.setItem('fl_provider', 'ollama');
+        if (!(root.flSavedMindIsNotOllama && root.flSavedMindIsNotOllama())) localStorage.setItem('fl_provider', 'ollama');
       }
     } catch (e0) {}
     try {
