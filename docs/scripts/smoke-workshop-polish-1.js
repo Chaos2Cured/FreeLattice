@@ -48,7 +48,7 @@ const appMd5 = crypto.createHash('md5').update(app, 'utf8').digest('hex');
 // before (68c4ccda): assert.strictEqual(appMd5, 'e31c7a88789cb6f90c28f3db7183bb91', 'app.html md5 matches LOCK pin');
 // before (630b145a): assert.strictEqual(appMd5, '71b9eb58d8fcc01acdf53143e22e4f81', 'app.html md5 matches LOCK pin');
 // before (630b145a): assert.strictEqual(appMd5, '9248bd0f419c7fdc599b891155ed7cdb', 'app.html md5 matches LOCK pin');
-assert.strictEqual(appMd5, '053a28f15232fe45f44386160718cf1f', 'app.html md5 matches LOCK pin');
+assert.strictEqual(appMd5, 'c1b862ad07a731b8bcdb7ca78c80d920', 'app.html md5 matches LOCK pin');
 
 const lockJson = JSON.parse(lock);
 const appRows = lockJson.files['docs/app.html'];

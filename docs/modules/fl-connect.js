@@ -155,9 +155,11 @@
     if (!port || port === 11434) return null;
     var base = 'http://127.0.0.1:' + port;
     try {
-      localStorage.setItem('fl_bridgePort', String(port));
+      // before (f99ea3db): localStorage.setItem('fl_bridgePort', String(port));
+      if (!(root.flSavedMindIsNotOllama && root.flSavedMindIsNotOllama())) localStorage.setItem('fl_bridgePort', String(port));
       if (!isAlpha()) {
-        localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
+        // before (f99ea3db): localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
+        if (!(root.flSavedMindIsNotOllama && root.flSavedMindIsNotOllama())) localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
         // before (630b145a): localStorage.setItem('fl_provider', 'ollama');
         if (!(root.flSavedMindIsNotOllama && root.flSavedMindIsNotOllama())) localStorage.setItem('fl_provider', 'ollama');
       }
@@ -869,11 +871,20 @@
       try { got = await scanFetchJson(fetchImpl, url, ms); }
       catch (eGet) { got = { kind: 'miss' }; }
       if (got && got.kind === 'ok') {
-        var found = shape === 'v1' ? namesFromV1(got.data) : namesFromTags(got.data);
+        // before (f99ea3db): var found = shape === 'v1' ? namesFromV1(got.data) : namesFromTags(got.data);
+        // before (f99ea3db): return { answered: true, row: { port: port, shape: shape, label: label, models: found, blocked: false, base: base } };
+        if (shape === 'v1') {
+          var v1names = namesFromV1(got.data);
+          if (!v1names.length) return { answered: true, row: null };
+          return { answered: true, row: { port: port, shape: shape, label: label, models: v1names, blocked: false, base: base } };
+        }
+        var found = namesFromTags(got.data);
         return { answered: true, row: { port: port, shape: shape, label: label, models: found, blocked: false, base: base } };
       }
       if (got && got.kind === 'http') return { answered: true, row: null };
       if (await scanDoorAnswers(fetchImpl, url, ms)) {
+        // before (f99ea3db): return { answered: true, row: { port: port, shape: shape, label: label, models: [], blocked: true, base: base } };
+        if (shape === 'v1' && port !== 1234) return { answered: true, row: null };
         return { answered: true, row: { port: port, shape: shape, label: label, models: [], blocked: true, base: base } };
       }
     } catch (eDoor) {}

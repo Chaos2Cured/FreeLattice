@@ -15737,6 +15737,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
   #ollamaSuggestBanner .ollama-suggest-actions { flex: 0 0 auto; scroll-margin-bottom: calc(64px + 148px + 56px + env(safe-area-inset-bottom, 0px) + 8px); }
   #ollamaSuggestBanner .suggest-yes,
   #ollamaSuggestBanner .suggest-dismiss { min-height: 44px; padding: 4px 10px; }
+  #ollamaSuggestBanner .suggest-dismiss { position: relative; z-index: 1100; }
 }
 </style>
 <link rel="stylesheet" href="css/play-room.css" id="fl-play-room-css">
@@ -29280,7 +29281,11 @@ const FlOnboarding = (function() {
     // Don't show during welcome experience
     var welcomeOverlay = document.getElementById('welcomeOverlay');
     if (welcomeOverlay && !welcomeOverlay.classList.contains('welcome-gone')) return;
+    var frontDoor = document.getElementById('flWelcomeOverlay');
+    if (frontDoor && (frontDoor.classList.contains('fl-welcome-visible') || (frontDoor.style.display && frontDoor.style.display !== 'none'))) return;
     setTimeout(function() {
+      var laterDoor = document.getElementById('flWelcomeOverlay');
+      if (laterDoor && (laterDoor.classList.contains('fl-welcome-visible') || (laterDoor.style.display && laterDoor.style.display !== 'none'))) return;
       toast.classList.add('fl-toast-show');
     }, 2000);
   }
@@ -32631,9 +32636,13 @@ function flHasOneMindConnected() {
 }
 
 function flSavedMindIsNotOllama() {
-  // v-connect-yes-no-bridge-v0.1: read only. Automatic paths skip a saved mind that is not Ollama.
+  // before (f99ea3db): // v-connect-yes-no-bridge-v0.1: read only. Automatic paths skip a saved mind that is not Ollama.
+  // v-connect-yes-no-bridge-v0.1: read only. A saved mind is a stored fl_provider. The in-memory default is not a choice.
+  // before (f99ea3db): var p = '';
+  // before (f99ea3db): try { p = (typeof state !== 'undefined' && state && state.provider) || localStorage.getItem('fl_provider') || ''; } catch (e) {}
+  // before (f99ea3db): return !!p && p !== 'ollama';
   var p = '';
-  try { p = (typeof state !== 'undefined' && state && state.provider) || localStorage.getItem('fl_provider') || ''; } catch (e) {}
+  try { p = localStorage.getItem('fl_provider') || ''; } catch (e) {}
   return !!p && p !== 'ollama';
 }
 window.flSavedMindIsNotOllama = flSavedMindIsNotOllama;
@@ -32717,6 +32726,7 @@ function flOpenConnectPlay(source) {
       } catch (eSt) {}
     }
   } else if (flHasOneMindConnected()) {
+    // before (630b145a): var name = '';
     if (typeof flPlayShowReceipt === 'function') flPlayShowReceipt();
     else flPlayShow('done');
   } else {
@@ -32733,7 +32743,9 @@ function flConnectDoor(source) {
   try {
     if (typeof flOpenConnectPlay === 'function') {
       // found stays found so the banner shows welcome first. Every other non-gate source is the one door.
-      flOpenConnectPlay(source === 'gate' ? 'gate' : (source === 'found' ? 'found' : 'door'));
+      // before (f99ea3db): flOpenConnectPlay(source === 'gate' ? 'gate' : (source === 'found' ? 'found' : 'door'));
+      if (source === 'toggle') flOpenConnectPlay('toggle');
+      else flOpenConnectPlay(source === 'gate' ? 'gate' : (source === 'found' ? 'found' : 'door'));
       return true;
     }
   } catch (e) {}
@@ -32834,7 +32846,10 @@ function flPlayRouteFromGroups(groups) {
   for (i = 0; i < groups.length; i++) {
     g = groups[i] || {};
     if (g.blocked) {
-      if (g.shape === 'v1' && !blockedV1) blockedV1 = g;
+      var doorPort = parseInt(g.port, 10);
+      // before (f99ea3db): if (g.shape === 'v1' && !blockedV1) blockedV1 = g;
+      // A blocked read is LM Studio only on its own port. A leftover listener is not.
+      if (g.shape === 'v1' && doorPort === 1234 && !blockedV1) blockedV1 = g;
       else if (g.shape !== 'v1' && !blockedOther) blockedOther = g;
       continue;
     }
@@ -33103,10 +33118,13 @@ async function flPlayProbe() {
   _flPlayModels = models;
   _flPlaySource = (result && result.source) || 'ollama';
   if (stateName === '2a' && models.length === 1) { flPlayFillFound(models[0]); flPlayShow('found'); return; }
+  // before (630b145a): if (stateName === '2a' && models.length) {
+  // before (630b145a): flPlayFillChips(models);
   if (stateName === '2a' && models.length) { flPlayFillChips(models); flPlayShow('minds'); return; }
   if (stateName === '2b') { flPlayShowCors(false); return; }
   if (stateName === '2e') { flPlayShow('getmodel'); return; }
   // before (630b145a): empty messages named a failure. Nothing at all has no error line.
+  // before (630b145a): if (stateName === '2d') {
   // before (630b145a): // 2c LNA · 2d down · 2e empty → soft empty
   // before (630b145a): var emptyMsg = document.getElementById('fl-play-empty-msg');
   // before (630b145a): if (emptyMsg) {
@@ -33294,8 +33312,10 @@ function flRememberHelpedBridge(port) {
   if (!port || port === 11434) return null;
   _flBridgeLivePort = port;
   try {
-    localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
-    localStorage.setItem('fl_bridgePort', String(port));
+    // before (f99ea3db): localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
+    // before (f99ea3db): localStorage.setItem('fl_bridgePort', String(port));
+    if (!(typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) localStorage.setItem('fl_ollamaHost', '127.0.0.1:' + port);
+    if (!(typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) localStorage.setItem('fl_bridgePort', String(port));
     // before (630b145a): localStorage.setItem('fl_provider', 'ollama');
     if (!(typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama())) localStorage.setItem('fl_provider', 'ollama');
   } catch (e0) {}
@@ -36497,7 +36517,10 @@ window.FLBoxPointer = (function() {
     }
   }
 
-  async function probe(raw) {
+  // before (f99ea3db): async function probe(raw) {
+  async function probe(raw, opts) {
+    opts = opts || {};
+    var apply = opts.apply !== false;
     var input = document.getElementById('flBoxPointerInput');
     var fromInput = (raw != null) ? raw : ((input && input.value) || '');
     var norm = normalize(fromInput);
@@ -36511,7 +36534,8 @@ window.FLBoxPointer = (function() {
       _kind = 'ollama';
       if (input && !input.value) input.placeholder = 'localhost:11434 or 192.168.1.50';
     } else {
-      persist(norm);
+      // before (f99ea3db): persist(norm);
+      if (apply) persist(norm);
     }
     paint('idle', 'Checking\u2026');
     var probes = [];
@@ -36530,13 +36554,15 @@ window.FLBoxPointer = (function() {
       if (ready.type === 'openai-compat' && norm.kind === 'ollama') {
         norm.kind = 'openai-compat';
       }
-      applyReady(norm, ready.models);
+      // before (f99ea3db): applyReady(norm, ready.models);
+      if (apply) applyReady(norm, ready.models);
       var n = (ready.models && ready.models.length) ? ready.models.length : 0;
       paint('ready', n ? (n + ' model' + (n === 1 ? '' : 's')) : 'Connected');
       return { status: 'ready', host: host, kind: norm.kind, models: ready.models || [] };
     }
     if (cors) {
-      persist(norm);
+      // before (f99ea3db): persist(norm);
+      if (apply) persist(norm);
       paint('cors-blocked', 'CORS blocked');
       try {
         if (window.InferenceRouter && InferenceRouter.setStatus) {
@@ -36545,7 +36571,8 @@ window.FLBoxPointer = (function() {
       } catch (e) {}
       return { status: 'cors-blocked', host: host, kind: norm.kind, models: [] };
     }
-    persist(norm);
+    // before (f99ea3db): persist(norm);
+    if (apply) persist(norm);
     paint('unreachable', 'Not reached');
     return { status: 'unreachable', host: host, kind: norm.kind, models: [] };
   }
@@ -36608,7 +36635,11 @@ window.FLBoxPointer = (function() {
       statusEl.setAttribute('data-fl-box-bound', '1');
       statusEl.addEventListener('click', onStatusTap);
     }
-    if (input && input.value) probe(input.value);
+    if (input && input.value) {
+      // before (f99ea3db): if (input && input.value) probe(input.value);
+      var holdMind = (typeof flSavedMindIsNotOllama === 'function' && flSavedMindIsNotOllama());
+      return probe(input.value, { apply: !holdMind });
+    }
   }
 
   return {

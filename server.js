@@ -15,7 +15,19 @@ const ROOT = __dirname; // Serve files from the same folder as this script
 const OLLAMA_HOST = process.env.OLLAMA_HOST || 'http://localhost:11434';
 // before (630b145a): server.listen(PORT, '0.0.0.0', ...)
 const SHARE = process.env.FREELATTICE_SHARE === '1' || process.argv.indexOf('--share') !== -1;
-const HOST = SHARE ? '0.0.0.0' : (process.env.HOST || '127.0.0.1');
+// before (f99ea3db): const HOST = SHARE ? '0.0.0.0' : (process.env.HOST || '127.0.0.1');
+function hostIsLoopback(value) {
+  var v = String(value || '').trim();
+  return v === '127.0.0.1' || v === 'localhost' || v === '::1' || v === '[::1]';
+}
+var askedHost = process.env.HOST || '127.0.0.1';
+var HOST = '127.0.0.1';
+if (SHARE) HOST = '0.0.0.0';
+else if (hostIsLoopback(askedHost)) HOST = askedHost;
+else {
+  console.warn('HOST is ' + askedHost + ' without --share. That would open every interface. Binding 127.0.0.1. Run again with --share to open this on your WiFi.');
+  HOST = '127.0.0.1';
+}
 
 function originAllowed(origin, requestHost) {
   if (!origin) return false;
@@ -27,6 +39,9 @@ function originAllowed(origin, requestHost) {
 }
 
 function corsHeaders(req) {
+  // before (630b145a): // Add CORS headers
+  // before (630b145a): responseHeaders['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
+  // before (630b145a): responseHeaders['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
   var headers = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -145,6 +160,8 @@ function proxyToOllama(req, res, ollamaPath) {
 
     proxyReq.on('error', (err) => {
       // before (630b145a): 'Access-Control-Allow-Origin': '*'
+      // before (630b145a): res.writeHead(502, {
+      // before (630b145a): 'Content-Type': 'application/json',
       res.writeHead(502, Object.assign({ 'Content-Type': 'application/json' }, corsHeaders(req)));
       res.end(JSON.stringify({
         error: 'Ollama proxy error: Could not connect to Ollama at ' + OLLAMA_HOST,
@@ -163,6 +180,9 @@ function proxyToOllama(req, res, ollamaPath) {
 // --- Create the server ---
 const server = http.createServer((req, res) => {
   // before (630b145a): res.setHeader('Access-Control-Allow-Origin', '*');
+  // before (630b145a): // CORS headers — allows API calls from any origin
+  // before (630b145a): res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  // before (630b145a): res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   var pageCors = corsHeaders(req);
   Object.keys(pageCors).forEach(function (key) { res.setHeader(key, pageCors[key]); });
 
@@ -224,14 +244,18 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, async () => {
   const localIP = getLocalIP();
   console.log('');
+  // before (630b145a): console.log('  🌐 FreeLattice Server running!');
+  // before (630b145a): console.log('');
   console.log('  FreeLattice Server running!');
   console.log('');
   // before (630b145a): console.log('     Local:   http://localhost:' + PORT);
   // before (630b145a): console.log('     Network: http://' + localIP + ':' + PORT);
   console.log('     Local: http://127.0.0.1:' + PORT);
   if (HOST === '0.0.0.0') {
+    // before (f99ea3db): console.log('     Network: http://' + localIP + ':' + PORT);
+    // before (f99ea3db): console.log('     Anyone on that WiFi could then open this page and use your Ollama through it.');
+    console.log('     This is open on your WiFi at http://' + localIP + ':' + PORT + '. Anyone on that WiFi could then open this page and use your Ollama through it.');
     console.log('     Network: http://' + localIP + ':' + PORT);
-    console.log('     Anyone on that WiFi could then open this page and use your Ollama through it.');
     console.log('     The /ollama proxy is open to that network.');
   } else {
     console.log('     To open this on your phone on the same WiFi, run again with --share. Anyone on that WiFi could then open this page and use your Ollama through it.');

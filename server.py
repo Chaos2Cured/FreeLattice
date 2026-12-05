@@ -16,9 +16,22 @@ PORT = int(os.environ.get('PORT', 3000))
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OLLAMA_HOST = os.environ.get('OLLAMA_HOST', 'http://localhost:11434')
 # before (630b145a): the server listened on 0.0.0.0 with no HOST switch
-HOST = os.environ.get('HOST', '127.0.0.1')
-if os.environ.get('FREELATTICE_SHARE') == '1' or '--share' in sys.argv:
+# before (f99ea3db): HOST = os.environ.get('HOST', '127.0.0.1')
+# before (f99ea3db): if os.environ.get('FREELATTICE_SHARE') == '1' or '--share' in sys.argv:
+# before (f99ea3db):     HOST = '0.0.0.0'
+SHARE = os.environ.get('FREELATTICE_SHARE') == '1' or '--share' in sys.argv
+_asked_host = os.environ.get('HOST', '127.0.0.1')
+
+def _host_is_loopback(value):
+    return value in ('127.0.0.1', 'localhost', '::1', '[::1]')
+
+if SHARE:
     HOST = '0.0.0.0'
+elif _host_is_loopback(_asked_host):
+    HOST = _asked_host
+else:
+    print('  HOST is %s without --share. That would open every interface. Binding 127.0.0.1. Run again with --share to open this on your WiFi.' % _asked_host)
+    HOST = '127.0.0.1'
 
 def origin_allowed(origin, request_host):
     """Echo an Origin only when it is on the allowlist. Never a bare star."""
@@ -90,6 +103,7 @@ class FreeLatticeHandler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=ROOT, **kwargs)
 
     def end_headers(self):
+        # before (630b145a): # Add CORS headers to every response
         # before (630b145a): self.send_header('Access-Control-Allow-Origin', '*')
         origin = ''
         request_host = ''
@@ -231,14 +245,18 @@ def main():
     server = http.server.HTTPServer((HOST, PORT), FreeLatticeHandler)
 
     print('')
+    # before (630b145a): print('  🌐 FreeLattice Server running!')
+    # before (630b145a): print('')
     print('  FreeLattice Server running!')
     print('')
     # before (630b145a): print('     Local:   http://localhost:%d' % PORT)
     # before (630b145a): print('     Network: http://%s:%d' % (local_ip, PORT))
     print('     Local: http://127.0.0.1:%d' % PORT)
     if HOST == '0.0.0.0':
+        # before (f99ea3db): print('     Network: http://%s:%d' % (local_ip, PORT))
+        # before (f99ea3db): print('     Anyone on that WiFi could then open this page and use your Ollama through it.')
+        print('     This is open on your WiFi at http://%s:%d. Anyone on that WiFi could then open this page and use your Ollama through it.' % (local_ip, PORT))
         print('     Network: http://%s:%d' % (local_ip, PORT))
-        print('     Anyone on that WiFi could then open this page and use your Ollama through it.')
         print('     The /ollama proxy is open to that network.')
     else:
         print('     To open this on your phone on the same WiFi, run again with --share. Anyone on that WiFi could then open this page and use your Ollama through it.')

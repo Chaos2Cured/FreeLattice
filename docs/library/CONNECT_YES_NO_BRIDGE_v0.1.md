@@ -54,3 +54,15 @@ Left in place: FlConnect.open itself, the More card, the #connect deep link, the
 - quickConnect still writes `fl_api_key` in plain text. Flagged, not changed.
 - webSecurity:false on the Desktop main window. Pre-existing, not changed.
 - The Gathering's "Find local minds" stays Ollama-only. Those twin files were not edited.
+
+## Follow-on, same draft
+
+A saved mind stays that mind after a reload. The automatic address probe may paint a status. It does not apply a ready mind when the stored provider is not Ollama. The helped Bridge does not write the address or the port onto that saved mind. A person's own Enter, blur, or Use channel tap still may.
+
+The address box stays inside the closed Advanced strip. The calm row no longer moves it out.
+
+"LM Studio is on" needs a real `/v1/models` body, a JSON object whose data array has id or name. A blocked read may show that card only on port 1234. A leftover listener on another port is not LM Studio.
+
+A saved mind is a stored `fl_provider` that is not empty and is not Ollama. The in-memory default groq is not a choice, and no new key was added. A first visit may auto-connect to the helped Bridge again, because nobody has chosen yet.
+
+Still open, and not part of this follow-on: the bubble still says AI; connected still means saved, not live; at 390 the fixed mobile nav can cover the bottom bar; `fl_selected_model` can go stale; mesh replies can still have no stamp; `fl_roundtable_seats` is unchanged.

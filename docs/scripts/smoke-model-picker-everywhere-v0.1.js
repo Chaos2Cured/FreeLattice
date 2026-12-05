@@ -1115,7 +1115,7 @@ async function check(n, fn) {
     // before (630b145a): const nowConnect = fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'));
     // before (630b145a): assert.ok(mainConnect.equals(nowConnect), 'fl-connect.js md5 unchanged');
     const nowConnect = fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'));
-    assert.strictEqual(crypto.createHash('md5').update(nowConnect).digest('hex'), 'd753b7f3f52861e315eb2d342028fc26', 'fl-connect.js saved-mind guard');
+    assert.strictEqual(crypto.createHash('md5').update(nowConnect).digest('hex'), '505285fad6538578e5df99e6861f5b98', 'fl-connect.js saved-mind guard');
     const modal = extractFn(app, 'window.openProviderModal = function(opts)', 'function detectProvider');
     const gate = extractFn(app, 'function flPlayGateProvider()', 'function flPlaySetOpen');
     const has = extractFn(app, 'function flHasOneMindConnected()', 'function flPlayGateProvider');

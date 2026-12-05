@@ -94,6 +94,7 @@ function freshContext() {
     Promise,
     AbortSignal,
     AbortController,
+    URL,
     Date,
     JSON,
     Math,
@@ -869,7 +870,13 @@ check(1, 'preferHelpedBridge skips the provider write when the saved mind is not
   const body = extractBalanced(connectSrc, 'function preferHelpedBridge(port)');
   assert.ok(body.indexOf("before (630b145a): localStorage.setItem('fl_provider', 'ollama')") !== -1);
   assert.ok(body.indexOf('root.flSavedMindIsNotOllama && root.flSavedMindIsNotOllama()') !== -1);
-  assert.ok(body.indexOf("localStorage.setItem('fl_ollamaHost'") !== -1);
+  assert.ok(body.indexOf("before (f99ea3db): localStorage.setItem('fl_ollamaHost'") !== -1);
+  assert.ok(body.indexOf("before (f99ea3db): localStorage.setItem('fl_bridgePort'") !== -1);
+  const live = stripLineComments(body);
+  const hostAt = live.indexOf("localStorage.setItem('fl_ollamaHost'");
+  const portAt = live.indexOf("localStorage.setItem('fl_bridgePort'");
+  assert.ok(hostAt !== -1 && live.slice(Math.max(0, hostAt - 160), hostAt).indexOf('flSavedMindIsNotOllama') !== -1);
+  assert.ok(portAt !== -1 && live.slice(Math.max(0, portAt - 160), portAt).indexOf('flSavedMindIsNotOllama') !== -1);
 });
 
 check(1, 'an LM Studio tap in the Play lab and the Connect card uses flMindPick', function () {
@@ -917,6 +924,202 @@ check(5, 'the Play lab pull command sits under a closed Advanced strip', functio
 check(5, 'settings step 3 offers Get a model through the existing picker', function () {
   assert.ok(app.indexOf('id="owGetModel"') !== -1);
   assert.ok(app.indexOf('FlModelPicker.openGet(this)') !== -1);
+});
+
+function boxPointerSource() {
+  const start = app.indexOf('window.FLBoxPointer = (function()');
+  const end = app.indexOf('})();', start);
+  assert.ok(start !== -1 && end !== -1, 'FLBoxPointer');
+  return app.slice(start, end + 5);
+}
+
+function armBox(ctx, value) {
+  ctx._boxInput = {
+    value: value,
+    placeholder: '',
+    addEventListener: function () {}
+  };
+  ctx._boxStatus = {
+    textContent: '',
+    title: '',
+    setAttribute: function (k, v) { this[k] = v; },
+    getAttribute: function (k) { return this[k] || null; },
+    addEventListener: function () {}
+  };
+  const baseGet = ctx.document.getElementById.bind(ctx.document);
+  ctx.document.getElementById = function (id) {
+    if (id === 'flBoxPointerInput') return ctx._boxInput;
+    if (id === 'flBoxPointerStatus') return ctx._boxStatus;
+    if (id === 'ollamaHostInput') return { value: '' };
+    return baseGet(id);
+  };
+  if (!ctx.FLBoxPointer) vm.runInContext(boxPointerSource(), ctx);
+}
+
+check(1, 'an automatic init probe does not flip a saved non-Ollama mind', async function () {
+  const kinds = ['lmstudio', 'groq', 'browser', 'compat'];
+  const hosts = ['127.0.0.1:11435', '192.168.1.50:11434'];
+  for (let i = 0; i < kinds.length; i++) {
+    for (let h = 0; h < hosts.length; h++) {
+      const ctx = freshContext();
+      applySeed(ctx, kinds[i]);
+      const before = snap(ctx);
+      ctx.localStorage.setItem('fl_ollamaHost', hosts[h]);
+      armBox(ctx, hosts[h]);
+      const held = await ctx.FLBoxPointer.init();
+      assert.strictEqual(held && held.status, 'ready', kinds[i] + ' ' + hosts[h] + ' probe');
+      const after = snap(ctx);
+      assert.strictEqual(after.stored, before.stored, kinds[i] + ' ' + hosts[h] + ' provider');
+      assert.strictEqual(after.state, before.state, kinds[i] + ' state');
+      assert.strictEqual(ctx.state.ollamaModel, before.model, kinds[i] + ' model');
+      assert.ok(!(after.source === 'user' && after.state === 'ollama'), kinds[i] + ' user source ' + after.source);
+    }
+  }
+  const oll = freshContext();
+  applySeed(oll, 'ollama');
+  oll.localStorage.setItem('fl_ollamaHost', '127.0.0.1:11435');
+  armBox(oll, '127.0.0.1:11435');
+  const probed = await oll.FLBoxPointer.init();
+  assert.strictEqual(oll.state.provider, 'ollama');
+  assert.ok(probed && probed.status === 'ready', 'ollama probe ' + JSON.stringify(probed));
+  assert.strictEqual(oll.FLActiveModel.get().source, 'user');
+  const tap = freshContext();
+  applySeed(tap, 'groq');
+  armBox(tap, '127.0.0.1:11435');
+  tap.FLBoxPointer.commitFromInput();
+  await settle();
+  assert.strictEqual(tap.state.provider, 'ollama', 'a person blur still applies');
+  assert.strictEqual(tap.FLActiveModel.get().source, 'user');
+});
+
+check(1, 'a saved non-Ollama mind does not receive the helped address, and a first visit may', function () {
+  const saved = freshContext();
+  applySeed(saved, 'groq');
+  const host = saved.localStorage.getItem('fl_ollamaHost');
+  const port = saved.localStorage.getItem('fl_bridgePort');
+  saved.flRememberHelpedBridge(11435);
+  saved.FlConnect.preferHelpedBridge(11435);
+  assert.strictEqual(saved.localStorage.getItem('fl_ollamaHost'), host);
+  assert.strictEqual(saved.localStorage.getItem('fl_bridgePort'), port);
+  assert.strictEqual(saved.localStorage.getItem('fl_provider'), 'groq');
+  const first = freshContext();
+  first.localStorage = makeStore({});
+  first.state = { isLocal: false, provider: 'groq', ollamaModel: '', apiKey: null, chatHistory: [] };
+  assert.strictEqual(first.flSavedMindIsNotOllama(), false);
+  first.flRememberHelpedBridge(11435);
+  assert.strictEqual(first.localStorage.getItem('fl_ollamaHost'), '127.0.0.1:11435');
+  assert.strictEqual(first.localStorage.getItem('fl_bridgePort'), '11435');
+  const tap = freshContext();
+  applySeed(tap, 'lmstudio');
+  tap.flUseBridge();
+  assert.strictEqual(tap.localStorage.getItem('fl_provider'), 'ollama');
+  assert.strictEqual(tap.localStorage.getItem('fl_ollamaHost'), '127.0.0.1:11435');
+  assert.ok(tap.localStorage.getItem('fl_bridgePort'));
+});
+
+check(1, 'a stored provider is a saved mind and the default groq is not', function () {
+  const ctx = freshContext();
+  ctx.localStorage = makeStore({});
+  ctx.state = { provider: 'groq' };
+  assert.strictEqual(ctx.flSavedMindIsNotOllama(), false);
+  ['groq', 'lmstudio', 'browser', 'openai-compat-local'].forEach(function (p) {
+    ctx.localStorage = makeStore({ fl_provider: p });
+    ctx.state = { provider: 'groq' };
+    assert.strictEqual(ctx.flSavedMindIsNotOllama(), true, p);
+  });
+  ctx.localStorage = makeStore({ fl_provider: 'ollama' });
+  assert.strictEqual(ctx.flSavedMindIsNotOllama(), false);
+  const body = extractBalanced(app, 'function flSavedMindIsNotOllama()');
+  assert.ok(body.indexOf("before (f99ea3db): try { p = (typeof state !== 'undefined' && state && state.provider)") !== -1);
+  assert.ok(stripLineComments(body).indexOf('state.provider') === -1);
+});
+
+check(3, 'the address box stays inside the closed Advanced strip', function () {
+  [app, read('index.html')].forEach(function (html) {
+    insideClosedDetails(html, 'id="flBoxPointer"');
+    const i = html.indexOf('id="flBoxPointer"');
+    const adv = html.lastIndexOf('id="fl-box-advanced"', i);
+    assert.ok(adv !== -1 && adv < i);
+  });
+  const clarity = read('docs/modules/chat-bottom-clarity.js');
+  assert.ok(clarity.indexOf("before (f99ea3db): place('flBoxPointer', calm);") !== -1);
+  assert.ok(stripLineComments(clarity).indexOf("place('flBoxPointer'") === -1);
+});
+
+check(3, 'a leftover blocked port is not the LM Studio card, and port 1234 still can be', async function () {
+  const leftover = routeCtx([{ port: 5000, shape: 'v1', models: [], blocked: true, base: 'http://127.0.0.1:5000' }]);
+  await leftover.flPlayProbe();
+  assert.ok(leftover._shown.indexOf('cors') === -1, leftover._shown.join(','));
+  assert.notStrictEqual(leftover._cors, true);
+  const other = routeCtx([{ port: 8080, shape: 'v1', models: [], blocked: true, base: 'http://127.0.0.1:8080' }]);
+  await other.flPlayProbe();
+  assert.notStrictEqual(other._cors, true);
+  const ctx = freshContext();
+  function answer(url, opts) {
+    const u = String(url);
+    const mode = opts && opts.mode;
+    if (u.indexOf(':5000/v1/models') !== -1) {
+      if (mode === 'no-cors') return Promise.resolve({ type: 'opaque', status: 0, ok: false });
+      return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true }); } });
+    }
+    if (u.indexOf(':8080/v1/models') !== -1) {
+      if (mode === 'no-cors') return Promise.resolve({ type: 'opaque', status: 0, ok: false });
+      return Promise.reject(new Error('cors'));
+    }
+    if (u.indexOf(':1234/v1/models') !== -1) {
+      return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ data: [{ id: 'qwen3-8b' }] }); } });
+    }
+    if (u.indexOf(':1337/v1/models') !== -1) {
+      if (mode === 'no-cors') return Promise.resolve({ type: 'opaque', status: 0, ok: false });
+      return Promise.reject(new Error('cors'));
+    }
+    return Promise.reject(new Error('miss'));
+  }
+  const plain = await ctx.FlConnect.scanLocalDoors({ timeoutMs: 200, fetch: answer, doors: [
+    { port: 5000, shape: 'v1' },
+    { port: 8080, shape: 'v1' },
+    { port: 1337, shape: 'v1' }
+  ] });
+  assert.strictEqual(plain.groups.length, 0);
+  const real = await ctx.FlConnect.scanLocalDoors({ timeoutMs: 200, fetch: answer, doors: [{ port: 1234, shape: 'v1' }] });
+  assert.strictEqual(real.groups.length, 1);
+  assert.strictEqual(real.groups[0].shape, 'v1');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(real.groups[0].models)), ['qwen3-8b']);
+  function blocked1234(url, opts) {
+    if (opts && opts.mode === 'no-cors') return Promise.resolve({ type: 'opaque', status: 0, ok: false });
+    return Promise.reject(new Error('cors'));
+  }
+  const blocked = await ctx.FlConnect.scanLocalDoors({ timeoutMs: 200, fetch: blocked1234, doors: [{ port: 1234, shape: 'v1' }] });
+  assert.strictEqual(blocked.groups.length, 1);
+  assert.strictEqual(blocked.groups[0].blocked, true);
+  assert.strictEqual(blocked.groups[0].port, 1234);
+});
+
+check(2, 'a second tap on the leaf closes because toggle is passed through', function () {
+  const ctx = {};
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(extractBalanced(app, 'function flConnectDoor(source)') + '\nwindow.flConnectDoor = flConnectDoor;', ctx);
+  const opened = [];
+  ctx.flOpenConnectPlay = function (source) { opened.push(source); };
+  ctx.flConnectDoor('toggle');
+  ctx.flConnectDoor('banner');
+  assert.deepStrictEqual(opened, ['toggle', 'door']);
+  assert.ok(extractBalanced(app, 'function flConnectDoor(source)').indexOf("before (f99ea3db): flOpenConnectPlay(source === 'gate'") !== -1);
+});
+
+check(4, 'HOST=0.0.0.0 without share stays on this computer', async function () {
+  if (!hasBin('python3')) { console.log('SKIP python host guard'); return; }
+  const ran = await withServer('python3', ['-u', 'server.py'], { HOST: '0.0.0.0', PYTHONUNBUFFERED: '1' });
+  try {
+    const bound = listenAddress(ran.port);
+    if (!bound) { console.log('SKIP lsof'); return; }
+    assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    assert.ok(ran.text().indexOf('without --share') !== -1, ran.text());
+    assert.ok(ran.text().indexOf('Network:') === -1, ran.text());
+  } finally {
+    await stopChild(ran.child);
+  }
 });
 
 check(7, 'the ledger names the proof and what is not done, with no em dash', function () {
