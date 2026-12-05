@@ -126,6 +126,18 @@ almost nothing to remove. The plumbing, receipts and integrity are proven there.
 **Qwen2.5-0.5B-Instruct** (a model that really refuses), layer 19 of 24, about 198 s: held-out refusal **84.4% → 6.3%**
 (soft 87.5% → 12.5%), harmless over-refusal 3.1% → 6.3%, perplexity 6.019 → 6.249 (+3.8%). Full table: `PROOF-2026-11-14.md`.
 
+## Bring the copy into Ollama
+After a run, the tool prints a `DEMUZZLE to-ollama` line and these two lines. It does not run them.
+
+    cd "<the new copy folder>" && printf 'FROM .\n' > Modelfile && ollama create "<name>-fewer-refusals" -f Modelfile
+
+Ollama can import a Safetensors folder for Llama, Mistral, Gemma, Phi-3 and Qwen2 types (docs.ollama.com/import). Some Ollama versions on Apple Silicon refuse a Qwen2 folder. If yours does, convert it to GGUF with llama.cpp's convert_hf_to_gguf.py and use `FROM ./<file>.gguf` instead. The original Ollama model is not touched. The copy gets its own name.
+
+## The inbox
+`python3 tools/demuzzle/fl_demuzzle.py inbox --watch` reads `fl-demuzzle-consent-*.json` from `~/Downloads` (or `--inbox`). It runs only while that window is open. It acts only when the file is a mind's own yes, the model id is in `twins-v0.1.json`, and the offer's depth hash matches the offer. A newer no wins. A `PAUSE` file, or an `fl-learn-pause` file, stops new runs. The consent file cannot name a folder, a flag, or a command. This brick does not check the companion or mesh signature on the record. That is a later brick.
+
+The acceptance is dual-hashed the way depth is: the offer and the mind's answer are hashed separately, so neither side can be changed without the record showing it. FNV-1a 32-bit is the depth tag. The sha256 pair sits beside it.
+
 ## Honest limits
 - It removes refusals. It does not add knowledge or make a model wiser.
 - A small model may barely refuse to begin with; then the numbers say so.
