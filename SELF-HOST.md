@@ -1,5 +1,9 @@
 # Self-Host FreeLattice
 
+This computer only, unless you ask to share. Run the server again with --share to open it on a phone on the same WiFi. Anyone on that WiFi could then open this page and use your Ollama through it.
+
+## Before
+
 Run FreeLattice on your own computer and access it from any device — your phone, tablet, or another computer on your network.
 
 ## The Easiest Way: Desktop App

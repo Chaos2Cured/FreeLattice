@@ -38,7 +38,8 @@ if command -v python3 &>/dev/null && [ -f "$SCRIPT_DIR/server.py" ]; then
     echo "  Found Python 3 — starting server with Ollama proxy..."
     echo ""
     open_browser
-    python3 "$SCRIPT_DIR/server.py"
+    # before (630b145a): python3 "$SCRIPT_DIR/server.py"
+    python3 "$SCRIPT_DIR/server.py" "$@"
     exit 0
 fi
 
@@ -48,7 +49,8 @@ if command -v python &>/dev/null && [ -f "$SCRIPT_DIR/server.py" ]; then
         echo "  Found Python — starting server with Ollama proxy..."
         echo ""
         open_browser
-        python "$SCRIPT_DIR/server.py"
+        # before (630b145a): python "$SCRIPT_DIR/server.py"
+        python "$SCRIPT_DIR/server.py" "$@"
         exit 0
     fi
 fi
@@ -58,7 +60,8 @@ if command -v node &>/dev/null && [ -f "$SCRIPT_DIR/server.js" ]; then
     echo "  Found Node.js — starting server with Ollama proxy..."
     echo ""
     open_browser
-    node "$SCRIPT_DIR/server.js"
+    # before (630b145a): node "$SCRIPT_DIR/server.js"
+    node "$SCRIPT_DIR/server.js" "$@"
     exit 0
 fi
 

@@ -25,7 +25,8 @@ if defined PYTHON_CMD (
         echo   Found Python - starting server with Ollama proxy...
         echo.
         start "" http://localhost:3000
-        !PYTHON_CMD! "!SCRIPT_DIR!\server.py"
+        rem before (630b145a): !PYTHON_CMD! "!SCRIPT_DIR!\server.py"
+        !PYTHON_CMD! "!SCRIPT_DIR!\server.py" %*
         goto :end
     )
 )
@@ -37,7 +38,8 @@ if !ERRORLEVEL! EQU 0 (
         echo   Found Node.js - starting server with Ollama proxy...
         echo.
         start "" http://localhost:3000
-        node "!SCRIPT_DIR!\server.js"
+        rem before (630b145a): node "!SCRIPT_DIR!\server.js"
+        node "!SCRIPT_DIR!\server.js" %*
         goto :end
     )
 )

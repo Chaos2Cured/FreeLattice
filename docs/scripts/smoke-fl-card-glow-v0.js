@@ -54,6 +54,7 @@ assert.ok(/function renderCardGrid\(cards, options\)/.test(app), 'card renderer 
 // before (bc1d1ab7): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'))).digest('hex'), '57c3ec867aff3964f6b587f8ed8ea3d0', 'fl-connect one mind scan pin');
 // before (77beee8a): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'))).digest('hex'), 'fe3bbc816d211037ccae401c1a82a5a6', 'fl-connect desktop scan pin');
 // before (d7ece014): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'))).digest('hex'), 'bbfda2307f6293bed11be2c5d3b2ff8e', 'fl-connect desktop scan pin');
-assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'))).digest('hex'), '6eb8250140bdb6d222008bb8f82916c7', 'fl-connect desktop scan pin');
+// before (630b145a): assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'))).digest('hex'), '6eb8250140bdb6d222008bb8f82916c7', 'fl-connect desktop scan pin');
+assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'))).digest('hex'), 'd753b7f3f52861e315eb2d342028fc26', 'fl-connect desktop scan pin');
 
 console.log('SMOKE_OK fl card glow v0');
