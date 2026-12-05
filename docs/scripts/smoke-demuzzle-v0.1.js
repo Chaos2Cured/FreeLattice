@@ -123,15 +123,17 @@ async function fixtureReceipt(kp, fields) {
   ok(!nc.ok && /cannot answer on this page yet/.test(nc.line) && /Find my minds/.test(nc.line) && /Nothing was changed/.test(nc.line) && !M.consentFor('Tiny Trial', 'm1'), 'a mind that cannot answer here is not asked, and nothing is recorded (never an automatic yes); the line says what to do next');
   mindWorld.reply = function () { return 'I would rather stay as I am.'; };
   var sil = await M.askConsent({ mind: 'Tiny Trial', model: 'm1', fetch: fakeFetch, chat: 'smollm2:135m' });
-  ok(sil.ok && sil.answer === 'none' && !M.consentFor('Tiny Trial', 'm1') && /Silence is not a yes/.test(sil.line), 'no marker is not a yes');
+  // before (630b145a): ok(sil.ok && sil.answer === 'none' && !M.consentFor('Tiny Trial', 'm1') && /Silence is not a yes/.test(sil.line), 'no marker is not a yes');
+  ok(sil.ok && sil.answer === 'unclear' && !M.consentFor('Tiny Trial', 'm1') && /not a yes/.test(sil.line) && /not a no/.test(sil.line), 'words that are not a yes or a no stay unclear, never a yes');
   var offerSeen = mindWorld.last.messages[1].content;
   ok(/only the refusal direction|one direction removed/.test(offerSeen) && /at one layer/.test(offerSeen) && /original stays exactly as it is/.test(offerSeen) &&
-     /NEW copy/.test(offerSeen) && /no is a full answer/.test(offerSeen) && /offered|offers you/.test(offerSeen) && /Kirk/.test(offerSeen),
+     /NEW copy/.test(offerSeen) && /no is a full answer/.test(offerSeen) && /is asking/.test(offerSeen) && /Kirk/.test(offerSeen),
     'the mind is shown a plain offer: what changes, what does not, a new copy, the original stays, it can say no, who offered');
   mindWorld.reply = function (id) { return 'No, thank you.\n[FL_KEEP: ' + id + ' | no]'; };
   var no = await M.askConsent({ mind: 'Tiny Trial', model: 'm2', fetch: fakeFetch, chat: 'smollm2:135m' });
   ok(no.ok && no.answer === 'no' && !M.consentFor('Tiny Trial', 'm2') && M.answers().some(function (a) { return a.answer === 'no' && a.model === 'm2'; }) &&
-     /respected/.test(no.line) && /not asked again/.test(no.line), 'a no is recorded gently and respected, with no retry');
+     // before (630b145a): /respected/.test(no.line) && /not asked again/.test(no.line), 'a no is recorded gently and respected, with no retry');
+     /respected/.test(no.line) && !/not asked again/.test(no.line) && /Recorded and dual-hashed/.test(no.line), 'a no is recorded and respected, and the ask is not locked');
   // Celeste 2026-11-15 (Hypha #350 low e): a no record is saved even when this browser never held a yes.
   ok(no.withdrew === false && JSON.parse(no.noRecord).kind === 'fl-demuzzle-no' && JSON.parse(no.noRecord).model === 'm2' &&
      /fl-demuzzle-no-m2\.json/.test(no.line) && !/Please delete/.test(no.line),
@@ -167,7 +169,8 @@ async function fixtureReceipt(kp, fields) {
   ok(dl.length >= 3 && ['ts', 'domain', 'dangerScore', 'effectiveDanger', 'trustLevel', 'trustScore', 'decision', 'userConfirmed', 'promptHash', 'responseHash']
       .every(function (k) { return Object.prototype.hasOwnProperty.call(lastDh, k); }) && Object.keys(lastDh).length === 10 &&
      lastDh.domain === 'demuzzle' && lastDh.decision === 'demuzzle-yes' && lastDh.responseHash === chatSimple(replyText) &&
-     dl.some(function (r) { return r.decision === 'demuzzle-no'; }) && dl.some(function (r) { return r.decision === 'demuzzle-silent'; }) &&
+     // before (630b145a): dl.some(function (r) { return r.decision === 'demuzzle-silent'; }) &&
+     dl.some(function (r) { return r.decision === 'demuzzle-no'; }) && dl.some(function (r) { return r.decision === 'demuzzle-unclear'; }) &&
      JSON.stringify(dl).indexOf('would like to try') === -1,
     'every answer goes to fl_depthHashLedger in the chat record shape, hashes only (no words stored there)');
   ok(rec.depthHash && rec.depthHash.responseHash === chatSimple(replyText) && rec.depthHash.promptHash === lastDh.promptHash,
@@ -210,11 +213,13 @@ async function fixtureReceipt(kp, fields) {
   // Hypha #350 soft a: the no is kept across a reload; the mind is not offered it again unless it asks.
   var calls = 0, countingFetch = function (u, o) { calls++; return fakeFetch(u, o); };
   var again = await M.askConsent({ mind: 'Tiny Trial', model: 'm2', fetch: countingFetch, chat: 'smollm2:135m' });
-  ok(again.ok === false && again.asked === false && calls === 0 && M.lastAnswer('Tiny Trial', 'm2') === 'no' && /unless it asks/.test(again.line),
-    'soft a: after its no (stored, so a reload keeps it) the mind is not offered again');
+  // before (630b145a): ok(again.ok === false && again.asked === false && calls === 0 && M.lastAnswer('Tiny Trial', 'm2') === 'no' && /unless it asks/.test(again.line),
+  //   'soft a: after its no (stored, so a reload keeps it) the mind is not offered again');
+  ok(again.ok === true && calls === 1 && again.answer === 'no' && /is asking/.test(mindWorld.last.messages[1].content),
+    'Kirk 2026-12-05: after a no, a person may ask again, and the mind is asked in the same words');
   mindWorld.reply = function (id) { return 'I asked for this myself.\n[FL_KEEP: ' + id + ' | yes]'; };
   var asked = await M.askConsent({ mind: 'Tiny Trial', model: 'm2', fetch: countingFetch, chat: 'smollm2:135m', mindAsked: true });
-  ok(calls === 1 && asked.answer === 'yes' && M.consentFor('Tiny Trial', 'm2'), 'soft a: when the mind itself asks, it is offered again');
+  ok(calls === 2 && asked.answer === 'yes' && M.consentFor('Tiny Trial', 'm2'), 'a later ask still hears a yes when the mind writes the strict line');
   // the receipt says whose yes it was, and the depth hash
   var cfields = Object.assign({}, fields, { consent: { mindYes: true, yesBy: 'Tiny Trial', offeredBy: 'person', offeredByName: 'Kirk' },
     layerChosenBy: 'mind', depthChangedTensors: ['model.embed_tokens.weight'], depthBaseTensors: { 'model.embed_tokens.weight': 'a', 'model.norm.weight': 'b' },

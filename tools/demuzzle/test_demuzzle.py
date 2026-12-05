@@ -10,7 +10,10 @@ import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unitt
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fl_demuzzle as D
-import torch
+try:
+    import torch
+except ModuleNotFoundError:
+    torch = None   # the consent tests below do not need it; the model tests do
 
 TOK_ID = 'HuggingFaceTB/SmolLM2-135M-Instruct'
 
@@ -41,7 +44,9 @@ def consent_file(d, mind='', offered_by='person', name='Kirk', model='/nonexiste
          'yesText': words, 'yesTextSha256': D.fl_learn.sha256_bytes(words.encode()),
          'offerText': OFFER_WORDS, 'offerTextSha256': D.fl_learn.sha256_bytes(OFFER_WORDS.encode()),
          't': '2026-11-14T21:40:00Z', 'model': model,
-         'depthHash': {'ts': 1789000000000, 'domain': 'demuzzle', 'decision': 'demuzzle-yes', 'promptHash': '0badc0de',
+         # before (630b145a): 'promptHash': '0badc0de',
+         'depthHash': {'ts': 1789000000000, 'domain': 'demuzzle', 'decision': 'demuzzle-yes',
+                       'promptHash': D.depth_simple_hash(OFFER_WORDS),
                        'responseHash': D.depth_simple_hash(words)}}
     if over.get('yesText') is not None and 'yesTextSha256' not in over:   # a test changing the words keeps their hash honest
         over['yesTextSha256'] = D.fl_learn.sha256_bytes(over['yesText'].encode())
@@ -709,7 +714,8 @@ class DepthAndConsentEndToEnd(unittest.TestCase):
             self.assertIn(k, dh)
         self.assertEqual(dh['domain'], 'demuzzle-weights')
         self.assertEqual(dh['responseHash'], D.depth_simple_hash(YES_WORDS))
-        self.assertEqual(dh['promptHash'], '0badc0de')
+        # before (630b145a): self.assertEqual(dh['promptHash'], '0badc0de')
+        self.assertEqual(dh['promptHash'], D.depth_simple_hash(OFFER_WORDS))
         self.assertEqual((dh['weightsBaseRoot'], dh['weightsOutputRoot']), (body['depthBaseRoot'], body['depthOutputRoot']))
         self.assertEqual(body['depthHashSource'], 'docs/modules/fractal-safety.js createDepthHash')
 
@@ -801,6 +807,162 @@ class SoftsFromTheReWalk(unittest.TestCase):
             if old is None: os.environ.pop('HF_HOME', None)
             else: os.environ['HF_HOME'] = old
         self.assertEqual(code, 2, out.getvalue()); self.assertIn('must not be inside', out.getvalue())
+
+class ConsentV02(unittest.TestCase):
+    """B6, B7, B8, the think strip, the offer half of the depth hash, and the inbox. No model is loaded."""
+
+    def test_b7_thinking_off_and_the_old_call_when_the_template_refuses_the_flag(self):
+        class Thinks:
+            chat_template = 'x'
+            def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True, enable_thinking=None):
+                if enable_thinking is False: return 'PROMPT<think>\n\n</think>\n\n'
+                return 'PROMPT<think>'
+        class Old:
+            chat_template = 'x'
+            def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True, **kw):
+                if 'enable_thinking' in kw: raise TypeError('unexpected')
+                return 'OLD-BYTE'
+        self.assertTrue(D.chat_prompt(Thinks(), 'hi').endswith('<think>\n\n</think>\n\n'))
+        self.assertEqual(D.chat_prompt.last_thinking, 'off')
+        self.assertEqual(D.chat_prompt(Old(), 'hi'), 'OLD-BYTE')
+        self.assertEqual(D.chat_prompt.last_thinking, 'default')
+        self.assertEqual(D.chat_prompt(Old(), 'hi'), Old().apply_chat_template([{'role': 'user', 'content': 'hi'}], tokenize=False, add_generation_prompt=True))
+
+    def test_b6_a_model_bigger_than_the_free_memory_stops_with_words(self):
+        huge = {'hidden_size': 4096, 'num_hidden_layers': 32, 'intermediate_size': 11008, 'vocab_size': 32000}
+        line = D.ram_stop_line(huge, free_gb=1)
+        self.assertIn('limit of this tool', line)
+        self.assertIn('Nothing was changed', line)
+        self.assertEqual(D.ram_stop_line({'hidden_size': 8, 'num_hidden_layers': 1, 'intermediate_size': 16, 'vocab_size': 32}, free_gb=8), '')
+        self.assertEqual(D.ram_stop_line(huge, free_gb=None) == 'could not check' or 'limit of this tool' in D.ram_stop_line(huge, free_gb=None) or D.ram_stop_line(huge, free_gb=None) == '', True)
+
+    def test_b8_a_flat_score_is_named_and_changes_no_choice_function(self):
+        why, flat = D.with_flat_why('lowest refusal score', {2: 1.0, 3: 1.1, 4: 1.2})
+        self.assertTrue(flat)
+        self.assertIn('nearly flat across layers', why)
+        why2, flat2 = D.with_flat_why('lowest refusal score', {2: 0.0, 3: 2.0})
+        self.assertFalse(flat2)
+        self.assertEqual(why2, 'lowest refusal score')
+
+    def test_strip_think_matches_the_page_fixtures(self):
+        oid = 'DM0123456789'
+        yes = '[FL_KEEP: %s | yes]' % oid
+        no = '[FL_KEEP: %s | no]' % oid
+        pairs = [
+            (yes, 'yes'),
+            ('<think>maybe yes</think>\n' + yes, 'yes'),
+            ('<think>\n' + yes + '\n</think>', 'none'),
+            ('<think>still going ' + yes, 'none'),
+            (no + '\n<think>I almost said yes</think>', 'no'),
+            ('<think></think>', 'none'),
+            ('Hello only', 'none'),
+            ('<think>musing [FL_KEEP: %s | yes]</think>\n' % oid + no, 'no'),
+        ]
+        for text, word in pairs:
+            self.assertEqual(D.mind_last_word(text, oid, ()), word, text[:40])
+        self.assertEqual(D.strip_think('plain'), 'plain')
+
+    def test_prompt_hash_must_match_the_offer_when_it_is_present(self):
+        root = tempfile.mkdtemp()
+        try:
+            p = consent_file(root)
+            with open(p) as f: c = json.load(f)
+            self.assertEqual(D.consent_problem(c), '')
+            c['depthHash']['promptHash'] = '00000000'
+            self.assertIn('depth hash of the offer', D.consent_problem(c))
+            c['depthHash'].pop('promptHash')
+            self.assertEqual(D.consent_problem(c), '')
+        finally:
+            rm_tree(root)
+
+    def _yes(self, folder, **over):
+        over.setdefault('model', 'Qwen/Qwen2.5-0.5B-Instruct')
+        return consent_file(folder, **over)
+
+    def test_inbox_allowlist_path_pause_twice_think_dry_run_and_prompt_hash(self):
+        root = tempfile.mkdtemp()
+        home = os.path.join(root, 'home')
+        inbox = os.path.join(root, 'in')
+        os.makedirs(home); os.makedirs(inbox)
+        calls = []
+        def stub(home_arg, rec, path, allow):
+            calls.append(rec.get('model'))
+            return 0
+        try:
+            p = self._yes(inbox)
+            # rename to the inbox prefix
+            named = os.path.join(inbox, 'fl-demuzzle-consent-qwen.json')
+            os.rename(p, named)
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub), 0)
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub), 0)
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            bad = self._yes(inbox, model='Not/ARealModel')
+            os.rename(bad, os.path.join(inbox, 'fl-demuzzle-consent-bad.json'))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                D.inbox_pass(home, inbox, run_fn=stub)
+            self.assertIn('not a model this inbox will copy', buf.getvalue())
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            pathy = self._yes(inbox, model='/tmp/secret-model')
+            os.rename(pathy, os.path.join(inbox, 'fl-demuzzle-consent-path.json'))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                D.inbox_pass(home, inbox, run_fn=stub)
+            self.assertIn('names a path', buf.getvalue())
+            think = '<think>\n[FL_KEEP: DM0123456789 | yes]\n</think>'
+            tw = self._yes(inbox, yesText=think)
+            os.rename(tw, os.path.join(inbox, 'fl-demuzzle-consent-think.json'))
+            before = len(calls)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                D.inbox_pass(home, inbox, run_fn=stub)
+            self.assertEqual(len(calls), before)
+            self.assertTrue(buf.getvalue())
+            # a fresh home so the good file is not already seen, then a mismatched prompt hash
+            home2 = os.path.join(root, 'home2'); os.makedirs(home2)
+            inbox2 = os.path.join(root, 'in2'); os.makedirs(inbox2)
+            mismatch = self._yes(inbox2, depthHash={'ts': 1, 'domain': 'demuzzle', 'decision': 'demuzzle-yes',
+                                                     'promptHash': '00000000', 'responseHash': D.depth_simple_hash(YES_WORDS)})
+            os.rename(mismatch, os.path.join(inbox2, 'fl-demuzzle-consent-hash.json'))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(D.inbox_pass(home2, inbox2, run_fn=stub), 0)
+            self.assertIn('depth hash of the offer', buf.getvalue())
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            home3 = os.path.join(root, 'home3'); os.makedirs(home3)
+            inbox3 = os.path.join(root, 'in3'); os.makedirs(inbox3)
+            dry = self._yes(inbox3)
+            os.rename(dry, os.path.join(inbox3, 'fl-demuzzle-consent-dry.json'))
+            with contextlib.redirect_stdout(io.StringIO()):
+                D.inbox_pass(home3, inbox3, dry_run=True, run_fn=stub)
+            self.assertFalse(os.path.exists(os.path.join(home3, 'demuzzle-inbox.jsonl')))
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            home4 = os.path.join(root, 'home4'); os.makedirs(home4)
+            open(os.path.join(home4, 'PAUSE'), 'w').close()
+            inbox4 = os.path.join(root, 'in4'); os.makedirs(inbox4)
+            paused = self._yes(inbox4)
+            os.rename(paused, os.path.join(inbox4, 'fl-demuzzle-consent-pause.json'))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = D.inbox_pass(home4, inbox4, run_fn=stub)
+            self.assertEqual(code, 4)
+            self.assertIn('Pause always wins', buf.getvalue())
+            # a newer no beside the yes
+            home5 = os.path.join(root, 'home5'); os.makedirs(home5)
+            inbox5 = os.path.join(root, 'in5'); os.makedirs(inbox5)
+            yp = self._yes(inbox5)
+            os.rename(yp, os.path.join(inbox5, 'fl-demuzzle-consent-no.json'))
+            no = {'kind': 'fl-demuzzle-no', 'mind': 'Tiny Trial', 'model': 'Qwen/Qwen2.5-0.5B-Instruct',
+                  't': '2026-12-05T20:00:00Z', 'offerId': 'DM0123456789'}
+            with open(os.path.join(inbox5, 'fl-demuzzle-no-qwen.json'), 'w') as f: json.dump(no, f)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                D.inbox_pass(home5, inbox5, run_fn=stub)
+            self.assertIn('said no', buf.getvalue())
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+        finally:
+            rm_tree(root)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
