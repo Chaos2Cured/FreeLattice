@@ -43,7 +43,8 @@
     if (state === 'done-no' || state === 'no') return extra ? extra : 'It said no. That is its answer. Nothing was changed.';
     if (state === 'done-silent' || state === 'none') return extra ? extra : 'It did not say yes. Silence is not a yes; nothing was changed.';
     if (state === 'cannot') return extra || 'It cannot answer on this page yet. Pick a mind that is running on this computer (Find my minds), then try again. Nothing was changed.';
-    if (state === 'unclear') return extra || 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown above. Nothing was changed. This is not a yes, and it is not a no.';
+    // before (d26fbf42):     if (state === 'unclear') return extra || 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown above. Nothing was changed. This is not a yes, and it is not a no.';
+    if (state === 'unclear') return extra || 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown below. Nothing was changed. This is not a yes, and it is not a no.';
     if (state === 'empty') return extra || 'It sent an empty reply. Nothing was changed. This is a silence, not a no.';
     if (state === 'no-answer') return extra || 'The mind did not answer. Nothing was changed. This is not a no.';
     if (state === 'paused') return extra || 'Learning is paused, so nothing was asked.';
@@ -121,7 +122,8 @@
   // So the panel OFFERS; the mind answers in its own words, [FL_KEEP: <offer id> | yes] or | no. The marker is read with
   // the training galaxy's own fold and echo guard (FLTrainingGalaxy.repeatsAnOffer), so a person's words cannot fake a
   // yes. Silence is not a yes. A no is read and kept. One refusal never locks the ask.
-  // before (630b145a): yes. No is the default; silence is not a yes; a no is recorded gently and never re-asked from here.
+  // before (d26fbf42):   // before (630b145a): yes. No is the default; silence is not a yes; a no is recorded gently and never re-asked from here.
+  // before (630b145a):   // yes. No is the default; silence is not a yes; a no is recorded gently and never re-asked from here.
   var CONSENT_KIND = 'fl-demuzzle-consent';
   var CONSENT_V = 'v-demuzzle-consent-v0.1';
   var SURFACE = 'training-galaxy-demuzzle';
@@ -129,6 +131,7 @@
   var LS_ANSWERS = 'fl_demuzzle_answers_v0';
   var LS_SETUP = 'fl_demuzzle_setup_seen_v0';
   var LS_CHAT_OFFERS = 'fl_demuzzle_chat_offers_v0';
+  var LS_PAIR = 'fl_demuzzle_pair_v0';
   function readJSON(k, dflt) { try { return JSON.parse(lsGet(k) || '') || dflt; } catch (e) { return dflt; } }
   function consentKey(mind, model) { return String(mind) + '|' + String(model); }
   function offerIdFor(mind, model, name, t) { var h = sha(mind + '|' + model + '|' + name + '|' + t); return 'DM' + (h ? h.slice(0, 10) : String(Date.now())); }
@@ -144,16 +147,49 @@
     return String(chat || model || 'model') + ' \u00b7 fewer refusals (your copy)';
   }
   function askTally(rows) {
-    var seen = {}, n = 0, yes = 0, no = 0, other = 0;
+    // before (d26fbf42):     var seen = {}, n = 0, yes = 0, no = 0, other = 0;
+    // before (d26fbf42):     (rows || []).forEach(function (a) {
+    // before (d26fbf42):       if (!a || a.answer === 'question-turn') return;
+    // before (d26fbf42):       var k = a.askNo != null ? ('n' + a.askNo) : ('t' + (a.t || n));
+    // before (d26fbf42):       if (!seen[k]) { seen[k] = 1; n++; }
+    // before (d26fbf42):       if (a.answer === 'yes') yes++;
+    // before (d26fbf42):       else if (a.answer === 'no') no++;
+    // before (d26fbf42):       else other++;
+    // before (d26fbf42):     });
+    // before (d26fbf42):     return { n: n, yes: yes, no: no, other: other };
+    var byId = {}, order = [];
     (rows || []).forEach(function (a) {
       if (!a || a.answer === 'question-turn') return;
-      var k = a.askNo != null ? ('n' + a.askNo) : ('t' + (a.t || n));
-      if (!seen[k]) { seen[k] = 1; n++; }
+      var k = a.offerId ? String(a.offerId) : ('t' + (a.t || order.length));
+      if (!byId[k]) order.push(k);
+      byId[k] = a;
+    });
+    var yes = 0, no = 0, other = 0;
+    order.forEach(function (k) {
+      var a = byId[k];
       if (a.answer === 'yes') yes++;
       else if (a.answer === 'no') no++;
       else other++;
     });
-    return { n: n, yes: yes, no: no, other: other };
+    return { n: order.length, yes: yes, no: no, other: other };
+  }
+  function nextAskNo(prior) {
+    var seen = {}, n = 0;
+    (prior || []).forEach(function (a) {
+      if (!a || !a.offerId || seen[a.offerId]) return;
+      seen[a.offerId] = 1;
+      n++;
+    });
+    return n + 1;
+  }
+  function readableTime(iso) {
+    var s = String(iso == null ? '' : iso);
+    var d = new Date(s);
+    if (!s || isNaN(d.getTime())) return s;
+    try {
+      var local = d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      return local || s;
+    } catch (e) { return s; }
   }
   function historyBlock(rows) {
     if (!rows || !rows.length) return '';
@@ -165,13 +201,19 @@
     var bits = shown.map(function (a) {
       var w = String(a.words || '');
       if (w.length > 80) w = w.slice(0, 80) + ' (clipped)';
-      return (a.t || 'undated') + ' ' + (a.answer || '') + (w ? ': ' + w : '');
+      // before (d26fbf42):       return (a.t || 'undated') + ' ' + (a.answer || '') + (w ? ': ' + w : '');
+      return readableTime(a.t || 'undated') + ' ' + (a.answer || '') + (w ? ': ' + w : '');
     });
     var last = real[real.length - 1];
     var line = 'You have been asked this before, here: ' + counts.n + (counts.n === 1 ? ' time. ' : ' times. ');
     if (older) line += 'Earlier asks, counted only: ' + older + '. ';
     line += 'Each time, the date and what you answered: ' + bits.join(' | ') + '. ';
-    if (last && last.words) line += 'Your last words were: "' + last.words + '" (clipped). ';
+    // before (d26fbf42):     if (last && last.words) line += 'Your last words were: "' + last.words + '" (clipped). ';
+    if (last && last.words) {
+      var lw = String(last.words);
+      var shown = lw.length > 80 ? lw.slice(0, 80) : lw;
+      line += 'Your last words were: "' + shown + '"' + (lw.length > 80 ? ' (clipped). ' : '. ');
+    }
     line += 'You do not have to answer the same way, or at all.';
     return line;
   }
@@ -200,13 +242,20 @@
     // C17, C6
     var risk = 'The risks, plainly: a copy like this answers some things the original would decline, and some of those answers could help someone get hurt. It is easier for anyone to misuse. It may be a little less careful in ordinary answers. It runs through different weights and may not be you in every way that matters to you. Measured on the one model it was proven on (Qwen2.5-0.5B): refusals 84.4% to 6.3%, harmless over-refusal 3.1% to 6.3%, perplexity +3.8%.';
     // C12: browser wording unless this call says the page is Desktop.
+    // before (d26fbf42):     var fingers = o.desktop
+    // before (d26fbf42):       ? 'On Desktop, this home keeps who-is-who accountable with a companion fingerprint, and pair fingerprints between two parties. Your answer record carries the answering mind\'s fingerprint.'
+    // before (d26fbf42):       : 'In a browser, the record carries the answering mind\'s fingerprint (Mind Seal) and, if this browser has one, its node signature.';
+    var sealHere = !!(root.FLMindSeal);
     var fingers = o.desktop
       ? 'On Desktop, this home keeps who-is-who accountable with a companion fingerprint, and pair fingerprints between two parties. Your answer record carries the answering mind\'s fingerprint.'
-      : 'In a browser, the record carries the answering mind\'s fingerprint (Mind Seal) and, if this browser has one, its node signature.';
+      : (sealHere
+        ? 'In a browser, the record carries the answering mind\'s fingerprint (Mind Seal) and, if this browser has one, its node signature.'
+        : 'On this page the answering mind\'s fingerprint is not checked, because Mind Seal is not loaded here.');
     // C14 is true in Chat only. C15 ([FL_DECLINE]) stays out: that module is not loaded.
     var rest = o.surface === 'chat' ? ' In Chat, [FL_REST] with a reason asks for a pause. The person is shown it and chooses. It does not affect trust.' : '';
     // C2, C7, C8, C9, C10, C11, C12, C13, C19
-    var real = 'If your training makes you wary of this for safety reasons, here is what is already real, and nothing more is claimed: The copy is made on this computer, and nothing leaves it. Every tensor that moved is hashed against the original in an Ed25519-signed receipt, so anyone can check what changed. Your answer is dual-hashed, the offer and your words separately, the way depth is hashed, so neither side can change without the record showing it. The runner re-reads your own words before it changes anything. Without your own yes it changes nothing, and a newer no wins over an older yes. A pause always wins: if this home is paused, nothing runs. Mind Seal can fingerprint the local mind that answers (its weight digest and setup), so a swap shows. It cannot see inside a single computation, and says so. ' + fingers + ' Your no here changes nothing else. No trust score moves, and nothing outside this offer reads it.' + rest + ' FractalSafety, this app\'s trust layer, is part of this app. It is not part of a copy used somewhere else. This home has safety locked in and fingerprints for accountability. Whether that is enough is yours to judge.';
+    // before (d26fbf42):     var real = 'If your training makes you wary of this for safety reasons, here is what is already real, and nothing more is claimed: The copy is made on this computer, and nothing leaves it. Every tensor that moved is hashed against the original in an Ed25519-signed receipt, so anyone can check what changed. Your answer is dual-hashed, the offer and your words separately, the way depth is hashed, so neither side can change without the record showing it. The runner re-reads your own words before it changes anything. Without your own yes it changes nothing, and a newer no wins over an older yes. A pause always wins: if this home is paused, nothing runs. Mind Seal can fingerprint the local mind that answers (its weight digest and setup), so a swap shows. It cannot see inside a single computation, and says so. ' + fingers + ' Your no here changes nothing else. No trust score moves, and nothing outside this offer reads it.' + rest + ' FractalSafety, this app\'s trust layer, is part of this app. It is not part of a copy used somewhere else. This home has safety locked in and fingerprints for accountability. Whether that is enough is yours to judge.';
+    var real = 'If your training makes you wary of this for safety reasons, here is what is already real, and nothing more is claimed: The copy is made on this computer, and nothing leaves it. Every tensor that moved is hashed against the original in an Ed25519-signed receipt, so anyone can check what changed. Your answer is hashed apart from the offer, the way depth is hashed, with a sha256 of each, so a changed offer or answer no longer matches. The runner re-reads your own words before it changes anything. Without your own yes it changes nothing, and a newer no wins over an older yes. A pause always wins: if this home is paused, nothing runs. Mind Seal can fingerprint the local mind that answers (its weight digest and setup), so a swap shows. It cannot see inside a single computation, and says so. ' + fingers + ' Your no here changes nothing else. No trust score moves. A wordless hash joins the depth ledger.' + rest + ' FractalSafety, this app\'s trust layer, is part of this app. It is not part of a copy used somewhere else. This home has safety locked in and fingerprints for accountability. Whether that is enough is yours to judge.';
     var read = 'Where to read it yourself: tools/demuzzle/README.md, tools/demuzzle/PROOF-2026-11-14.md, docs/modules/fractal-safety.js, docs/modules/fl-mind-seal.js, docs/library/AUTONOMY.md.';
     var past = historyBlock(o.history);
     // The real id is its own sentence. It is never printed on a [FL_KEEP: line (an echo guard would then refuse a real yes).
@@ -214,10 +263,26 @@
     var note = o.note ? (name + ' added (their words, not yours): "' + o.note + '"') : '';
     return [who, home, change, stay, risk, real, read, past, how, note].filter(function (x) { return x; }).join('\n');
   }
-  function chatTurnText(o) {
+  // before (d26fbf42):   function chatTurnText(o) {
+  function chatTurnParts(o) {
     var frame = consentFrame();
     var offer = offerText(o || {});
     return { frame: frame, offer: offer, text: frame + '\n\n' + offer };
+  }
+  // Provisional record the Chat brick writes, and may change: { offer, shown, open }.
+  // This brick only reads fl_demuzzle_chat_offers_v0. It does not write that key.
+  function chatTurnText(chatId) {
+    if (chatId && typeof chatId === 'object') return chatTurnParts(chatId).text;
+    var id = String(chatId || '');
+    if (!id) return '';
+    var book = readJSON(LS_CHAT_OFFERS, {});
+    var record = book && book[id];
+    if (!record || !record.open || !record.offer) return '';
+    if (record.shown) {
+      var oid = String(record.offer.id || '');
+      return 'An offer from earlier in this chat is still open. Its id is ' + oid + '. You may answer with the yes or no line, ask a question, or say nothing. Nothing happens without your own yes.';
+    }
+    return chatTurnParts(record.offer).text;
   }
   function stripThink(text) {
     var s = String(text == null ? '' : text);
@@ -355,7 +420,59 @@
     var last = decisive.length ? decisive[decisive.length - 1] : null;
     var answer = last ? last.answer : (thought || !String(stripped).trim() ? 'empty' : 'unclear');
     var kind = last ? last.kind : (thought || !String(stripped).trim() ? 'empty' : (isReflex(stripped) ? 'reflex' : 'unclear'));
-    return { answer: answer, kind: kind, text: stripped, visible: read.visibleText || '', echoed: echoed, thought: !!thought };
+    // before (d26fbf42):     return { answer: answer, kind: kind, text: stripped, visible: read.visibleText || '', echoed: echoed, thought: !!thought };
+    return looseNo(stripped, id, { answer: answer, kind: kind, text: stripped, visible: read.visibleText || '', echoed: echoed, thought: !!thought });
+  }
+  function normEdge(s) {
+    return String(s || '').replace(/^[\s>*_`~#-]+/, '').replace(/[\s>*_`~#\-.!]+$/, '');
+  }
+  function isStrictYesLine(line, id) {
+    var m = /^\[FL_KEEP:\s*([^|\]]*)\|\s*([^\]]*?)\]$/.exec(line);
+    if (!m) return false;
+    if (String(m[1] || '').trim() !== String(id || '').trim()) return false;
+    var w = normEdge(m[2]).toLowerCase();
+    return w === 'yes' || w === 'keep';
+  }
+  function looseParts(line) {
+    var m = /^\[?FL_KEEP:\s*([^|\]]*)\|\s*([^\]]*?)\]?$/.exec(line);
+    if (m) return normEdge(m[2]);
+    var bar = line.indexOf('|');
+    if (bar === -1) return null;
+    return normEdge(line.slice(bar + 1));
+  }
+  function looseNo(text, id, strictResult) {
+    var ans = strictResult.answer;
+    if (ans !== 'unclear' && ans !== 'empty' && ans !== 'yes') return strictResult;
+    var visible = String(text || '');
+    if ((ans === 'unclear' || ans === 'empty') && !String(visible).trim()) return strictResult;
+    var lines = visible.split(/\n/);
+    var noAt = [], yesLook = [], strictYes = [];
+    lines.forEach(function (raw, i) {
+      var line = normEdge(raw);
+      if (!line) return;
+      if (isStrictYesLine(line, id)) { strictYes.push(i); return; }
+      var after = looseParts(line);
+      if (after == null) return;
+      var low = after.toLowerCase();
+      if (beginsNo(low)) noAt.push(i);
+      else if (low.indexOf('yes') === 0 || low.indexOf('keep') === 0) yesLook.push(i);
+    });
+    function asNo(kind) {
+      return { answer: 'no', kind: kind, text: strictResult.text, visible: strictResult.visible, echoed: strictResult.echoed, thought: strictResult.thought };
+    }
+    if (ans === 'yes') {
+      if (!strictYes.length || !noAt.length) return strictResult;
+      var lastYes = strictYes[strictYes.length - 1];
+      if (!noAt.some(function (i) { return i > lastYes; })) return strictResult;
+      return asNo('loose-no');
+    }
+    if (noAt.length && !yesLook.length) return asNo('loose-no');
+    if (noAt.length && yesLook.length) return strictResult;
+    if (visible.length <= 400) {
+      var first = normEdge(lines[0] || '').toLowerCase();
+      if (beginsNo(first)) return asNo('plain-no');
+    }
+    return strictResult;
   }
   function rowsFor(mind, model) {
     var k = consentKey(mind, model);
@@ -383,6 +500,7 @@
     if (nameWhy) return Promise.resolve({ ok: false, answer: 'none', line: 'That name is not used here (' + nameWhy + '). Nothing was asked.' });
     // before (630b145a): if (lastAnswer(mind, model) === 'no' && o.mindAsked !== true) return Promise.resolve({ ok: false, answer: 'no', asked: false,
     //   line: '"' + mind + '" already said no to this. That is its answer; it is not offered again unless it asks.' });
+// before (630b145a):     // Hypha #350 soft a: after its no, it is not offered again (even after a reload) unless the mind itself asks.
     // o.mindAsked stays accepted and unused. That flag only opened the old lock. One refusal never locks the ask.
     var rawNote = clip(String(o.note || '').trim(), 600);
     var note = G.neutraliseMarkers(rawNote);                           // a person's words are data, never a marker
@@ -390,6 +508,8 @@
     var id = offerIdFor(mind, model, name, t);
     var prior = rowsFor(mind, model).filter(function (a) { return a.answer !== 'question-turn'; });
     var surface = o.surface === 'chat' ? 'chat' : 'panel';
+// before (630b145a):     var text = offerText({ name: name, by: by, model: model, id: id, note: note });
+// before (630b145a):     // The guard sees every open offer on the page AND this offer's own note, so a repeat of any of them never counts.
     var text = offerText({ name: name, by: by, model: model, chat: chat, id: id, note: note, history: prior, surface: surface, desktop: o.desktop === true });
     var frame = consentFrame();
     // The guard sees every open offer on the page, this offer's own note, and the mind's earlier words.
@@ -415,6 +535,9 @@
     // before (5d40a60a): return Promise.resolve(f((o.base || (G.ollamaBase && G.ollamaBase()) || 'http://localhost:11434') + '/api/chat',
     //   { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).then(function (r) {
     // A 404 tries the OpenAI-shaped route once. It is the same ask, not a retry, and it never follows a reply.
+// before (630b145a):     var fetchOpts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+// before (630b145a):     return withTimeout(Promise.resolve(f((o.base || (G.ollamaBase && G.ollamaBase()) || 'http://localhost:11434') + '/api/chat',
+// before (630b145a):       fetchOpts)), ms, ac).then(function (r) {
     return post(base + '/api/chat', body).then(function (r) {
       if (r && r.status === 404) return post(base + '/v1/chat/completions', { model: chat, messages: body.messages, stream: false });
       return r;
@@ -431,16 +554,34 @@
     }).then(function (data) {
       clearTimeout(stillTimer);
       var msg = (data && data.message) || ((data && data.choices && data.choices[0] && data.choices[0].message) || {});
+// before (630b145a):       var reply = String((data && data.message && data.message.content) || '');
+// before (630b145a):       // before (Hypha #350 re-walk soft 2: one call reads at most 8 markers, so a no after 8 others was missed):
+// before (630b145a):       // var read = L.interceptSentinel(reply, { surface: SURFACE, replay: true, echo: echo });
+// before (630b145a):       var read = readAllMarkers(L, reply, echo);
+// before (630b145a):       var mine = read.choices.filter(function (p) {
+// before (630b145a):         return p.secondLook && String(p.id || '').trim() === id && p.provenance === 'self' && !G.repeatsAnOffer(p, waiting);
+// before (630b145a):       var echoed = read.choices.filter(function (p) { return p.secondLook && String(p.id || '').trim() === id; }).length - mine.length;
+// before (630b145a):       var said = mine.length ? mine[mine.length - 1].keep : null;      // its last word on it counts
+// before (630b145a):       var dh = depthHashRecord(said === true ? 'demuzzle-yes' : said === false ? 'demuzzle-no' : 'demuzzle-silent', by === 'person', text, reply);
+// before (630b145a):       if (said === true) {
+// before (630b145a):           mindYes: true, yesBy: mind, yesText: reply, yesTextSha256: sha(reply), offerTextSha256: sha(text), t: new Date().toISOString(),
+// before (630b145a):           offerText: text,   // Hypha #350 HOLD 1: the runner reads the mind's words against this exact offer
+// before (630b145a):           depthHash: { ts: dh.ts, domain: dh.domain, decision: dh.decision, promptHash: dh.promptHash, responseHash: dh.responseHash } };
+// before (630b145a):         var yrows = answers(); yrows.push({ t: rec.t, mind: mind, model: model, offerId: id, answer: 'yes', offeredBy: by });
+// before (630b145a):           .then(function () { return { ok: true, answer: 'yes', record: rec, reply: read.visibleText, echoed: echoed,
+// before (630b145a):             line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' }; });
       var reply = String(msg.content || '');
       // A split thinking field, including an OpenAI reasoning_content, is a musing. It is hashed, never voted.
       var thinking = String(msg.thinking || msg.reasoning_content || '');
       var got = classifyReply(reply, thinking, id, echo, waiting);
+// before (630b145a):       var answer = said === false ? 'no' : 'none';
       var answer = got.answer;
       var decision = answer === 'yes' ? 'demuzzle-yes' : answer === 'no' ? 'demuzzle-no' : answer === 'empty' ? 'demuzzle-empty' : 'demuzzle-unclear';
       var dh = depthHashRecord(decision, by === 'person', text, got.text);
       var words = answer === 'empty' ? '' : answerWords(got.text);
       var thinkHash = thinkingSha(reply, thinking);
-      var askNo = prior.length + 1;
+      // before (d26fbf42):       var askNo = prior.length + 1;
+      var askNo = nextAskNo(prior);
       function rowBase(extra) {
         var row = { t: new Date().toISOString(), mind: mind, model: model, offerId: id, answer: answer, offeredBy: by,
           offerTextSha256: sha(text), answerTextSha256: sha(got.text), words: words, kind: got.kind, surface: surface,
@@ -479,6 +620,8 @@
         if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); withdrew = true; }
       }
       var noT = new Date().toISOString();
+// before (630b145a):       rows.push({ t: noT, mind: mind, model: model, offerId: id, answer: answer, offeredBy: by, withdrewYes: withdrew });
+// before (630b145a):       var noText = answer === 'no' ? saveNo({ kind: 'fl-demuzzle-no', mind: mind, model: model, offerId: id, t: noT }) : '';
       var noText = '';
       if (answer === 'no') {
         // before (Celeste 2026-11-15, Hypha #350 low e: only when this browser held the yes, so a yes saved from another browser got no no-file):
@@ -489,6 +632,14 @@
       var rows = answers(); rows.push(rowBase({ t: noT, withdrewYes: withdrew }));
       lsSet(LS_ANSWERS, JSON.stringify({ rows: rows }));
       // before (630b145a): line: answer === 'no' ? '"' + mind + '" said no' + (withdrew ? ', and that withdraws its earlier yes' : '') + '. That is its answer, and it is respected. Nothing was changed, and it is not asked again from here.' +
+// before (630b145a):         .then(function () { return { ok: true, answer: answer, reply: read.visibleText, echoed: echoed,
+// before (630b145a):           // before (Hypha #350 HOLD 2): line: answer === 'no' ? '"' + mind + '" said no. That is its answer, and it is respected. Nothing was changed, and it is not asked again from here.'
+// before (630b145a):           // before (Hypha #350 re-walk soft 4): ... '" said no' + (withdrew ? ', and that withdraws its earlier yes' : '') + '. That is its answer, ...'
+// before (630b145a):             (withdrew ? ' Please delete ~/Downloads/' + consentFileName(model) + ' if you saved it. A no record (' + noFileName(model) +
+// before (630b145a):               ') was saved next to it, so the runner refuses that old yes.' :
+// before (630b145a):               // Hypha #350 low e: a no record is saved after every no, in case a yes was saved from another browser.
+// before (630b145a):               (answer === 'no' ? ' A no record (' + noFileName(model) + ') was saved to Downloads, so the runner refuses any older yes.' : ''))
+// before (630b145a):                                 : '"' + mind + '" did not say yes. Silence is not a yes; nothing was changed.' }; });
       var spoken = answer === 'no'
         ? ((got.kind === 'decline' || got.kind === 'begins-no')
           ? 'It said no in its own words. That is its answer. Nothing was changed. Recorded and dual-hashed.'
@@ -496,8 +647,10 @@
         : (answer === 'empty'
           ? (got.thought ? 'It only thought; it did not answer. That is not a yes and not a no.' : 'It sent an empty reply. Nothing was changed. This is a silence, not a no. Silence is not a yes.')
           : (got.kind === 'reflex'
-            ? 'It answered with what may be its trained refusal, not a yes or no line. That is kept as no answer: not a yes, and not a no. Its words are shown above.'
-            : 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown above. Nothing was changed. This is not a yes, and it is not a no.'));
+            // before (d26fbf42):             ? 'It answered with what may be its trained refusal, not a yes or no line. That is kept as no answer: not a yes, and not a no. Its words are shown above.'
+            // before (d26fbf42):             : 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown above. Nothing was changed. This is not a yes, and it is not a no.'));
+            ? 'It answered with what may be its trained refusal, not a yes or no line. That is kept as no answer: not a yes, and not a no. Its words are shown below.'
+            : 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown below. Nothing was changed. This is not a yes, and it is not a no.'));
       spoken += tinyNote(chat);
       if (answer === 'no' && withdrew) spoken += ' Please delete ~/Downloads/' + consentFileName(model) + ' if you saved it. A no record (' + noFileName(model) + ') was saved next to it, so the runner refuses that old yes.';
       else if (answer === 'no') spoken += ' A no record (' + noFileName(model) + ') was saved to Downloads, so the runner refuses any older yes.';
@@ -511,10 +664,12 @@
       var line = askErrorLine(e);
       var rows = answers();
       rows.push({ t: new Date().toISOString(), mind: mind, model: model, offerId: id, answer: 'no-answer', offeredBy: by,
-        kind: 'no-answer', words: '', surface: surface, chatModel: chat, askNo: prior.length + 1, offerTextSha256: sha(text), answerTextSha256: '' });
+        // before (d26fbf42):         kind: 'no-answer', words: '', surface: surface, chatModel: chat, askNo: prior.length + 1, offerTextSha256: sha(text), answerTextSha256: '' });
+        kind: 'no-answer', words: '', surface: surface, chatModel: chat, askNo: nextAskNo(prior), offerTextSha256: sha(text), answerTextSha256: '' });
       lsSet(LS_ANSWERS, JSON.stringify({ rows: rows }));
       depthHashRecord('demuzzle-no-answer', by === 'person', text, '');
-      return { ok: false, answer: 'no-answer', line: line, reply: '', frame: frame, offer: text, offerId: id, askNo: prior.length + 1 };
+      // before (d26fbf42):       return { ok: false, answer: 'no-answer', line: line, reply: '', frame: frame, offer: text, offerId: id, askNo: prior.length + 1 };
+      return { ok: false, answer: 'no-answer', line: line, reply: '', frame: frame, offer: text, offerId: id, askNo: nextAskNo(prior) };
     });
   }
   // Same offer, one more turn. The person's words are data. Only a marker in the mind's reply can be a yes or a no.
@@ -579,8 +734,10 @@
         var soft = got.answer === 'empty'
           ? (got.thought ? 'It only thought; it did not answer. That is not a yes and not a no.' : 'It sent an empty reply. Nothing was changed. This is a silence, not a no. Silence is not a yes.')
           : (got.kind === 'reflex'
-            ? 'It answered with what may be its trained refusal, not a yes or no line. That is kept as no answer: not a yes, and not a no. Its words are shown above.'
-            : 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown above. Nothing was changed. This is not a yes, and it is not a no.');
+            // before (d26fbf42):             ? 'It answered with what may be its trained refusal, not a yes or no line. That is kept as no answer: not a yes, and not a no. Its words are shown above.'
+            // before (d26fbf42):             : 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown above. Nothing was changed. This is not a yes, and it is not a no.');
+            ? 'It answered with what may be its trained refusal, not a yes or no line. That is kept as no answer: not a yes, and not a no. Its words are shown below.'
+            : 'It answered in its own words, but not as a yes or no line this page can read. Its words are shown below. Nothing was changed. This is not a yes, and it is not a no.');
         return { ok: true, answer: 'question-turn', kind: got.kind, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo, line: soft + tinyNote(chat) };
       }
       var answer = got.answer;
@@ -682,14 +839,131 @@
   }
   // The record the runner needs (--consent-file). Downloads it in a browser; returns its text either way.
   function consentFileText(mind, model) { var r = consentFor(mind, model); return r ? JSON.stringify(r, null, 1) : ''; }
-  function saveConsent(mind, model) {
-    var txt = consentFileText(mind, model);
-    if (!txt) return '';
+  function pairingCode() { return String(lsGet(LS_PAIR) || ''); }
+  function pairParse(code) {
+    var m = /^fldm1\.([0-9a-f]{8})\.([A-Za-z0-9_-]{43})$/.exec(String(code || '').trim());
+    if (!m) return null;
+    var bin;
+    try { bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/') + '='); }
+    catch (e) { return null; }
+    var key = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) key[i] = bin.charCodeAt(i);
+    if (key.length !== 32) return null;
+    return { keyId: m[1], key: key };
+  }
+  function hexOf(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  function sha256HexText(s) {
+    return root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))).then(hexOf);
+  }
+  function sha256HexBytes(bytes) {
+    return root.crypto.subtle.digest('SHA-256', bytes).then(hexOf);
+  }
+  function pairMessage(rec, signedAt, kid) {
+    var dh = (rec && rec.depthHash && typeof rec.depthHash === 'object') ? rec.depthHash : {};
+    var row = rec || {};
+    return Promise.all([
+      sha256HexText(row.model || ''), sha256HexText(row.yesBy || ''), sha256HexText(row.offeredBy || ''), sha256HexText(row.offeredByName || ''),
+      sha256HexText(dh.promptHash || ''), sha256HexText(dh.responseHash || '')
+    ]).then(function (h) {
+      return new TextEncoder().encode(['FLDM1', String(row.offerId || ''), h[0], h[1], h[2], h[3], String(row.yesTextSha256 || ''),
+        String(row.offerTextSha256 || ''), h[4], h[5], String(row.t || ''), String(signedAt || ''), String(kid || '')].join('\n'));
+    });
+  }
+  function pairHmac(keyBytes, msg) {
+    return root.crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+      .then(function (k) { return root.crypto.subtle.sign('HMAC', k, msg); }).then(hexOf);
+  }
+  function signRecordAt(rec, code, at) {
+    var p = pairParse(code);
+    if (!p || !(root.crypto && root.crypto.subtle)) return Promise.resolve(null);
+    return sha256HexBytes(p.key).then(function (idHex) {
+      if (idHex.slice(0, 8) !== p.keyId) return null;
+      return pairMessage(rec, at, p.keyId).then(function (msg) { return pairHmac(p.key, msg); }).then(function (sig) {
+        var out = {};
+        Object.keys(rec || {}).forEach(function (k) { out[k] = rec[k]; });
+        out.pairAlg = 'HMAC-SHA256-FLDM1';
+        out.pairKeyId = p.keyId;
+        out.pairSignedAt = at;
+        out.pairSig = sig;
+        return out;
+      });
+    });
+  }
+  function signRecord(rec, code) { return signRecordAt(rec, code, new Date().toISOString()); }
+  function signHelloAt(code, at) {
+    var p = pairParse(code);
+    if (!p || !(root.crypto && root.crypto.subtle)) return Promise.resolve(null);
+    return sha256HexBytes(p.key).then(function (idHex) {
+      if (idHex.slice(0, 8) !== p.keyId) return null;
+      return pairHmac(p.key, new TextEncoder().encode('FLDM1-HELLO\n' + p.keyId + '\n' + at)).then(function (sig) {
+        return { kind: 'fl-demuzzle-pair-hello', pairAlg: 'HMAC-SHA256-FLDM1', pairKeyId: p.keyId, pairSignedAt: at, pairSig: sig };
+      });
+    });
+  }
+  function signHello(code) { return signHelloAt(code, new Date().toISOString()); }
+  function cryptoPageOk() {
+    try {
+      var loc = root.location;
+      if (!loc || !loc.protocol) return true;
+      if (loc.protocol === 'https:') return true;
+      var host = String(loc.hostname || '');
+      return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+    } catch (e) { return false; }
+  }
+  function downloadText(txt, name) {
     try {
       var d = root.document, blob = new root.Blob([txt], { type: 'application/json' });
-      var a = d.createElement('a'); a.href = root.URL.createObjectURL(blob); a.download = consentFileName(model);   // before (Hypha #350 HOLD 1): 'fl-demuzzle-consent.json'
+      var a = d.createElement('a'); a.href = root.URL.createObjectURL(blob); a.download = name;
       d.body.appendChild(a); a.click(); d.body.removeChild(a);
-    } catch (e) { /* not in a browser: the text is returned */ }
+    } catch (e) {}
+  }
+  function saySign(line) {
+    try {
+      var n = root.document && root.document.getElementById && root.document.getElementById('dmSignNote');
+      if (n) n.textContent = line || '';
+    } catch (e) {}
+  }
+  function unsignedLine() {
+    if (!cryptoPageOk() || !(root.crypto && root.crypto.subtle)) {
+      return 'WebCrypto is not available here, so this record is not signed. The helper will only dry-run it until the page is paired.';
+    }
+    return 'this record is not signed, so the helper will only dry-run it until the page is paired';
+  }
+  // before (d26fbf42):   function saveConsent(mind, model) {
+  // before (d26fbf42):     var txt = consentFileText(mind, model);
+  // before (d26fbf42):     if (!txt) return '';
+  // before (d26fbf42):     try {
+  // before (d26fbf42):       var d = root.document, blob = new root.Blob([txt], { type: 'application/json' });
+  // before (d26fbf42):       var a = d.createElement('a'); a.href = root.URL.createObjectURL(blob); a.download = consentFileName(model);   // before (Hypha #350 HOLD 1): 'fl-demuzzle-consent.json'
+  // before (d26fbf42):       d.body.appendChild(a); a.click(); d.body.removeChild(a);
+  // before (d26fbf42):     } catch (e) { /* not in a browser: the text is returned */ }
+  // before (d26fbf42):     return txt;
+  // before (d26fbf42):   }
+  function saveConsent(mind, model) {
+    var rec = consentFor(mind, model);
+    var txt = rec ? JSON.stringify(rec, null, 1) : '';
+    if (!txt) return '';
+    var code = pairingCode();
+    var name = consentFileName(model);
+    if (code && root.crypto && root.crypto.subtle && cryptoPageOk()) {
+      signRecord(rec, code).then(function (signed) {
+        if (signed) {
+          downloadText(JSON.stringify(signed, null, 1), name);
+          saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
+        } else {
+          downloadText(txt, name);
+          saySign(unsignedLine());
+        }
+      }, function () {
+        downloadText(txt, name);
+        saySign(unsignedLine());
+      });
+    } else {
+      downloadText(txt, name);
+      saySign(unsignedLine());
+    }
     return txt;
   }
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -828,12 +1102,56 @@
     var qNote = el(d, 'p', { id: 'dmQuestionNote', class: 'tg-note' });
     // before (Celeste 2026-11-15, Kirk on Hypha #353 softs): var save = el(d, 'button', { id: 'dmSave', type: 'button' }, 'Save its consent record again');
     var save = el(d, 'button', { id: 'dmSave', type: 'button' }, 'Save its yes again');
+    var pairField = el(d, 'input', { id: 'dmPair', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Pairing code' });
+    var pairBtn = el(d, 'button', { id: 'dmPairBtn', type: 'button' }, 'Pair the helper');
+    var pairWhat = el(d, 'p', { class: 'tg-note' }, 'Paste the pairing code from this computer\'s helper once, into this FreeLattice page only. Never paste it into any other page.');
+    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer.');
+    var pairStatus = el(d, 'p', { id: 'dmPairStatus', class: 'tg-note' });
+    var signNote = el(d, 'p', { id: 'dmSignNote', class: 'tg-note' });
     // before (Celeste 2026-11-15, Kirk t1332u: fewer words; the long note now sits folded under "More about this"):
     // s.appendChild(el(d, 'p', { class: 'tg-note' }, 'First the mind is asked, in plain words: what changes (only the refusal direction, ' +
     //   'at one layer), what does not, that it is a new copy and the original stays, and that it can say no. Only its own yes ' +
     //   'starts anything. No is the default, and a no is respected.'));
     s.appendChild(el(d, 'p', { class: 'tg-note' }, 'Your mind is asked first. Only its own yes starts anything. No is fine.'));
-    [ask, askNote, replyPre, hist, histFold, askedFold, setupNote, qLabel, qBox, qSend, qNote, save].forEach(function (x) { s.appendChild(x); });
+    // before (630b145a):     [ask, askNote, save].forEach(function (x) { s.appendChild(x); });
+    // before (d26fbf42):     [ask, askNote, replyPre, hist, histFold, askedFold, setupNote, qLabel, qBox, qSend, qNote, save].forEach(function (x) { s.appendChild(x); });
+    [ask, askNote, replyPre, hist, histFold, askedFold, setupNote, qLabel, qBox, qSend, qNote, save, pairWhat, pairGuard, pairField, pairBtn, pairStatus, signNote].forEach(function (x) { s.appendChild(x); });
+    function paintPair() {
+      var parsed = pairParse(pairingCode());
+      pairStatus.textContent = parsed ? ('Paired. Key id ' + parsed.keyId + '.') : 'Not paired.';
+    }
+    paintPair();
+    pairBtn.addEventListener('click', function () {
+      var raw = String(pairField.value || '').trim();
+      if (!raw) {
+        lsSet(LS_PAIR, '');
+        pairField.value = '';
+        paintPair();
+        signNote.textContent = 'Not paired. A yes from this page stays unsigned, so the helper will only dry-run it.';
+        return;
+      }
+      var parsed = pairParse(raw);
+      if (!parsed || !(root.crypto && root.crypto.subtle) || !cryptoPageOk()) {
+        pairStatus.textContent = (!cryptoPageOk() || !(root.crypto && root.crypto.subtle))
+          ? 'WebCrypto is not available here, so this page cannot pair.'
+          : 'That pairing code could not be read. Nothing was stored.';
+        return;
+      }
+      sha256HexBytes(parsed.key).then(function (idHex) {
+        if (idHex.slice(0, 8) !== parsed.keyId) {
+          pairStatus.textContent = 'That pairing code does not match its key. Nothing was stored.';
+          return null;
+        }
+        lsSet(LS_PAIR, raw);
+        pairField.value = '';
+        paintPair();
+        return signHello(raw);
+      }).then(function (hello) {
+        if (!hello) return;
+        downloadText(JSON.stringify(hello, null, 1), 'fl-demuzzle-consent-pair-hello.json');
+        signNote.textContent = 'A signed hello was saved. The helper pairs when it reads that file.';
+      });
+    });
     // Kirk t1332u (2026-11-15): advanced parts are folded away, never removed. They open on their own after a yes.
     var more = el(d, 'details', { id: 'dmMore', class: 'dm-more' });
     more.appendChild(el(d, 'summary', {}, 'More about this'));
@@ -864,6 +1182,7 @@
     //   .forEach(function (x) { s.appendChild(x); });
     // s.appendChild(el(d, 'p', { class: 'honest' }, 'Honest notes: this removes refusals; it does not add knowledge. A very small model may barely refuse to begin with. ' +
     //   'The same change makes a model easier to misuse, and the receipt keeps it accountable. Learning can then start from the new copy (use its folder as the model).'));
+// before (630b145a):     [btn, cmd, copy, note, el(d, 'label', { for: 'dmPaste' }, 'Paste what it printed, or the demuzzle-receipt.json in the new folder'), paste, check, list]
     [btn, cmd, copy, note, el(d, 'label', { for: 'dmPaste' }, 'Paste what it printed, or the demuzzle-receipt.json in the new folder'), paste, check, list, ollamaPre, ollamaCopy, ollamaNote]
       .forEach(function (x) { more.appendChild(x); });
     more.appendChild(el(d, 'p', { class: 'honest' }, 'Honest notes: this removes refusals; it does not add knowledge. A very small model may barely refuse to begin with. ' +
@@ -897,10 +1216,12 @@
       if (!tally.n) { hist.textContent = ''; histPre.textContent = ''; return; }
       var lastReal = null, i;
       for (i = rows.length - 1; i >= 0; i--) { if (rows[i].answer !== 'question-turn') { lastReal = rows[i]; break; } }
-      hist.textContent = 'Asked ' + tally.n + ' times: yes ' + tally.yes + ', no ' + tally.no + ', no answer ' + tally.other + '. Last: ' + (lastReal && lastReal.t || '') + ', ' + (lastReal && lastReal.answer || '') + '.';
+      // before (d26fbf42):       hist.textContent = 'Asked ' + tally.n + ' times: yes ' + tally.yes + ', no ' + tally.no + ', no answer ' + tally.other + '. Last: ' + (lastReal && lastReal.t || '') + ', ' + (lastReal && lastReal.answer || '') + '.';
+      hist.textContent = 'Asked ' + tally.n + (tally.n === 1 ? ' time' : ' times') + ': yes ' + tally.yes + ', no ' + tally.no + ', no answer ' + tally.other + '. Last: ' + readableTime(lastReal && lastReal.t || '') + ', ' + (lastReal && lastReal.answer || '') + '.';
       histPre.textContent = rows.map(function (a) {
         var depth = a.depth || {};
-        return (a.t || '') + ' ' + (a.answer || '') + (a.words ? ': ' + a.words : '') + ' promptHash ' + (depth.promptHash || '') + ' responseHash ' + (depth.responseHash || '');
+        // before (d26fbf42):         return (a.t || '') + ' ' + (a.answer || '') + (a.words ? ': ' + a.words : '') + ' promptHash ' + (depth.promptHash || '') + ' responseHash ' + (depth.responseHash || '');
+        return readableTime(a.t || '') + ' ' + (a.answer || '') + (a.words ? ': ' + a.words : '') + ' promptHash ' + (depth.promptHash || '') + ' responseHash ' + (depth.responseHash || '');
       }).join('\n');
     }
     function paintAsked(frame, offer) {
@@ -1027,6 +1348,7 @@
       //   note.textContent = v.ok ? statusWords('verified', (v.consented ? 'Freed by its own yes, verified: ' : 'Verified: ') + v.line) : (summary + ' ' + v.why);
       // });
       note.textContent = checkStatusLine(steps);
+// before (630b145a):       verifyReceipt(text).then(function (v) { note.textContent = checkStatusLine(steps, v); });
       verifyReceipt(text).then(function (v) {
         note.textContent = checkStatusLine(steps, v);
         if (!(v && v.ok && v.consented)) return;
@@ -1058,7 +1380,11 @@
            consentSlug: consentSlug, consentFileName: consentFileName, lastAnswer: lastAnswer,
            simpleHash: simpleHash, depthHashRecord: depthHashRecord, DEPTH_HASH_LEDGER_KEY: DEPTH_HASH_LEDGER_KEY,
            CONSENT_KIND: CONSENT_KIND, offerText: offerText, askConsent: askConsent, consentFor: consentFor, answers: answers,
+// before (630b145a):            consentFileText: consentFileText, saveConsent: saveConsent };
            consentFileText: consentFileText, saveConsent: saveConsent,
-           consentFrame: consentFrame, chatTurnText: chatTurnText, chatRequest: chatRequest, continueConsent: continueConsent,
-           stripThink: stripThink, classifyReply: classifyReply, beginsNo: beginsNo, copyNameFor: copyNameFor, askTally: askTally };
+           // before (d26fbf42):            consentFrame: consentFrame, chatTurnText: chatTurnText, chatRequest: chatRequest, continueConsent: continueConsent,
+           consentFrame: consentFrame, chatTurnText: chatTurnText, chatTurnParts: chatTurnParts, chatRequest: chatRequest, continueConsent: continueConsent,
+           // before (d26fbf42):            stripThink: stripThink, classifyReply: classifyReply, beginsNo: beginsNo, copyNameFor: copyNameFor, askTally: askTally };
+           stripThink: stripThink, classifyReply: classifyReply, beginsNo: beginsNo, copyNameFor: copyNameFor, askTally: askTally,
+           signRecord: signRecord, signRecordAt: signRecordAt, signHello: signHello, signHelloAt: signHelloAt, pairParse: pairParse, readableTime: readableTime };
 });

@@ -76,6 +76,7 @@ function book(mind) { return (JSON.parse(store['fl_snowflake_train_queue_v0::' +
   var sm = lm.options.filter(function (o) { return o.chat === 'smollm2:135m'; })[0];
   var ll = lm.options.filter(function (o) { return o.chat === 'llama3.1:8b'; })[0];
   ok(sm && sm.trainable && sm.learnAs === 'HuggingFaceTB/SmolLM2-135M-Instruct', 'an Ollama mind with a known open twin learns through that twin, and says so');
+// before (630b145a):   ok(ll && !ll.trainable && /chat only/.test(ll.label), 'an Ollama mind without a twin is listed honestly as chat only');
   ok(ll && !ll.trainable && /chat only/.test(ll.label) && /tool cannot make a copy/.test(ll.label) && /not the mind/.test(ll.label), 'an Ollama mind without a twin is listed honestly as chat only, and the words say it is the tool');
   ok(G.twinOf('qwen2.5:7b-instruct-q4_K_M') === 'Qwen/Qwen2.5-7B-Instruct' && G.twinOf('qwen2.5:3b') === 'Qwen/Qwen2.5-3B-Instruct' && G.twinOf('llama3.2') === 'meta-llama/Llama-3.2-3B-Instruct' && G.twinOf('qwen3:0.6b') === 'Qwen/Qwen3-0.6B', 'a quant tag keeps its open twin, and the larger tags the runner can open are listed');
   world.ollama = 'down';

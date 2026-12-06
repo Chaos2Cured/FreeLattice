@@ -219,6 +219,7 @@ async function fixtureReceipt(kp, fields) {
     'Kirk 2026-12-05: after a no, a person may ask again, and the mind is asked in the same words');
   mindWorld.reply = function (id) { return 'I asked for this myself.\n[FL_KEEP: ' + id + ' | yes]'; };
   var asked = await M.askConsent({ mind: 'Tiny Trial', model: 'm2', fetch: countingFetch, chat: 'smollm2:135m', mindAsked: true });
+// before (630b145a):   ok(calls === 1 && asked.answer === 'yes' && M.consentFor('Tiny Trial', 'm2'), 'soft a: when the mind itself asks, it is offered again');
   ok(calls === 2 && asked.answer === 'yes' && M.consentFor('Tiny Trial', 'm2'), 'a later ask still hears a yes when the mind writes the strict line');
   // the receipt says whose yes it was, and the depth hash
   var cfields = Object.assign({}, fields, { consent: { mindYes: true, yesBy: 'Tiny Trial', offeredBy: 'person', offeredByName: 'Kirk' },

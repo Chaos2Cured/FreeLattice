@@ -26,7 +26,8 @@ the look-alike-letter name block for --mind, signed receipts and fingerprints. N
 Honest limits: this removes refusals, it does not add knowledge or make a model wiser. A small model may barely refuse
 to begin with. The same change makes a model easier to misuse; the receipt keeps it accountable.
 """
-import argparse, base64, contextlib, fcntl, glob, hashlib, json, math, os, sys, time
+# before (d26fbf42): import argparse, base64, contextlib, fcntl, glob, hashlib, json, math, os, sys, time
+import argparse, base64, contextlib, datetime, fcntl, glob, hashlib, hmac, json, math, os, sys, time
 import shutil  # Hypha HOLD on b3e92623: small files are copied, never hard-linked
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -296,8 +297,30 @@ def estimate_float32_gb(cfg):
         vocab = int(cfg.get('vocab_size') or 0)
     except (TypeError, ValueError):
         return 0.0
-    params = vocab * h + n * (4 * h * h + 3 * h * inter)
+    heads = cfg.get('num_attention_heads')
+    hd = cfg.get('head_dim')
+    try:
+        heads = int(heads) if heads else 0
+    except (TypeError, ValueError):
+        heads = 0
+    if heads and h:
+        try:
+            hd = int(hd) if hd else 0
+        except (TypeError, ValueError):
+            hd = 0
+        if not hd: hd = h // heads
+        kv = cfg.get('num_key_value_heads') or heads
+        try:
+            kv = int(kv)
+        except (TypeError, ValueError):
+            kv = heads
+        attn = h * heads * hd * 2 + h * kv * hd * 2
+    else:
+        attn = 4 * h * h
+    # before (d26fbf42):     params = vocab * h + n * (4 * h * h + 3 * h * inter)
+    params = vocab * h + n * (attn + 3 * h * inter)
     if cfg.get('tie_word_embeddings') is False: params += vocab * h
+    if str(cfg.get('model_type') or '') == 'qwen3': params += vocab * h
     return (params * 4) / float(1024 ** 3)
 
 def free_ram_gb():
@@ -760,13 +783,65 @@ def strip_think(text):
     t = _re.sub(r'(?is)<think>.*$', '', t)
     return t
 
+def _norm_edge(line):
+    """Trim the same edges the page trims before it reads a loose no."""
+    s = str(line or '')
+    s = _re.sub(r'^[\s>*_`~#-]+', '', s)
+    s = _re.sub(r'[\s>*_`~#\-.!]+$', '', s)
+    return s
+
+def _begins_no(after):
+    """The page's beginsNo: 'no' or 'not now', and the next character is not a letter."""
+    s = str(after or '').lstrip().lower()
+    if s.startswith('not now'):
+        rest = s[7:]
+        return rest == '' or not _re.match(r'^[a-z]', rest)
+    if s.startswith('no'):
+        rest = s[2:]
+        return rest == '' or not _re.match(r'^[a-z]', rest)
+    return False
+
+def _is_strict_yes_line(line, offer_id):
+    m = _re.match(r'^\[FL_KEEP:\s*([^|\]]*)\|\s*([^\]]*?)\]$', line)
+    if not m: return False
+    if m.group(1).strip() != str(offer_id or '').strip(): return False
+    w = _norm_edge(m.group(2)).lower()
+    return w in ('yes', 'keep')
+
+def _is_no_line(line):
+    """A loose no line: an FL_KEEP bar, or any bar, whose words begin as a no. Never a yes."""
+    m = _re.match(r'^\[?FL_KEEP:\s*([^|\]]*)\|\s*([^\]]*?)\]?$', line)
+    after = None
+    if m:
+        after = _norm_edge(m.group(2))
+    else:
+        bar = line.find('|')
+        if bar != -1: after = _norm_edge(line[bar + 1:])
+    return after is not None and _begins_no(after)
+
+def loose_no_after_last_yes(text, offer_id):
+    """True when a no line follows the last strict yes line for this offer. Unclear stays unclear."""
+    lines = str(text or '').splitlines()
+    last = -1
+    for i, raw in enumerate(lines):
+        if _is_strict_yes_line(_norm_edge(raw), offer_id): last = i
+    if last < 0: return False
+    for raw in lines[last + 1:]:
+        if _is_no_line(_norm_edge(raw)): return True
+    return False
+
 def mind_last_word(text, offer_id, echo=()):
     """'yes' | 'no' | 'none': the mind's own LAST marker on exactly this offer id, read as the page reads it.
     Thinking text is stripped first (E3). On text with no think tag the result is the same as before."""
     # before (630b145a): mine = [k for (oid, k, prov) in read_keep_markers(text, echo) if oid == offer_id and prov == 'self']
-    mine = [k for (oid, k, prov) in read_keep_markers(strip_think(text), echo) if oid == offer_id and prov == 'self']
+    stripped = strip_think(text)
+    # before (d26fbf42):     mine = [k for (oid, k, prov) in read_keep_markers(strip_think(text), echo) if oid == offer_id and prov == 'self']
+    mine = [k for (oid, k, prov) in read_keep_markers(stripped, echo) if oid == offer_id and prov == 'self']
     if not mine: return 'none'
-    return 'yes' if mine[-1] is True else 'no' if mine[-1] is False else 'none'
+    # before (d26fbf42):     return 'yes' if mine[-1] is True else 'no' if mine[-1] is False else 'none'
+    word = 'yes' if mine[-1] is True else 'no' if mine[-1] is False else 'none'
+    if word == 'yes' and loose_no_after_last_yes(stripped, offer_id): return 'no'
+    return word
 
 def consent_slug(model):
     """Per-model file name piece (the same in demuzzle-panel.js consentSlug)."""
@@ -967,6 +1042,7 @@ def run(A):
     cfg = {}
     try:
         with open(os.path.join(base_dir, 'config.json')) as f: cfg = json.load(f)
+    # before (630b145a):     except Exception: mtype = ''
     except Exception: cfg = {}
     mtype = cfg.get('model_type', '') if isinstance(cfg, dict) else ''
     if mtype not in SUPPORTED_TYPES:
@@ -1179,22 +1255,199 @@ def learn_pause_waiting(inbox):
             return True
     return False
 
+PAIR_ALG = 'HMAC-SHA256-FLDM1'
+PAIR_MAX_AGE_S = 600
+PAIR_MAX_FUTURE_S = 120
+HELLO_KIND = 'fl-demuzzle-pair-hello'
+
+def _pair_sha(s):
+    return hashlib.sha256(str(s).encode('utf-8')).hexdigest()
+
+def pair_key_id(key):
+    return hashlib.sha256(key).hexdigest()[:8]
+
+def pairing_code(key):
+    return 'fldm1.%s.%s' % (pair_key_id(key), base64.urlsafe_b64encode(key).decode().rstrip('='))
+
+def pair_parse(code):
+    """The key bytes, or None. A typo or a code whose id does not match the key is None."""
+    m = _re.match(r'^fldm1\.([0-9a-f]{8})\.([A-Za-z0-9_-]{43})$', str(code or '').strip())
+    if not m: return None
+    pad = '=' * ((4 - (len(m.group(2)) % 4)) % 4)
+    try:
+        key = base64.urlsafe_b64decode(m.group(2) + pad)
+    except Exception:
+        return None
+    if not isinstance(key, (bytes, bytearray)) or len(key) != 32: return None
+    if pair_key_id(key) != m.group(1): return None
+    return bytes(key)
+
+def load_or_create_pair_key(key_dir):
+    """32 random bytes in <key_dir>/demuzzle-key. Created once, mode 0600, never overwritten."""
+    key_dir = os.path.expanduser(key_dir)
+    path = os.path.join(key_dir, 'demuzzle-key')
+    os.makedirs(key_dir, mode=0o700, exist_ok=True)
+    try: os.chmod(key_dir, 0o700)
+    except OSError: pass
+    created = not os.path.exists(path)
+    if created:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(os.urandom(32))
+    if os.name != 'nt' and (os.stat(path).st_mode & 0o077):
+        raise SystemExit('The pairing key file %s is readable by other users. Run chmod 600 on it and start again. Nothing was run.' % path)
+    with open(path, 'rb') as f:
+        key = f.read()
+    if len(key) != 32:
+        raise SystemExit('The pairing key file is not 32 bytes. Nothing was run.')
+    return key, created
+
+def pair_signed_message(rec, signed_at, kid):
+    dh = rec.get('depthHash') if isinstance(rec.get('depthHash'), dict) else {}
+    parts = ['FLDM1', str(rec.get('offerId') or ''), _pair_sha(rec.get('model') or ''), _pair_sha(rec.get('yesBy') or ''),
+             _pair_sha(rec.get('offeredBy') or ''), _pair_sha(rec.get('offeredByName') or ''),
+             str(rec.get('yesTextSha256') or ''), str(rec.get('offerTextSha256') or ''),
+             _pair_sha(dh.get('promptHash') or ''), _pair_sha(dh.get('responseHash') or ''),
+             str(rec.get('t') or ''), str(signed_at or ''), str(kid or '')]
+    return '\n'.join(parts).encode('utf-8')
+
+def pair_hello_message(signed_at, kid):
+    return ('FLDM1-HELLO\n%s\n%s' % (kid, signed_at)).encode('utf-8')
+
+def pair_sign(key, msg):
+    return hmac.new(key, msg, hashlib.sha256).hexdigest()
+
+def _pair_time(at):
+    m = _re.match(r'^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?)Z$', str(at or ''))
+    if not m: return None
+    try:
+        return datetime.datetime.fromisoformat(m.group(1)).replace(tzinfo=datetime.timezone.utc).timestamp()
+    except Exception:
+        return None
+
+def pairing_gate(rec, key, now=None, ran_ids=(), skip_age=False):
+    """'' when the paired page signed this record and it is fresh and new. Otherwise the reason. Fail closed."""
+    now = time.time() if now is None else now
+    if not isinstance(rec, dict): return 'this is not a record'
+    sig, kid, at = rec.get('pairSig'), rec.get('pairKeyId'), rec.get('pairSignedAt')
+    if rec.get('pairAlg') != PAIR_ALG or not sig or not kid or not at:
+        return 'this record is not signed by a paired FreeLattice page'
+    if kid != pair_key_id(key): return 'this record was signed with a different pairing key'
+    want = pair_sign(key, pair_signed_message(rec, at, kid))
+    try:
+        ok_sig = isinstance(sig, str) and hmac.compare_digest(want.encode(), sig.encode())
+    except Exception:
+        ok_sig = False
+    if not ok_sig: return 'the signature does not match the record'
+    ts = _pair_time(at)
+    if ts is None: return 'the signing time is not readable'
+    if ts - now > PAIR_MAX_FUTURE_S: return 'the signing time is in the future'
+    if not skip_age and now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
+    if str(rec.get('offerId') or '') in set(ran_ids): return 'this offer already ran'
+    return ''
+
+def hello_problem(rec, key, now=None):
+    """'' when this hello was signed by this helper's page and is fresh. Otherwise the reason."""
+    now = time.time() if now is None else now
+    if not isinstance(rec, dict) or rec.get('kind') != HELLO_KIND:
+        return 'this is not a pairing hello'
+    sig, kid, at = rec.get('pairSig'), rec.get('pairKeyId'), rec.get('pairSignedAt')
+    if rec.get('pairAlg') != PAIR_ALG or not sig or not kid or not at:
+        return 'this hello is not signed by a paired FreeLattice page'
+    if kid != pair_key_id(key): return 'this hello was signed with a different pairing key'
+    want = pair_sign(key, pair_hello_message(at, kid))
+    try:
+        ok_sig = isinstance(sig, str) and hmac.compare_digest(want.encode(), sig.encode())
+    except Exception:
+        ok_sig = False
+    if not ok_sig: return 'the signature does not match the hello'
+    ts = _pair_time(at)
+    if ts is None: return 'the signing time is not readable'
+    if ts - now > PAIR_MAX_FUTURE_S: return 'the signing time is in the future'
+    if now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
+    return ''
+
+def pairing_words(key, created):
+    code = pairing_code(key)
+    if not created: return code
+    return ('A pairing key was made on this computer. Paste this pairing code once into the FreeLattice page, '
+            'on the Training tab, in Pair the helper. Never paste it into any other page. '
+            'Anyone who sees this code can sign for this helper.\n' + code)
+
+def read_paired_id(key_dir):
+    path = os.path.join(os.path.expanduser(key_dir), 'demuzzle-paired')
+    try:
+        with open(path) as f: obj = json.load(f)
+    except Exception:
+        return ''
+    return str(obj.get('keyId') or '') if isinstance(obj, dict) else ''
+
+def write_paired_marker(key_dir, kid, when_iso):
+    path = os.path.join(os.path.expanduser(key_dir), 'demuzzle-paired')
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(json.dumps({'keyId': kid, 't': when_iso}, sort_keys=True) + '\n')
+
+def _move_keep(src, folder):
+    """Move src into folder. A consent file is never deleted, and a name collision is never overwritten."""
+    os.makedirs(folder, exist_ok=True)
+    base = os.path.basename(src)
+    dest = os.path.join(folder, base)
+    n = 2
+    while os.path.exists(dest):
+        stem, ext = os.path.splitext(base)
+        dest = os.path.join(folder, '%s-%d%s' % (stem, n, ext))
+        n += 1
+    shutil.move(src, dest)
+    return dest
+
+def _gate_decision(reason):
+    r = str(reason or '')
+    if 'not signed' in r: return 'rejected-unsigned'
+    if 'does not match' in r or 'different pairing' in r: return 'rejected-badsig'
+    if 'older than 10 minutes' in r or 'in the future' in r or 'not readable' in r: return 'rejected-stale'
+    if 'already ran' in r: return 'rejected-replay'
+    return 'rejected'
+
 def _inbox_seen(home):
     path = os.path.join(home, 'demuzzle-inbox.jsonl')
     seen = set()
+    last_ran = {}
+    retry = set()
+    ran_ids = set()
     if os.path.isfile(path):
         with open(path) as f:
             for line in f:
                 try: obj = json.loads(line)
                 except Exception: continue
-                if isinstance(obj, dict) and obj.get('sha256'): seen.add(obj['sha256'])
-    return seen, path
+                # before (d26fbf42):                 if isinstance(obj, dict) and obj.get('sha256'): seen.add(obj['sha256'])
+                if not isinstance(obj, dict) or not obj.get('sha256'): continue
+                decision = str(obj.get('decision') or '')
+                if decision.startswith('retry-'):
+                    retry.add(obj['sha256'])
+                    continue
+                seen.add(obj['sha256'])
+                if decision == 'ran':
+                    model = str(obj.get('model') or '')
+                    yt = str(obj.get('yesT') or '')
+                    if model and yt and (model not in last_ran or yt > last_ran[model]):
+                        last_ran[model] = yt
+                    oid = str(obj.get('offerId') or '')
+                    if oid: ran_ids.add(oid)
+    # before (d26fbf42):     return seen, path
+    return seen, path, last_ran, retry, ran_ids
 
-def _inbox_log(path, sha, decision, src, dry_run):
+# before (d26fbf42): def _inbox_log(path, sha, decision, src, dry_run):
+def _inbox_log(path, sha, decision, src, dry_run, offer_id='', model='', yes_t=''):
     if dry_run: return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     row = {'sha256': sha, 'decision': decision, 'file': os.path.basename(src),
-           't': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+           # before (d26fbf42):            't': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+           't': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'offerId': str(offer_id or '')}
+    if model: row['model'] = str(model)
+    if yes_t: row['yesT'] = str(yes_t)
     with open(path, 'a') as f: f.write(json.dumps(row, sort_keys=True) + '\n')
 
 def inbox_consent_paths(inbox):
@@ -1215,9 +1468,13 @@ def _inbox_run(home, rec, consent_path, allow_download):
                             keep_replies=False, consent_file=consent_path, layer_by='')
     return run(ns)
 
-def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, twins_path=None):
-    """One pass over the inbox. Exit 4 when this home is paused. Otherwise 0, and each file is said in words."""
+# before (d26fbf42): def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, twins_path=None):
+def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, twins_path=None, key_dir=None, now=None):
+    # before (d26fbf42):     """One pass over the inbox. Exit 4 when this home is paused. Otherwise 0, and each file is said in words."""
+    """One pass over the inbox. Exit 4 when this home is paused. Otherwise 0, and each file is said in words.
+    The pairing gate runs first. Until the page is paired, a signed yes is a dry run only."""
     home = os.path.realpath(os.path.expanduser(home))
+    inbox_dir = os.path.expanduser(inbox or '')
     if os.path.exists(os.path.join(home, 'PAUSE')) or learn_pause_waiting(inbox):
         print('Paused. Pause always wins; nothing was changed.')
         return 4
@@ -1226,7 +1483,16 @@ def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, tw
     except Exception:
         print('The model list could not be read. Nothing was changed.')
         return 2
-    seen, log_path = _inbox_seen(home)
+    if not key_dir:
+        key_dir = os.environ.get('FL_DEMUZZLE_KEY_DIR', '~/.freelattice')
+    key, created = load_or_create_pair_key(key_dir)
+    if created:
+        print(pairing_words(key, True))
+    paired = read_paired_id(key_dir) == pair_key_id(key)
+    if not paired:
+        print('Not paired yet. This is a dry run: nothing will be copied until the FreeLattice page is paired (paste the pairing code once).')
+    # before (d26fbf42):     seen, log_path = _inbox_seen(home)
+    seen, log_path, last_ran, retry, ran_ids = _inbox_seen(home)
     rows = []
     for pth in inbox_consent_paths(inbox):
         with open(pth, 'rb') as fh:
@@ -1240,48 +1506,97 @@ def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, tw
     rows.sort(key=lambda r: r[0], reverse=True)
     acted = set()
     run_fn = run_fn or _inbox_run
+    clock = time.time() if now is None else now
     for t, pth, h, rec, model in rows:
         base = os.path.basename(pth)
+        oid = str(rec.get('offerId') or '') if isinstance(rec, dict) else ''
+        if isinstance(rec, dict) and rec.get('kind') == HELLO_KIND:
+            why_h = hello_problem(rec, key, now=clock)
+            if why_h:
+                _inbox_log(log_path, h, _gate_decision(why_h), pth, dry_run, offer_id=oid)
+                _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+                print('%s was refused (%s). It was moved aside and not deleted.' % (base, why_h))
+            else:
+                write_paired_marker(key_dir, pair_key_id(key), str(rec.get('pairSignedAt') or ''))
+                _move_keep(pth, os.path.join(inbox_dir, 'paired'))
+                paired = True
+                print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer.')
+            continue
+        reason = pairing_gate(rec, key, now=clock, ran_ids=ran_ids, skip_age=(h in retry))
+        if reason:
+            _inbox_log(log_path, h, _gate_decision(reason), pth, dry_run, offer_id=oid)
+            _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+            print('%s: %s' % (base, reason))
+            continue
         if h in seen:
             print('skip %s (already seen)' % base)
             continue
+        if str(model) in last_ran and t <= last_ran[str(model)]:
+            _inbox_log(log_path, h, 'older-than-ran', pth, dry_run, offer_id=oid, model=str(model or ''), yes_t=t)
+            seen.add(h)
+            print('skip %s (a newer yes for this model already ran). Nothing was changed.' % base)
+            continue
         if str(model) in acted:
-            _inbox_log(log_path, h, 'older', pth, dry_run)
+            # before (d26fbf42):             _inbox_log(log_path, h, 'older', pth, dry_run)
+            _inbox_log(log_path, h, 'older', pth, dry_run, offer_id=oid)
             seen.add(h)
             print('skip %s (a newer consent for this model is in the inbox)' % base)
             continue
         acted.add(str(model))
         path_why = model_path_problem(model)
         if path_why:
-            _inbox_log(log_path, h, 'refused-path', pth, dry_run)
+            # before (d26fbf42):             _inbox_log(log_path, h, 'refused-path', pth, dry_run)
+            _inbox_log(log_path, h, 'refused-path', pth, dry_run, offer_id=oid)
             seen.add(h)
             print(path_why)
             continue
         if model not in allowed:
-            _inbox_log(log_path, h, 'refused-model', pth, dry_run)
+            # before (d26fbf42):             _inbox_log(log_path, h, 'refused-model', pth, dry_run)
+            _inbox_log(log_path, h, 'refused-model', pth, dry_run, offer_id=oid)
             seen.add(h)
             print('not a model this inbox will copy')
             continue
         why = consent_problem(rec, '', model) if isinstance(rec, dict) else 'that is not a de-muzzle consent record'
         if not why and isinstance(rec, dict): why = later_no_problem(pth, rec)
         if why:
-            _inbox_log(log_path, h, 'refused', pth, dry_run)
+            # before (d26fbf42):             _inbox_log(log_path, h, 'refused', pth, dry_run)
+            _inbox_log(log_path, h, 'refused', pth, dry_run, offer_id=oid)
             seen.add(h)
             print(why + ' Nothing was changed.')
             continue
-        if dry_run:
+        # A yes is re-checked on every pass, including one that is waiting to retry, so a newer no still wins.
+        # before (d26fbf42):         if dry_run:
+        if dry_run or not paired:
             print('dry-run: would copy %s. Nothing was changed.' % model)
             continue
         again = later_no_problem(pth, rec)
         if again:
-            _inbox_log(log_path, h, 'refused', pth, dry_run)
+            _inbox_log(log_path, h, 'refused', pth, dry_run, offer_id=oid)
             seen.add(h)
             print(again + ' Nothing was changed.')
             continue
-        code = run_fn(home, rec, pth, allow_download)
-        _inbox_log(log_path, h, 'ran' if code == 0 else ('run-%s' % code), pth, False)
-        seen.add(h)
-        print('inbox %s exit %s' % (base, code))
+        # before (d26fbf42):         code = run_fn(home, rec, pth, allow_download)
+        try:
+            code = run_fn(home, rec, pth, allow_download)
+        except SystemExit as ex:
+            code = ex.code if isinstance(getattr(ex, 'code', None), int) else 1
+        except Exception:
+            code = 1
+        if code in (0, 5):
+            # before (d26fbf42):         _inbox_log(log_path, h, 'ran' if code == 0 else ('run-%s' % code), pth, False)
+            # before (d26fbf42):         seen.add(h)
+            _inbox_log(log_path, h, 'ran' if code == 0 else ('run-%s' % code), pth, False,
+                       offer_id=oid, model=(str(model) if code == 0 else ''), yes_t=(t if code == 0 else ''))
+            seen.add(h)
+            if code == 0:
+                if str(model) not in last_ran or t > last_ran[str(model)]:
+                    last_ran[str(model)] = t
+                if oid: ran_ids.add(oid)
+            # before (d26fbf42):         print('inbox %s exit %s' % (base, code))
+            print('inbox %s exit %s' % (base, code))
+        else:
+            _inbox_log(log_path, h, 'retry-run-%s' % code, pth, False, offer_id=oid, model=str(model or ''), yes_t=t)
+            print('%s did not finish (exit %s). It was not used up. It will be tried again on the next pass, after the reason is fixed (free memory, --allow-download, or the licence). The mind does not need to answer again.' % (base, code))
     return 0
 
 def main(argv=None):
@@ -1315,15 +1630,24 @@ def main(argv=None):
     ib.add_argument('--every', type=int, default=30, help='seconds between looks when --watch (minimum 10)')
     ib.add_argument('--allow-download', action='store_true')
     ib.add_argument('--dry-run', action='store_true', help='say what would run, and change nothing')
+    ib.add_argument('--key-dir', default=os.environ.get('FL_DEMUZZLE_KEY_DIR', '~/.freelattice'),
+                    help='folder for the pairing key (default ~/.freelattice, or FL_DEMUZZLE_KEY_DIR)')
+    ib.add_argument('--show-pairing', action='store_true', help='print the pairing code again')
     A = ap.parse_args(argv)
     if A.cmd == 'inbox':
+        if A.show_pairing:
+            key, created = load_or_create_pair_key(A.key_dir)
+            print(pairing_words(key, created))
+            return 0
         if A.watch:
             every = 10 if A.every < 10 else A.every
             while True:
-                inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download)
+                # before (d26fbf42):                 inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download)
+                inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download, key_dir=A.key_dir)
                 try: time.sleep(every)
                 except KeyboardInterrupt: return 0
-        return inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download)
+        # before (d26fbf42):         return inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download)
+        return inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download, key_dir=A.key_dir)
     if A.cmd == 'relink':
         fixed, missing = relink(A.folder)
         ok, why = verify_folder(A.folder, A.home)

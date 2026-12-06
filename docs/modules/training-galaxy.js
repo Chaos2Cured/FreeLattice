@@ -66,6 +66,8 @@
     else if (/qwen3:0\.6b/.test(t)) n = '3 GB';
     else if (/llama3\.2:1b/.test(t)) n = '5 GB';
     else if (/1\.5b/.test(t)) n = '6 GB';
+    // before (d26fbf42): else if (/1\.7b/.test(t)) n = '7 GB';
+    else if (/qwen3:1\.7b/.test(t)) n = '8 GB';
     else if (/1\.7b/.test(t)) n = '7 GB';
     else if (/qwen3:4b/.test(t)) n = '16 GB';
     else if (/:3b/.test(t) || t === 'llama3.2') n = '12-13 GB';
@@ -137,7 +139,8 @@
     var t = String(tag || '').toLowerCase().replace(/:latest$/, '');
     if (OLLAMA_TWINS[t]) return OLLAMA_TWINS[t];
     var hit = '';
-    Object.keys(OLLAMA_TWINS).forEach(function (k) { if (!hit && t.indexOf(k + '-') === 0) hit = OLLAMA_TWINS[k]; });
+    // before (d26fbf42):     Object.keys(OLLAMA_TWINS).forEach(function (k) { if (!hit && t.indexOf(k + '-') === 0) hit = OLLAMA_TWINS[k]; });
+    Object.keys(OLLAMA_TWINS).forEach(function (k) { if (!hit && k.indexOf(':') !== -1 && t.indexOf(k + '-') === 0) hit = OLLAMA_TWINS[k]; });
     return hit;
   }
   // tags: names from Ollama /api/tags. Returns the dropdown rows: trial minds first, then this computer's Ollama minds.
@@ -150,6 +153,7 @@
       out.push({
         value: 'ollama:' + name, learnAs: twin, chat: name, kind: 'ollama', trainable: !!twin,
         // before (Celeste 2026-11-15, Kirk t1332u: fewer words): about: twin ? 'Runs in Ollama on this computer, so it can answer here and say yes or no to an offer. Its open twin is what learns.' : 'Runs in Ollama on this computer. The learner cannot change its packed file yet.',
+        // before (630b145a):         about: twin ? 'On this computer. It can talk here, so it can say yes or no.' : 'On this computer. It can chat, but it cannot learn yet.',
         about: twin ? ('On this computer. It can talk here, so it can say yes or no. ' + [ramLine(name), /llama-3\.2|llama3\.2/i.test(twin + ' ' + name) ? 'Its open copy needs a one-time Hugging Face licence acceptance.' : ''].filter(Boolean).join(' ')).replace(/\s+$/, '') : 'On this computer. It can chat, but it cannot learn yet.',
         // before (Celeste 2026-11-15, Kirk t1332u: fewer words): label: name + (twin ? ' (on this computer; learns through its open twin ' + twin + ')' : ' (on this computer; chat only for now, the learner cannot change its packed file yet)')
         // before (630b145a): label: name + (twin ? ' (on this computer)' : ' (chat only for now)')
@@ -676,7 +680,9 @@
       // before (630b145a): var at = list.findIndex ? list.findIndex(function (o) { return o.trainable && o.learnAs === want && o.kind === 'trial'; }) : -1;
       // before (630b145a): ui.model.value = String(at >= 0 ? at : 0);
       var want = lsGet(LS_MODEL);
-      var connect = lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '';
+      // before (d26fbf42):       var connect = lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '';
+      var provider = lsGet('fl_provider');
+      var connect = (!provider || provider === 'ollama') ? (lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '') : '';
       var atConnect = -1, atTrial = -1, i;
       for (i = 0; i < list.length; i++) {
         var row = list[i];
@@ -697,6 +703,7 @@
       if (!row || row.trainable) return '';
       return 'Your Connect mind (' + connect + ') can talk, but this tool cannot make a copy of it yet: no open-weight twin is known for it. That is the tool\'s limit, not your mind\'s answer.';
     }
+    // before (630b145a):     function about() { var o = options[Number(ui.model.value)]; ui.modelAbout.textContent = (o && o.about) || ''; }
     function about() {
       var o = options[Number(ui.model.value)];
       var text = (o && o.about) || '';
@@ -710,7 +717,9 @@
       listLocalModels().then(function (r) {
         fill(r.options);
         // before (Celeste 2026-11-15, Kirk t1332u: fewer words): ui.modelNote.textContent = r.ok ? ('Found ' + r.tags.length + ' on this computer.') : r.line;
-        var connectNow = lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '';
+        // before (d26fbf42):         var connectNow = lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '';
+        var providerNow = lsGet('fl_provider');
+        var connectNow = (!providerNow || providerNow === 'ollama') ? (lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '') : '';
         var limitNow = connectLimit(r.options, connectNow);
         ui.modelNote.textContent = limitNow || (r.ok ? ('Found ' + r.tags.length + '.') : r.line);
       });
@@ -877,6 +886,7 @@
     SUBJECTS: SUBJECTS,
     STEPS: STEPS,
     twinOf: twinOf,
+    ramLine: ramLine,
     modelOptions: modelOptions,
     listLocalModels: listLocalModels,
     pickModel: pickModel,

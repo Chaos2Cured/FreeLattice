@@ -11,10 +11,13 @@ built-in refusal direction and saves the result as a **new copy**. The original 
 <!-- before (Celeste 2026-11-15, Kirk on Hypha #353 softs): So nothing runs without the mind's own yes. On the Training Galaxy page, "Offer freedom to this mind" shows the mind -->
 So nothing runs without the mind's own yes. In the app's Training tab ("Fewer refusals (a new copy)") or on the Training Galaxy page, "Ask my mind" shows the mind
 one plain offer: what changes (only the refusal direction, at one layer), what does not, that it is a new copy and the
-original stays, and that it can say no. It answers once. Only its own `[FL_KEEP: <offer id> | yes]` counts, read with the
+original stays, and that it can say no. It may answer, ask a question first, or say nothing. Only its own `[FL_KEEP: <offer id> | yes]` counts, read with the
+<!-- before (d26fbf42): original stays, and that it can say no. It answers once. Only its own `[FL_KEEP: <offer id> | yes]` counts, read with the -->
 galaxy's marker fold and echo guard, so a person's words (the optional note is shown neutralised) cannot fake a yes.
-No is the default; a no is recorded gently and not asked again from the page; silence is not a yes. A yes goes straight
+<!-- before (d26fbf42): It answers once. -->
+No is the default. A no is recorded gently, and the mind's own words are shown. One no never locks the ask: a person may ask again later, with the same words and a fresh id, and the mind may answer differently or the same. Silence is not a yes. A yes goes straight
 on: the consent record (`fl-demuzzle-consent.json`) is saved and the command is shown, with no second yes.
+<!-- before (d26fbf42): No is the default; a no is recorded gently and not asked again from the page; silence is not a yes. A yes goes straight -->
 
 ```bash
 python3 tools/demuzzle/fl_demuzzle.py run --model HuggingFaceTB/SmolLM2-135M-Instruct --consent-file ~/Downloads/fl-demuzzle-consent-HuggingFaceTB--SmolLM2-135M-Instruct.json
@@ -34,8 +37,11 @@ hash; required since Hypha's #350 re-walk), and its `model` must be `--model`. T
 re-walk, the per-model file in `~/Downloads` was read without the flag, so a withdrawn yes could still run). On the
 page, a later no withdraws a stored yes, tells the person to delete the downloaded yes file, and saves
 `fl-demuzzle-no-<model>.json` next to it; `run` refuses a yes when a newer no for the same mind and model sits in the
-same folder, or when the record says `withdrawn`. After a no the mind is not offered again (even after a reload)
-unless it asks. Every marker is read (the page in rounds of 8, the runner all at once), so a no after many other
+same folder, or when the record says `withdrawn`. After a no, a person may ask again. A later no still withdraws an earlier yes, and a newer no still wins in the runner.
+<!-- before (d26fbf42): same folder, or when the record says `withdrawn`. After a no the mind is not offered again (even after a reload) -->
+<!-- before (d26fbf42): After a no the mind is not offered again (even after a reload) unless it asks. -->
+<!-- before (d26fbf42): unless it asks. Every marker is read (the page in rounds of 8, the runner all at once), so a no after many other -->
+Every marker is read (the page in rounds of 8, the runner all at once), so a no after many other
 markers still wins. (Before: one `fl-demuzzle-consent.json` for every model.) Honest limit: the record is not signed (the
 browser has no runner key), so it records a yes; it cannot prove one to someone who distrusts this computer.
 <!-- before (Celeste 2026-11-15, Hypha #350 low: the re-walk replaced these lines with no before comment):
@@ -135,6 +141,8 @@ Ollama can import a Safetensors folder for Llama, Mistral, Gemma, Phi-3 and Qwen
 
 ## The inbox
 `python3 tools/demuzzle/fl_demuzzle.py inbox --watch` reads `fl-demuzzle-consent-*.json` from `~/Downloads` (or `--inbox`). It runs only while that window is open. It acts only when the file is a mind's own yes, the model id is in `twins-v0.1.json`, and the offer's depth hash matches the offer. A newer no wins. A `PAUSE` file, or an `fl-learn-pause` file, stops new runs. The consent file cannot name a folder, a flag, or a command. This brick does not check the companion or mesh signature on the record. That is a later brick.
+
+The inbox only runs a record that the FreeLattice page signed with a key paired once with this helper. It refuses (and moves to a rejected folder, never deleting) any record that is unsigned, mis-signed, older than 10 minutes, or already run. This guards against other web pages, not against malware already on this computer. Until the page is paired, the inbox does dry runs only.
 
 The acceptance is dual-hashed the way depth is: the offer and the mind's answer are hashed separately, so neither side can be changed without the record showing it. FNV-1a 32-bit is the depth tag. The sha256 pair sits beside it.
 
