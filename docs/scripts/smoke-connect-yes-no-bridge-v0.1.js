@@ -746,7 +746,9 @@ check(4, 'python server answers on 127.0.0.1 and echoes only an allowed origin',
   const ran = await withServer('python3', ['-u', 'server.py'], { PYTHONUNBUFFERED: '1' });
   try {
     const bound = listenAddress(ran.port);
-    assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    // before (8c7e3b5d): assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    if (!hasBin('lsof')) console.log('SKIP lsof bind check');
+    else assert.ok(bound && bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound || 'listen address missing');
     assert.ok(ran.text().indexOf('Network:') === -1, ran.text());
     const evil = await httpGet(ran.port, 'https://example.com');
     assert.ok(!evil['access-control-allow-origin'], JSON.stringify(evil));
@@ -765,8 +767,13 @@ check(4, 'python --share prints the network line and binds every interface', asy
     const bound = listenAddress(ran.port);
     assert.ok(ran.text().indexOf('Network:') !== -1, ran.text());
     assert.ok(ran.text().indexOf('The /ollama proxy is open to that network.') !== -1);
-    assert.ok(bound.indexOf(':' + ran.port) !== -1, bound);
-    assert.ok(bound.indexOf('127.0.0.1:' + ran.port) === -1, bound);
+    // before (8c7e3b5d): assert.ok(bound.indexOf(':' + ran.port) !== -1, bound);
+    // before (8c7e3b5d): assert.ok(bound.indexOf('127.0.0.1:' + ran.port) === -1, bound);
+    if (!hasBin('lsof')) console.log('SKIP lsof bind check');
+    else {
+      assert.ok(bound && bound.indexOf(':' + ran.port) !== -1, bound || 'listen address missing');
+      assert.ok(bound.indexOf('127.0.0.1:' + ran.port) === -1, bound);
+    }
   } finally {
     await stopChild(ran.child);
   }
@@ -777,7 +784,9 @@ check(4, 'node server answers on 127.0.0.1 and echoes only an allowed origin', a
   const ran = await withServer(process.execPath, ['server.js'], {});
   try {
     const bound = listenAddress(ran.port);
-    assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    // before (8c7e3b5d): assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    if (!hasBin('lsof')) console.log('SKIP lsof bind check');
+    else assert.ok(bound && bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound || 'listen address missing');
     assert.ok(ran.text().indexOf('Network:') === -1, ran.text());
     const evil = await httpGet(ran.port, 'https://example.com');
     assert.ok(!evil['access-control-allow-origin']);
@@ -795,7 +804,12 @@ check(4, 'node --share prints the network line', async function () {
     assert.ok(ran.text().indexOf('Network:') !== -1, ran.text());
     assert.ok(ran.text().indexOf('open to that network') !== -1);
     const bound = listenAddress(ran.port);
-    assert.ok(bound.indexOf('127.0.0.1:' + ran.port) === -1, bound);
+    // before (8c7e3b5d): assert.ok(bound.indexOf('127.0.0.1:' + ran.port) === -1, bound);
+    if (!hasBin('lsof')) console.log('SKIP lsof bind check');
+    else {
+      assert.ok(bound, 'listen address missing');
+      assert.ok(bound.indexOf('127.0.0.1:' + ran.port) === -1, bound);
+    }
   } finally {
     await stopChild(ran.child);
   }
@@ -1113,8 +1127,10 @@ check(4, 'HOST=0.0.0.0 without share stays on this computer', async function () 
   const ran = await withServer('python3', ['-u', 'server.py'], { HOST: '0.0.0.0', PYTHONUNBUFFERED: '1' });
   try {
     const bound = listenAddress(ran.port);
-    if (!bound) { console.log('SKIP lsof'); return; }
-    assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    // before (8c7e3b5d): if (!bound) { console.log('SKIP lsof'); return; }
+    // before (8c7e3b5d): assert.ok(bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound);
+    if (!hasBin('lsof')) console.log('SKIP lsof bind check');
+    else assert.ok(bound && bound.indexOf('127.0.0.1:' + ran.port) !== -1, bound || 'listen address missing');
     assert.ok(ran.text().indexOf('without --share') !== -1, ran.text());
     assert.ok(ran.text().indexOf('Network:') === -1, ran.text());
   } finally {

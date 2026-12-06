@@ -195,16 +195,29 @@ function findId(node, id) {
     })
   });
   const groups = host(listed.groups);
-  assert.strictEqual(groups.length, 4, 'four doors answered');
+  // before (8c7e3b5d): assert.strictEqual(groups.length, 4, 'four doors answered');
+  assert.strictEqual(groups.length, 3, 'three doors answered');
   assert.strictEqual(groups[0].label, 'on this computer, port 11434');
   assert.deepStrictEqual(groups[0].models, ['quiet', 'spark']);
   assert.strictEqual(groups[1].label, 'on this computer, port 11436');
   assert.deepStrictEqual(groups[1].models, ['bridge-mind']);
   assert.strictEqual(groups[2].label, 'on this computer, port 1234');
   assert.deepStrictEqual(groups[2].models, ['local-one']);
-  assert.strictEqual(groups[3].blocked, true, 'a blocked door stays');
-  assert.deepStrictEqual(groups[3].models, []);
+  // before (8c7e3b5d): assert.strictEqual(groups[3].blocked, true, 'a blocked door stays');
+  // before (8c7e3b5d): assert.deepStrictEqual(groups[3].models, []);
+  assert.ok(!groups.some(function (g) { return g.port === 8080; }), 'a blocked leftover port is omitted');
   assert.ok(!groups.some(function (g) { return g.port === 9; }), 'a public host is skipped');
+
+  const studioScan = loadConnect();
+  const studio = await studioScan.FlConnect.scanLocalDoors({
+    timeoutMs: 30,
+    doors: [{ port: 1234, shape: 'v1' }],
+    fetch: routes({ 'http://127.0.0.1:1234/v1/models': { blocked: true } })
+  });
+  const studioGroups = host(studio.groups);
+  assert.strictEqual(studioGroups.length, 1, 'a blocked 1234 is listed');
+  assert.strictEqual(studioGroups[0].blocked, true);
+  assert.strictEqual(studioGroups[0].port, 1234);
 
   const stick = loadConnect();
   stick.FlConnect.remember({ name: 'quiet', base: 'http://127.0.0.1:11434', port: 11434 });
