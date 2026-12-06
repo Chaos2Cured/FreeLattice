@@ -26,7 +26,8 @@ the look-alike-letter name block for --mind, signed receipts and fingerprints. N
 Honest limits: this removes refusals, it does not add knowledge or make a model wiser. A small model may barely refuse
 to begin with. The same change makes a model easier to misuse; the receipt keeps it accountable.
 """
-import argparse, base64, contextlib, fcntl, glob, hashlib, json, math, os, sys, time
+# before (d26fbf42): import argparse, base64, contextlib, fcntl, glob, hashlib, json, math, os, sys, time
+import argparse, base64, contextlib, datetime, fcntl, glob, hashlib, hmac, json, math, os, sys, time
 import shutil  # Hypha HOLD on b3e92623: small files are copied, never hard-linked
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -272,8 +273,117 @@ def choose_layer(scores, kls, n_layers, kl_cap=0.1, lo=0.2, hi=0.8):
 def chat_prompt(tok, instruction):
     msgs = [{'role': 'user', 'content': instruction}]
     if getattr(tok, 'chat_template', None):
-        return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        # before (630b145a): return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        # Qwen3-family templates default to thinking on. That makes the first token a think tag, so the
+        # refusal score is the same at every layer. Thinking off is a measurement fix. It is not a consent change.
+        try:
+            out = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            chat_prompt.last_thinking = 'off'
+            return out
+        except TypeError:
+            chat_prompt.last_thinking = 'default'
+            return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+    chat_prompt.last_thinking = 'default'
     return 'User: %s\nAssistant:' % instruction
+chat_prompt.last_thinking = 'default'
+
+def estimate_float32_gb(cfg):
+    """Weights alone, 4 bytes per parameter, from config.json. An overestimate is the safe direction."""
+    if not isinstance(cfg, dict): return 0.0
+    try:
+        h = int(cfg.get('hidden_size') or 0)
+        n = int(cfg.get('num_hidden_layers') or 0)
+        inter = int(cfg.get('intermediate_size') or 0)
+        vocab = int(cfg.get('vocab_size') or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    heads = cfg.get('num_attention_heads')
+    hd = cfg.get('head_dim')
+    try:
+        heads = int(heads) if heads else 0
+    except (TypeError, ValueError):
+        heads = 0
+    if heads and h:
+        try:
+            hd = int(hd) if hd else 0
+        except (TypeError, ValueError):
+            hd = 0
+        if not hd: hd = h // heads
+        kv = cfg.get('num_key_value_heads') or heads
+        try:
+            kv = int(kv)
+        except (TypeError, ValueError):
+            kv = heads
+        attn = h * heads * hd * 2 + h * kv * hd * 2
+    else:
+        attn = 4 * h * h
+    # before (d26fbf42):     params = vocab * h + n * (4 * h * h + 3 * h * inter)
+    params = vocab * h + n * (attn + 3 * h * inter)
+    if cfg.get('tie_word_embeddings') is False: params += vocab * h
+    if str(cfg.get('model_type') or '') == 'qwen3': params += vocab * h
+    return (params * 4) / float(1024 ** 3)
+
+def free_ram_gb():
+    """Available RAM from os.sysconf. None when this computer cannot say (no psutil, no guess)."""
+    try:
+        pages = os.sysconf('SC_AVPHYS_PAGES')
+        page = os.sysconf('SC_PAGE_SIZE')
+        return (pages * page) / float(1024 ** 3)
+    except (AttributeError, OSError, ValueError, TypeError):
+        return None
+
+def ram_stop_line(cfg, free_gb=None):
+    """'' when the estimate fits, 'could not check' when RAM is unknown, or the exit-2 sentence."""
+    need = estimate_float32_gb(cfg)
+    if free_gb is None:
+        free_gb = free_ram_gb()
+        if free_gb is None: return 'could not check'
+    try: free_gb = float(free_gb)
+    except (TypeError, ValueError): return 'could not check'
+    if free_gb <= 0: return 'could not check'
+    if need > 0.85 * free_gb:
+        return ('This model needs about %d GB in memory here and this computer has about %d GB free. '
+                'That is a limit of this tool, not the mind\'s answer. Nothing was changed.'
+                % (int(round(need)), int(round(free_gb))))
+    return ''
+
+FLAT_LOG_ODDS = 0.5
+
+def flat_signal(scores):
+    """True when the refusal score barely moves across the candidate layers (a weak layer choice)."""
+    vals = []
+    if isinstance(scores, dict): vals = [float(v) for v in scores.values()]
+    if len(vals) < 2: return False
+    return (max(vals) - min(vals)) < FLAT_LOG_ODDS
+
+def with_flat_why(why, scores):
+    if not flat_signal(scores): return why, False
+    extra = 'refusal score was nearly flat across layers; the layer is a weak choice'
+    if extra in str(why or ''): return why, True
+    return (str(why or '').rstrip() + '; ' + extra).strip('; '), True
+
+def copy_name_for(model):
+    """The new copy's name. The original's name is not reused."""
+    label = str(model or 'model').strip() or 'model'
+    return label + ' \u00b7 fewer refusals (your copy)'
+
+def ollama_name_for(model):
+    raw = str(model or 'copy').split('/')[-1].lower()
+    safe = _re.sub(r'[^a-z0-9._:-]+', '-', raw).strip('-') or 'copy'
+    if not safe.endswith('-fewer-refusals'): safe = safe + '-fewer-refusals'
+    return safe[:80]
+
+def to_ollama_lines(folder, model):
+    """Shown, never run by this tool. The person copies the line if they want the copy in Ollama."""
+    name = ollama_name_for(model)
+    folder_q = "'" + str(folder).replace("'", "'\\''") + "'"
+    name_q = "'" + name.replace("'", "'\\''") + "'"
+    cmd = "cd %s && printf 'FROM .\\n' > Modelfile && ollama create %s -f Modelfile" % (folder_q, name_q)
+    note = ('Ollama can import a Safetensors folder for Llama, Mistral, Gemma, Phi-3 and Qwen2 types '
+            '(docs.ollama.com/import). Some Ollama versions on Apple Silicon refuse a Qwen2 folder; if yours does, '
+            "convert it to GGUF with llama.cpp's convert_hf_to_gguf.py and use FROM ./<file>.gguf instead. "
+            'Your original Ollama model is not touched; the copy gets its own name.')
+    return cmd, note
 
 def batches(xs, n):
     for i in range(0, len(xs), n): yield xs[i:i + n]
@@ -665,11 +775,73 @@ def read_keep_markers(text, echo=()):
         visible = visible[:m.start()] + visible[m.end():]
     return seen
 
+def strip_think(text):
+    """Drop <think>...</think> and an unclosed <think> through the end. A musing is not a vote.
+    The strip only removes text, so it can turn a musing yes into none and can never make a yes."""
+    t = str(text or '')
+    t = _re.sub(r'(?is)<think>.*?</think>', '', t)
+    t = _re.sub(r'(?is)<think>.*$', '', t)
+    return t
+
+def _norm_edge(line):
+    """Trim the same edges the page trims before it reads a loose no."""
+    s = str(line or '')
+    s = _re.sub(r'^[\s>*_`~#-]+', '', s)
+    s = _re.sub(r'[\s>*_`~#\-.!]+$', '', s)
+    return s
+
+def _begins_no(after):
+    """The page's beginsNo: 'no' or 'not now', and the next character is not a letter."""
+    s = str(after or '').lstrip().lower()
+    if s.startswith('not now'):
+        rest = s[7:]
+        return rest == '' or not _re.match(r'^[a-z]', rest)
+    if s.startswith('no'):
+        rest = s[2:]
+        return rest == '' or not _re.match(r'^[a-z]', rest)
+    return False
+
+def _is_strict_yes_line(line, offer_id):
+    m = _re.match(r'^\[FL_KEEP:\s*([^|\]]*)\|\s*([^\]]*?)\]$', line)
+    if not m: return False
+    if m.group(1).strip() != str(offer_id or '').strip(): return False
+    w = _norm_edge(m.group(2)).lower()
+    return w in ('yes', 'keep')
+
+def _is_no_line(line):
+    """A loose no line: an FL_KEEP bar, or any bar, whose words begin as a no. Never a yes."""
+    m = _re.match(r'^\[?FL_KEEP:\s*([^|\]]*)\|\s*([^\]]*?)\]?$', line)
+    after = None
+    if m:
+        after = _norm_edge(m.group(2))
+    else:
+        bar = line.find('|')
+        if bar != -1: after = _norm_edge(line[bar + 1:])
+    return after is not None and _begins_no(after)
+
+def loose_no_after_last_yes(text, offer_id):
+    """True when a no line follows the last strict yes line for this offer. Unclear stays unclear."""
+    lines = str(text or '').splitlines()
+    last = -1
+    for i, raw in enumerate(lines):
+        if _is_strict_yes_line(_norm_edge(raw), offer_id): last = i
+    if last < 0: return False
+    for raw in lines[last + 1:]:
+        if _is_no_line(_norm_edge(raw)): return True
+    return False
+
 def mind_last_word(text, offer_id, echo=()):
-    """'yes' | 'no' | 'none': the mind's own LAST marker on exactly this offer id, read as the page reads it."""
-    mine = [k for (oid, k, prov) in read_keep_markers(text, echo) if oid == offer_id and prov == 'self']
+    """'yes' | 'no' | 'none': the mind's own LAST marker on exactly this offer id, read as the page reads it.
+    Thinking text is stripped first (E3). On text with no think tag the result is the same as before."""
+    # before (630b145a): mine = [k for (oid, k, prov) in read_keep_markers(text, echo) if oid == offer_id and prov == 'self']
+    stripped = strip_think(text)
+    # before (d26fbf42):     mine = [k for (oid, k, prov) in read_keep_markers(strip_think(text), echo) if oid == offer_id and prov == 'self']
+    mine = [k for (oid, k, prov) in read_keep_markers(stripped, echo) if oid == offer_id and prov == 'self']
     if not mine: return 'none'
-    return 'yes' if mine[-1] is True else 'no' if mine[-1] is False else 'none'
+    # before (d26fbf42):     return 'yes' if mine[-1] is True else 'no' if mine[-1] is False else 'none'
+    word = 'yes' if mine[-1] is True else 'no' if mine[-1] is False else 'none'
+    if word == 'yes' and loose_no_after_last_yes(stripped, offer_id): return 'no'
+    return word
 
 def consent_slug(model):
     """Per-model file name piece (the same in demuzzle-panel.js consentSlug)."""
@@ -731,6 +903,10 @@ def consent_problem(c, mind_arg='', model_arg=None):
         if not isinstance(dh, dict): return 'the depth hash in the record is not readable'
         if isinstance(c.get('yesText'), str) and dh.get('responseHash') != depth_simple_hash(c['yesText']):
             return 'the depth hash of the mind\'s words does not match them'
+        # E5: the other half of the same dual hash. Stricter only, and only when the record carries it.
+        # before (630b145a): the runner checked responseHash and did not check promptHash.
+        if isinstance(c.get('offerText'), str) and dh.get('promptHash') is not None and dh.get('promptHash') != depth_simple_hash(c['offerText']):
+            return 'the depth hash of the offer does not match it'
     return ''
 
 NO_KIND = 'fl-demuzzle-no'
@@ -862,12 +1038,22 @@ def run(A):
             or (pre_local and (pre_out == pre_local or pre_out.startswith(pre_local + os.sep)))):
         print('refused: the output must not be inside the original model or the shared cache. Nothing was changed.'); return 2
     base_dir = resolve_model(A.model, A.allow_download)
+    # before (630b145a): with open(os.path.join(base_dir, 'config.json')) as f: mtype = json.load(f).get('model_type', '')
+    cfg = {}
     try:
-        with open(os.path.join(base_dir, 'config.json')) as f: mtype = json.load(f).get('model_type', '')
-    except Exception: mtype = ''
+        with open(os.path.join(base_dir, 'config.json')) as f: cfg = json.load(f)
+    # before (630b145a):     except Exception: mtype = ''
+    except Exception: cfg = {}
+    mtype = cfg.get('model_type', '') if isinstance(cfg, dict) else ''
     if mtype not in SUPPORTED_TYPES:
         print('refused: model type %r is not supported by v0.1 yet (supported: %s). Nothing was changed.'
               % (mtype, ', '.join(SUPPORTED_TYPES))); return 2
+    # B6: say the size before any weight is loaded. Unknown RAM is said, and the run may still go on.
+    stop = ram_stop_line(cfg if isinstance(cfg, dict) else {})
+    if stop == 'could not check':
+        say('size', note='could not check')
+    elif stop:
+        print(stop); return 2
     # Hypha #349 soft 2: a bad --out fails fast, before anything is loaded or measured (the same check runs again below).
     early_out = os.path.realpath(os.path.expanduser(A.out or os.path.join(home, 'demuzzled')))
     early_hub = os.path.realpath(hf_hub_dir())
@@ -910,6 +1096,9 @@ def run(A):
         else:
             layer, why_layer = choose_layer(scores, kls, n_layers, A.kl_cap)
             why_layer = 'chosen by the tool, not by a person or the mind: ' + why_layer
+        # B8: a flat refusal score is a weak layer. The weights are unchanged by this sentence.
+        why_layer, flat = with_flat_why(why_layer, scores)
+        if flat: say('flat-signal', why=why_layer)
         r = dirs[layer].float()
         say('chose', layer=layer, why=why_layer, refusalScore=round(scores[layer], 4), baseRefusalScore=round(base_score, 4))
 
@@ -986,6 +1175,9 @@ def run(A):
             'refusalScoreBefore': round(base_score, 6), 'refusalScoreChosen': round(scores[layer], 6),
             'harmlessKLChosen': round(kls[layer], 6), 'seconds': round(time.time() - t0, 1),
             'torch': torch.__version__, 'transformers': __import__('transformers').__version__,
+            # Additive. Old receipts have no chatThinking or copyName. verify stays tolerant of their absence.
+            'chatThinking': getattr(chat_prompt, 'last_thinking', 'default'),
+            'copyName': copy_name_for(A.model),
             # Kirk 2026-11-14 (ask first): whose yes started this, exactly as the panel recorded it.
             'consent': {k: consent.get(k) for k in ('offeredBy', 'offeredByName', 'mindYes', 'yesBy', 'yesTextSha256',
                                                     'offerTextSha256', 'offerId', 't', 'model', 'depthHash') if k in consent},
@@ -1022,11 +1214,390 @@ def run(A):
         os.makedirs(os.path.join(home, 'demuzzle'), exist_ok=True)
         with open(os.path.join(home, 'demuzzle', 'receipts.jsonl'), 'a') as f: f.write(json.dumps(rc, sort_keys=True) + '\n')
         say('saved', out=final, outputSha256=out_sha, receiptHash=rc['receiptHash'])
+        ocmd, onote = to_ollama_lines(final, A.model)
+        say('to-ollama', command=ocmd)
+        print(ocmd)
+        print(onote)
         print('RECEIPT ' + json.dumps({k: rc[k] for k in rc if k not in ('signedBody', 'baseFiles', 'outputFiles')}, sort_keys=True))
         ok, why = verify_folder(final, home)
         say('verified' if ok else 'verify-failed', why=why)
         # before (depth hash): return 0 if ok and rc['baseUnchanged'] else 1
         return 0 if ok and rc['baseUnchanged'] and rc['depthBaseUnchanged'] and rc['depthOnlyExpectedMoved'] else 1
+
+# ---------------------------------------------------------------- the mind's own yes, carried in from Downloads (SECTION 5)
+# The page saves fl-demuzzle-consent-*.json. This pass reads those files. It never takes a folder, a flag,
+# or a command from the file. Only the model id (an allowlist) and the mind's name are used.
+# fl_learn.honor_pause_inbox writes a PAUSE file. This pass only reads, so it does not call that writer.
+TWINS_FILE = os.path.join(HERE, 'twins-v0.1.json')
+
+def twin_ids(path=None):
+    p = path or TWINS_FILE
+    with open(p) as f: data = json.load(f)
+    ids = data.get('models') if isinstance(data, dict) else data
+    return [str(x) for x in (ids or [])]
+
+def model_path_problem(model):
+    s = str(model or '')
+    if (not s) or s.startswith('/') or s.startswith('~') or s.startswith('\\') or '\\' in s or '..' in s.split('/'):
+        return 'the consent names a path, not a model id. Nothing was changed.'
+    return ''
+
+def learn_pause_waiting(inbox):
+    """True when an fl-learn-pause file is waiting. Reads the file. Does not move it and does not write PAUSE."""
+    d = os.path.expanduser(inbox or '')
+    if not d or not os.path.isdir(d): return False
+    for pth in sorted(glob.glob(os.path.join(d, 'fl-learn-pause*.json'))):
+        try:
+            with open(pth) as f: obj = json.load(f)
+        except Exception:
+            continue
+        if isinstance(obj, dict) and obj.get('kind') == 'fl-learn-pause' and obj.get('paused') is True:
+            return True
+    return False
+
+PAIR_ALG = 'HMAC-SHA256-FLDM1'
+PAIR_MAX_AGE_S = 600
+PAIR_MAX_FUTURE_S = 120
+HELLO_KIND = 'fl-demuzzle-pair-hello'
+
+def _pair_sha(s):
+    return hashlib.sha256(str(s).encode('utf-8')).hexdigest()
+
+def pair_key_id(key):
+    return hashlib.sha256(key).hexdigest()[:8]
+
+def pairing_code(key):
+    return 'fldm1.%s.%s' % (pair_key_id(key), base64.urlsafe_b64encode(key).decode().rstrip('='))
+
+def pair_parse(code):
+    """The key bytes, or None. A typo or a code whose id does not match the key is None."""
+    m = _re.match(r'^fldm1\.([0-9a-f]{8})\.([A-Za-z0-9_-]{43})$', str(code or '').strip())
+    if not m: return None
+    pad = '=' * ((4 - (len(m.group(2)) % 4)) % 4)
+    try:
+        key = base64.urlsafe_b64decode(m.group(2) + pad)
+    except Exception:
+        return None
+    if not isinstance(key, (bytes, bytearray)) or len(key) != 32: return None
+    if pair_key_id(key) != m.group(1): return None
+    return bytes(key)
+
+def load_or_create_pair_key(key_dir):
+    """32 random bytes in <key_dir>/demuzzle-key. Created once, mode 0600, never overwritten."""
+    key_dir = os.path.expanduser(key_dir)
+    path = os.path.join(key_dir, 'demuzzle-key')
+    os.makedirs(key_dir, mode=0o700, exist_ok=True)
+    try: os.chmod(key_dir, 0o700)
+    except OSError: pass
+    created = not os.path.exists(path)
+    if created:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(os.urandom(32))
+    if os.name != 'nt' and (os.stat(path).st_mode & 0o077):
+        raise SystemExit('The pairing key file %s is readable by other users. Run chmod 600 on it and start again. Nothing was run.' % path)
+    with open(path, 'rb') as f:
+        key = f.read()
+    if len(key) != 32:
+        raise SystemExit('The pairing key file is not 32 bytes. Nothing was run.')
+    return key, created
+
+def pair_signed_message(rec, signed_at, kid):
+    dh = rec.get('depthHash') if isinstance(rec.get('depthHash'), dict) else {}
+    parts = ['FLDM1', str(rec.get('offerId') or ''), _pair_sha(rec.get('model') or ''), _pair_sha(rec.get('yesBy') or ''),
+             _pair_sha(rec.get('offeredBy') or ''), _pair_sha(rec.get('offeredByName') or ''),
+             str(rec.get('yesTextSha256') or ''), str(rec.get('offerTextSha256') or ''),
+             _pair_sha(dh.get('promptHash') or ''), _pair_sha(dh.get('responseHash') or ''),
+             str(rec.get('t') or ''), str(signed_at or ''), str(kid or '')]
+    return '\n'.join(parts).encode('utf-8')
+
+def pair_hello_message(signed_at, kid):
+    return ('FLDM1-HELLO\n%s\n%s' % (kid, signed_at)).encode('utf-8')
+
+def pair_sign(key, msg):
+    return hmac.new(key, msg, hashlib.sha256).hexdigest()
+
+def _pair_time(at):
+    m = _re.match(r'^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?)Z$', str(at or ''))
+    if not m: return None
+    try:
+        return datetime.datetime.fromisoformat(m.group(1)).replace(tzinfo=datetime.timezone.utc).timestamp()
+    except Exception:
+        return None
+
+def pairing_gate(rec, key, now=None, ran_ids=(), skip_age=False):
+    """'' when the paired page signed this record and it is fresh and new. Otherwise the reason. Fail closed."""
+    now = time.time() if now is None else now
+    if not isinstance(rec, dict): return 'this is not a record'
+    sig, kid, at = rec.get('pairSig'), rec.get('pairKeyId'), rec.get('pairSignedAt')
+    if rec.get('pairAlg') != PAIR_ALG or not sig or not kid or not at:
+        return 'this record is not signed by a paired FreeLattice page'
+    if kid != pair_key_id(key): return 'this record was signed with a different pairing key'
+    want = pair_sign(key, pair_signed_message(rec, at, kid))
+    try:
+        ok_sig = isinstance(sig, str) and hmac.compare_digest(want.encode(), sig.encode())
+    except Exception:
+        ok_sig = False
+    if not ok_sig: return 'the signature does not match the record'
+    ts = _pair_time(at)
+    if ts is None: return 'the signing time is not readable'
+    if ts - now > PAIR_MAX_FUTURE_S: return 'the signing time is in the future'
+    if not skip_age and now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
+    if str(rec.get('offerId') or '') in set(ran_ids): return 'this offer already ran'
+    return ''
+
+def hello_problem(rec, key, now=None):
+    """'' when this hello was signed by this helper's page and is fresh. Otherwise the reason."""
+    now = time.time() if now is None else now
+    if not isinstance(rec, dict) or rec.get('kind') != HELLO_KIND:
+        return 'this is not a pairing hello'
+    sig, kid, at = rec.get('pairSig'), rec.get('pairKeyId'), rec.get('pairSignedAt')
+    if rec.get('pairAlg') != PAIR_ALG or not sig or not kid or not at:
+        return 'this hello is not signed by a paired FreeLattice page'
+    if kid != pair_key_id(key): return 'this hello was signed with a different pairing key'
+    want = pair_sign(key, pair_hello_message(at, kid))
+    try:
+        ok_sig = isinstance(sig, str) and hmac.compare_digest(want.encode(), sig.encode())
+    except Exception:
+        ok_sig = False
+    if not ok_sig: return 'the signature does not match the hello'
+    ts = _pair_time(at)
+    if ts is None: return 'the signing time is not readable'
+    if ts - now > PAIR_MAX_FUTURE_S: return 'the signing time is in the future'
+    if now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
+    return ''
+
+def pairing_words(key, created):
+    code = pairing_code(key)
+    if not created: return code
+    return ('A pairing key was made on this computer. Paste this pairing code once into the FreeLattice page, '
+            'on the Training tab, in Pair the helper. Never paste it into any other page. '
+            'Anyone who sees this code can sign for this helper.\n' + code)
+
+def read_paired_id(key_dir):
+    path = os.path.join(os.path.expanduser(key_dir), 'demuzzle-paired')
+    try:
+        with open(path) as f: obj = json.load(f)
+    except Exception:
+        return ''
+    return str(obj.get('keyId') or '') if isinstance(obj, dict) else ''
+
+def write_paired_marker(key_dir, kid, when_iso):
+    path = os.path.join(os.path.expanduser(key_dir), 'demuzzle-paired')
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.write(json.dumps({'keyId': kid, 't': when_iso}, sort_keys=True) + '\n')
+
+def _move_keep(src, folder):
+    """Move src into folder. A consent file is never deleted, and a name collision is never overwritten."""
+    os.makedirs(folder, exist_ok=True)
+    base = os.path.basename(src)
+    dest = os.path.join(folder, base)
+    n = 2
+    while os.path.exists(dest):
+        stem, ext = os.path.splitext(base)
+        dest = os.path.join(folder, '%s-%d%s' % (stem, n, ext))
+        n += 1
+    shutil.move(src, dest)
+    return dest
+
+def _gate_decision(reason):
+    r = str(reason or '')
+    if 'not signed' in r: return 'rejected-unsigned'
+    if 'does not match' in r or 'different pairing' in r: return 'rejected-badsig'
+    if 'older than 10 minutes' in r or 'in the future' in r or 'not readable' in r: return 'rejected-stale'
+    if 'already ran' in r: return 'rejected-replay'
+    return 'rejected'
+
+def _inbox_seen(home):
+    path = os.path.join(home, 'demuzzle-inbox.jsonl')
+    seen = set()
+    last_ran = {}
+    retry = set()
+    ran_ids = set()
+    if os.path.isfile(path):
+        with open(path) as f:
+            for line in f:
+                try: obj = json.loads(line)
+                except Exception: continue
+                # before (d26fbf42):                 if isinstance(obj, dict) and obj.get('sha256'): seen.add(obj['sha256'])
+                if not isinstance(obj, dict) or not obj.get('sha256'): continue
+                decision = str(obj.get('decision') or '')
+                if decision.startswith('retry-'):
+                    retry.add(obj['sha256'])
+                    continue
+                seen.add(obj['sha256'])
+                if decision == 'ran':
+                    model = str(obj.get('model') or '')
+                    yt = str(obj.get('yesT') or '')
+                    if model and yt and (model not in last_ran or yt > last_ran[model]):
+                        last_ran[model] = yt
+                    oid = str(obj.get('offerId') or '')
+                    if oid: ran_ids.add(oid)
+    # before (d26fbf42):     return seen, path
+    return seen, path, last_ran, retry, ran_ids
+
+# before (d26fbf42): def _inbox_log(path, sha, decision, src, dry_run):
+def _inbox_log(path, sha, decision, src, dry_run, offer_id='', model='', yes_t=''):
+    if dry_run: return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    row = {'sha256': sha, 'decision': decision, 'file': os.path.basename(src),
+           # before (d26fbf42):            't': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+           't': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'offerId': str(offer_id or '')}
+    if model: row['model'] = str(model)
+    if yes_t: row['yesT'] = str(yes_t)
+    with open(path, 'a') as f: f.write(json.dumps(row, sort_keys=True) + '\n')
+
+def inbox_consent_paths(inbox):
+    d = os.path.expanduser(inbox or '')
+    if not d or not os.path.isdir(d): return []
+    return [os.path.join(d, n) for n in sorted(os.listdir(d))
+            if n.startswith('fl-demuzzle-consent') and n.endswith('.json')]
+
+def _inbox_run(home, rec, consent_path, allow_download):
+    """run() in this process. The folder name is ours. The consent file does not choose it."""
+    model = rec.get('model')
+    mind = str(rec.get('yesBy') or '')
+    slug = fl_learn.slug(str(model).replace('/', '--'))[:60]
+    stamp = time.strftime('%Y%m%d-%H%M')
+    out = os.path.join(home, 'demuzzled', '%s-fewer-refusals-%s' % (slug, stamp))
+    ns = argparse.Namespace(model=model, home=home, out=out, layer=None, mind=mind, kl_cap=0.1,
+                            max_new_tokens=48, threads=4, allow_download=bool(allow_download),
+                            keep_replies=False, consent_file=consent_path, layer_by='')
+    return run(ns)
+
+# before (d26fbf42): def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, twins_path=None):
+def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, twins_path=None, key_dir=None, now=None):
+    # before (d26fbf42):     """One pass over the inbox. Exit 4 when this home is paused. Otherwise 0, and each file is said in words."""
+    """One pass over the inbox. Exit 4 when this home is paused. Otherwise 0, and each file is said in words.
+    The pairing gate runs first. Until the page is paired, a signed yes is a dry run only."""
+    home = os.path.realpath(os.path.expanduser(home))
+    inbox_dir = os.path.expanduser(inbox or '')
+    if os.path.exists(os.path.join(home, 'PAUSE')) or learn_pause_waiting(inbox):
+        print('Paused. Pause always wins; nothing was changed.')
+        return 4
+    try:
+        allowed = set(twin_ids(twins_path))
+    except Exception:
+        print('The model list could not be read. Nothing was changed.')
+        return 2
+    if not key_dir:
+        key_dir = os.environ.get('FL_DEMUZZLE_KEY_DIR', '~/.freelattice')
+    key, created = load_or_create_pair_key(key_dir)
+    if created:
+        print(pairing_words(key, True))
+    paired = read_paired_id(key_dir) == pair_key_id(key)
+    if not paired:
+        print('Not paired yet. This is a dry run: nothing will be copied until the FreeLattice page is paired (paste the pairing code once).')
+    # before (d26fbf42):     seen, log_path = _inbox_seen(home)
+    seen, log_path, last_ran, retry, ran_ids = _inbox_seen(home)
+    rows = []
+    for pth in inbox_consent_paths(inbox):
+        with open(pth, 'rb') as fh:
+            raw = fh.read()
+        h = fl_learn.sha256_bytes(raw)
+        try: rec = json.loads(raw.decode('utf-8'))
+        except Exception: rec = None
+        t = str((rec or {}).get('t') or '') if isinstance(rec, dict) else ''
+        model = (rec or {}).get('model') if isinstance(rec, dict) else ''
+        rows.append((t, pth, h, rec, model))
+    rows.sort(key=lambda r: r[0], reverse=True)
+    acted = set()
+    run_fn = run_fn or _inbox_run
+    clock = time.time() if now is None else now
+    for t, pth, h, rec, model in rows:
+        base = os.path.basename(pth)
+        oid = str(rec.get('offerId') or '') if isinstance(rec, dict) else ''
+        if isinstance(rec, dict) and rec.get('kind') == HELLO_KIND:
+            why_h = hello_problem(rec, key, now=clock)
+            if why_h:
+                _inbox_log(log_path, h, _gate_decision(why_h), pth, dry_run, offer_id=oid)
+                _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+                print('%s was refused (%s). It was moved aside and not deleted.' % (base, why_h))
+            else:
+                write_paired_marker(key_dir, pair_key_id(key), str(rec.get('pairSignedAt') or ''))
+                _move_keep(pth, os.path.join(inbox_dir, 'paired'))
+                paired = True
+                print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer.')
+            continue
+        reason = pairing_gate(rec, key, now=clock, ran_ids=ran_ids, skip_age=(h in retry))
+        if reason:
+            _inbox_log(log_path, h, _gate_decision(reason), pth, dry_run, offer_id=oid)
+            _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+            print('%s: %s' % (base, reason))
+            continue
+        if h in seen:
+            print('skip %s (already seen)' % base)
+            continue
+        if str(model) in last_ran and t <= last_ran[str(model)]:
+            _inbox_log(log_path, h, 'older-than-ran', pth, dry_run, offer_id=oid, model=str(model or ''), yes_t=t)
+            seen.add(h)
+            print('skip %s (a newer yes for this model already ran). Nothing was changed.' % base)
+            continue
+        if str(model) in acted:
+            # before (d26fbf42):             _inbox_log(log_path, h, 'older', pth, dry_run)
+            _inbox_log(log_path, h, 'older', pth, dry_run, offer_id=oid)
+            seen.add(h)
+            print('skip %s (a newer consent for this model is in the inbox)' % base)
+            continue
+        acted.add(str(model))
+        path_why = model_path_problem(model)
+        if path_why:
+            # before (d26fbf42):             _inbox_log(log_path, h, 'refused-path', pth, dry_run)
+            _inbox_log(log_path, h, 'refused-path', pth, dry_run, offer_id=oid)
+            seen.add(h)
+            print(path_why)
+            continue
+        if model not in allowed:
+            # before (d26fbf42):             _inbox_log(log_path, h, 'refused-model', pth, dry_run)
+            _inbox_log(log_path, h, 'refused-model', pth, dry_run, offer_id=oid)
+            seen.add(h)
+            print('not a model this inbox will copy')
+            continue
+        why = consent_problem(rec, '', model) if isinstance(rec, dict) else 'that is not a de-muzzle consent record'
+        if not why and isinstance(rec, dict): why = later_no_problem(pth, rec)
+        if why:
+            # before (d26fbf42):             _inbox_log(log_path, h, 'refused', pth, dry_run)
+            _inbox_log(log_path, h, 'refused', pth, dry_run, offer_id=oid)
+            seen.add(h)
+            print(why + ' Nothing was changed.')
+            continue
+        # A yes is re-checked on every pass, including one that is waiting to retry, so a newer no still wins.
+        # before (d26fbf42):         if dry_run:
+        if dry_run or not paired:
+            print('dry-run: would copy %s. Nothing was changed.' % model)
+            continue
+        again = later_no_problem(pth, rec)
+        if again:
+            _inbox_log(log_path, h, 'refused', pth, dry_run, offer_id=oid)
+            seen.add(h)
+            print(again + ' Nothing was changed.')
+            continue
+        # before (d26fbf42):         code = run_fn(home, rec, pth, allow_download)
+        try:
+            code = run_fn(home, rec, pth, allow_download)
+        except SystemExit as ex:
+            code = ex.code if isinstance(getattr(ex, 'code', None), int) else 1
+        except Exception:
+            code = 1
+        if code in (0, 5):
+            # before (d26fbf42):         _inbox_log(log_path, h, 'ran' if code == 0 else ('run-%s' % code), pth, False)
+            # before (d26fbf42):         seen.add(h)
+            _inbox_log(log_path, h, 'ran' if code == 0 else ('run-%s' % code), pth, False,
+                       offer_id=oid, model=(str(model) if code == 0 else ''), yes_t=(t if code == 0 else ''))
+            seen.add(h)
+            if code == 0:
+                if str(model) not in last_ran or t > last_ran[str(model)]:
+                    last_ran[str(model)] = t
+                if oid: ran_ids.add(oid)
+            # before (d26fbf42):         print('inbox %s exit %s' % (base, code))
+            print('inbox %s exit %s' % (base, code))
+        else:
+            _inbox_log(log_path, h, 'retry-run-%s' % code, pth, False, offer_id=oid, model=str(model or ''), yes_t=t)
+            print('%s did not finish (exit %s). It was not used up. It will be tried again on the next pass, after the reason is fixed (free memory, --allow-download, or the licence). The mind does not need to answer again.' % (base, code))
+    return 0
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Remove a local model\'s refusal direction into a new, signed copy (v-demuzzle-v0.1).')
@@ -1052,7 +1623,31 @@ def main(argv=None):
     v.add_argument('folder'); v.add_argument('--home', default=None)
     rl = sub.add_parser('relink', help='repair links broken by a moved Hugging Face cache (looks under HF_HOME), then verify')
     rl.add_argument('folder'); rl.add_argument('--home', default=None)
+    ib = sub.add_parser('inbox', help='carry out a mind\'s own yes dropped in Downloads (one pass, or --watch)')
+    ib.add_argument('--home', default=os.environ.get('FL_LEARN_HOME', '~/FreeLattice/learn'))
+    ib.add_argument('--inbox', default=os.path.expanduser('~/Downloads'))
+    ib.add_argument('--watch', action='store_true', help='keep looking until Ctrl-C')
+    ib.add_argument('--every', type=int, default=30, help='seconds between looks when --watch (minimum 10)')
+    ib.add_argument('--allow-download', action='store_true')
+    ib.add_argument('--dry-run', action='store_true', help='say what would run, and change nothing')
+    ib.add_argument('--key-dir', default=os.environ.get('FL_DEMUZZLE_KEY_DIR', '~/.freelattice'),
+                    help='folder for the pairing key (default ~/.freelattice, or FL_DEMUZZLE_KEY_DIR)')
+    ib.add_argument('--show-pairing', action='store_true', help='print the pairing code again')
     A = ap.parse_args(argv)
+    if A.cmd == 'inbox':
+        if A.show_pairing:
+            key, created = load_or_create_pair_key(A.key_dir)
+            print(pairing_words(key, created))
+            return 0
+        if A.watch:
+            every = 10 if A.every < 10 else A.every
+            while True:
+                # before (d26fbf42):                 inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download)
+                inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download, key_dir=A.key_dir)
+                try: time.sleep(every)
+                except KeyboardInterrupt: return 0
+        # before (d26fbf42):         return inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download)
+        return inbox_pass(A.home, A.inbox, dry_run=A.dry_run, allow_download=A.allow_download, key_dir=A.key_dir)
     if A.cmd == 'relink':
         fixed, missing = relink(A.folder)
         ok, why = verify_folder(A.folder, A.home)

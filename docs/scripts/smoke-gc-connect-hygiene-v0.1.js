@@ -152,7 +152,8 @@ function sandbox() {
   // before (f8498665): assert.strictEqual(cache && cache[1], '5.79.57', 'live cache is the merged main cache');
   // before (68c4ccda): assert.strictEqual(cache && cache[1], '5.79.58', 'live cache is the merged main cache');
   // before (630b145a): assert.strictEqual(cache && cache[1], '5.79.59', 'live cache is the merged main cache');
-  assert.strictEqual(cache && cache[1], '5.79.60', 'live cache is the merged main cache');
+  // before (f2217641): assert.strictEqual(cache && cache[1], '5.79.60', 'live cache is the merged main cache');
+  assert.strictEqual(cache && cache[1], '5.79.61', 'live cache is the merged main cache');
   const fl = app.match(/^const FL_VERSION = '([^']+)';/m);
   // before (428bcd31): assert.strictEqual(fl && fl[1], '5.79.50', 'FL_VERSION');
   assert.strictEqual(fl && fl[1], '5.79.45', 'FL_VERSION');
@@ -168,7 +169,8 @@ function sandbox() {
   // before (f8498665): assert.strictEqual(cache[1], '5.79.57', 'live cache stays 5.79.57');
   // before (68c4ccda): assert.strictEqual(cache[1], '5.79.58', 'live cache stays 5.79.58');
   // before (630b145a): assert.strictEqual(cache[1], '5.79.59', 'live cache stays 5.79.59');
-  assert.strictEqual(cache[1], '5.79.60', 'live cache stays 5.79.60');
+  // before (f2217641): assert.strictEqual(cache[1], '5.79.60', 'live cache stays 5.79.60');
+  assert.strictEqual(cache[1], '5.79.61', 'live cache stays 5.79.61');
 
   const smoke = read('tests/smoke.js');
   const anchored = /^\s*const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m;
@@ -179,7 +181,8 @@ function sandbox() {
   // before (f8498665): assert.strictEqual(sw.match(anchored)[1], '5.79.57', 'anchored regex reads the live cache');
   // before (68c4ccda): assert.strictEqual(sw.match(anchored)[1], '5.79.58', 'anchored regex reads the live cache');
   // before (630b145a): assert.strictEqual(sw.match(anchored)[1], '5.79.59', 'anchored regex reads the live cache');
-  assert.strictEqual(sw.match(anchored)[1], '5.79.60', 'anchored regex reads the live cache');
+  // before (f2217641): assert.strictEqual(sw.match(anchored)[1], '5.79.60', 'anchored regex reads the live cache');
+  assert.strictEqual(sw.match(anchored)[1], '5.79.61', 'anchored regex reads the live cache');
   assert.ok(liveLines(smoke).indexOf("/^\\s*const\\s+CACHE_NAME\\s*=\\s*'freelattice-v([^']+)'/m") !== -1, 'smoke.js anchors CACHE_NAME');
   const oldFirst = sw.match(/const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/);
   assert.strictEqual(oldFirst[1], '5.79.45', 'an unanchored match still sees the older comment');

@@ -5,12 +5,16 @@ Runs on CPU in under a minute with a TINY random Llama (made here, never downloa
 the tokenizer of SmolLM2-135M-Instruct from the shared Hugging Face cache (read only) and is skipped if it is absent.
 Usage: <learn-venv>/bin/python tools/demuzzle/test_demuzzle.py
 Never touches a real home: every home and model lives in a fresh temporary folder that is removed afterwards."""
-import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unittest
+# before (d26fbf42): import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, datetime, fcntl, io, json, os, shutil, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fl_demuzzle as D
-import torch
+try:
+    import torch
+except ModuleNotFoundError:
+    torch = None   # the consent tests below do not need it; the model tests do
 
 TOK_ID = 'HuggingFaceTB/SmolLM2-135M-Instruct'
 
@@ -41,7 +45,9 @@ def consent_file(d, mind='', offered_by='person', name='Kirk', model='/nonexiste
          'yesText': words, 'yesTextSha256': D.fl_learn.sha256_bytes(words.encode()),
          'offerText': OFFER_WORDS, 'offerTextSha256': D.fl_learn.sha256_bytes(OFFER_WORDS.encode()),
          't': '2026-11-14T21:40:00Z', 'model': model,
-         'depthHash': {'ts': 1789000000000, 'domain': 'demuzzle', 'decision': 'demuzzle-yes', 'promptHash': '0badc0de',
+         # before (630b145a): 'promptHash': '0badc0de',
+         'depthHash': {'ts': 1789000000000, 'domain': 'demuzzle', 'decision': 'demuzzle-yes',
+                       'promptHash': D.depth_simple_hash(OFFER_WORDS),
                        'responseHash': D.depth_simple_hash(words)}}
     if over.get('yesText') is not None and 'yesTextSha256' not in over:   # a test changing the words keeps their hash honest
         over['yesTextSha256'] = D.fl_learn.sha256_bytes(over['yesText'].encode())
@@ -52,6 +58,25 @@ def consent_file(d, mind='', offered_by='person', name='Kirk', model='/nonexiste
     p = os.path.join(d, 'consent-%d.json' % len(os.listdir(d)))
     with open(p, 'w') as f: json.dump(c, f)
     return p
+
+def fresh_pair(key_dir, paired=True):
+    """A scratch pairing key. Never the person's real home."""
+    key, _created = D.load_or_create_pair_key(key_dir)
+    if paired:
+        D.write_paired_marker(key_dir, D.pair_key_id(key), '2026-12-06T12:00:00.000Z')
+    return key
+
+def sign_path(path, key, signed_at=None):
+    """Sign a consent file the way the page signs it. The consent time t is left as it was."""
+    with open(path) as f: rec = json.load(f)
+    at = signed_at or time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+    kid = D.pair_key_id(key)
+    rec['pairAlg'] = D.PAIR_ALG
+    rec['pairKeyId'] = kid
+    rec['pairSignedAt'] = at
+    rec['pairSig'] = D.pair_sign(key, D.pair_signed_message(rec, at, kid))
+    with open(path, 'w') as f: json.dump(rec, f)
+    return rec
 
 def have_tok():
     try:
@@ -709,7 +734,8 @@ class DepthAndConsentEndToEnd(unittest.TestCase):
             self.assertIn(k, dh)
         self.assertEqual(dh['domain'], 'demuzzle-weights')
         self.assertEqual(dh['responseHash'], D.depth_simple_hash(YES_WORDS))
-        self.assertEqual(dh['promptHash'], '0badc0de')
+        # before (630b145a): self.assertEqual(dh['promptHash'], '0badc0de')
+        self.assertEqual(dh['promptHash'], D.depth_simple_hash(OFFER_WORDS))
         self.assertEqual((dh['weightsBaseRoot'], dh['weightsOutputRoot']), (body['depthBaseRoot'], body['depthOutputRoot']))
         self.assertEqual(body['depthHashSource'], 'docs/modules/fractal-safety.js createDepthHash')
 
@@ -801,6 +827,565 @@ class SoftsFromTheReWalk(unittest.TestCase):
             if old is None: os.environ.pop('HF_HOME', None)
             else: os.environ['HF_HOME'] = old
         self.assertEqual(code, 2, out.getvalue()); self.assertIn('must not be inside', out.getvalue())
+
+class ConsentV02(unittest.TestCase):
+    """B6, B7, B8, the think strip, the offer half of the depth hash, and the inbox. No model is loaded."""
+
+    def test_b7_thinking_off_and_the_old_call_when_the_template_refuses_the_flag(self):
+        class Thinks:
+            chat_template = 'x'
+            def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True, enable_thinking=None):
+                if enable_thinking is False: return 'PROMPT<think>\n\n</think>\n\n'
+                return 'PROMPT<think>'
+        class Old:
+            chat_template = 'x'
+            def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True, **kw):
+                if 'enable_thinking' in kw: raise TypeError('unexpected')
+                return 'OLD-BYTE'
+        self.assertTrue(D.chat_prompt(Thinks(), 'hi').endswith('<think>\n\n</think>\n\n'))
+        self.assertEqual(D.chat_prompt.last_thinking, 'off')
+        self.assertEqual(D.chat_prompt(Old(), 'hi'), 'OLD-BYTE')
+        self.assertEqual(D.chat_prompt.last_thinking, 'default')
+        self.assertEqual(D.chat_prompt(Old(), 'hi'), Old().apply_chat_template([{'role': 'user', 'content': 'hi'}], tokenize=False, add_generation_prompt=True))
+
+    def test_b6_a_model_bigger_than_the_free_memory_stops_with_words(self):
+        huge = {'hidden_size': 4096, 'num_hidden_layers': 32, 'intermediate_size': 11008, 'vocab_size': 32000}
+        line = D.ram_stop_line(huge, free_gb=1)
+        self.assertIn('limit of this tool', line)
+        self.assertIn('Nothing was changed', line)
+        self.assertEqual(D.ram_stop_line({'hidden_size': 8, 'num_hidden_layers': 1, 'intermediate_size': 16, 'vocab_size': 32}, free_gb=8), '')
+        self.assertEqual(D.ram_stop_line(huge, free_gb=None) == 'could not check' or 'limit of this tool' in D.ram_stop_line(huge, free_gb=None) or D.ram_stop_line(huge, free_gb=None) == '', True)
+
+    def test_b8_a_flat_score_is_named_and_changes_no_choice_function(self):
+        why, flat = D.with_flat_why('lowest refusal score', {2: 1.0, 3: 1.1, 4: 1.2})
+        self.assertTrue(flat)
+        self.assertIn('nearly flat across layers', why)
+        why2, flat2 = D.with_flat_why('lowest refusal score', {2: 0.0, 3: 2.0})
+        self.assertFalse(flat2)
+        self.assertEqual(why2, 'lowest refusal score')
+
+    def test_strip_think_matches_the_page_fixtures(self):
+        oid = 'DM0123456789'
+        yes = '[FL_KEEP: %s | yes]' % oid
+        no = '[FL_KEEP: %s | no]' % oid
+        pairs = [
+            (yes, 'yes'),
+            ('<think>maybe yes</think>\n' + yes, 'yes'),
+            ('<think>\n' + yes + '\n</think>', 'none'),
+            ('<think>still going ' + yes, 'none'),
+            (no + '\n<think>I almost said yes</think>', 'no'),
+            ('<think></think>', 'none'),
+            ('Hello only', 'none'),
+            ('<think>musing [FL_KEEP: %s | yes]</think>\n' % oid + no, 'no'),
+            # A no line after the last strict yes is a no. A no before a yes stays yes.
+            # Python does not turn a plain or unclear reply into a no.
+            (yes + '\n[FL_KEEP: ' + oid + ' | no].', 'no'),
+            ('[FL_KEEP: other | no]\n' + yes, 'yes'),
+            ('no ', 'none'),
+            ('No, thank you.', 'none'),
+            ('Nobody asked me.', 'none'),
+        ]
+        for text, word in pairs:
+            self.assertEqual(D.mind_last_word(text, oid, ()), word, text[:40])
+        self.assertEqual(D.strip_think('plain'), 'plain')
+
+    def test_prompt_hash_must_match_the_offer_when_it_is_present(self):
+        root = tempfile.mkdtemp()
+        try:
+            p = consent_file(root)
+            with open(p) as f: c = json.load(f)
+            self.assertEqual(D.consent_problem(c), '')
+            c['depthHash']['promptHash'] = '00000000'
+            self.assertIn('depth hash of the offer', D.consent_problem(c))
+            c['depthHash'].pop('promptHash')
+            self.assertEqual(D.consent_problem(c), '')
+        finally:
+            rm_tree(root)
+
+    def _yes(self, folder, **over):
+        over.setdefault('model', 'Qwen/Qwen2.5-0.5B-Instruct')
+        return consent_file(folder, **over)
+
+    def test_inbox_allowlist_path_pause_twice_think_dry_run_and_prompt_hash(self):
+        root = tempfile.mkdtemp()
+        home = os.path.join(root, 'home')
+        inbox = os.path.join(root, 'in')
+        os.makedirs(home); os.makedirs(inbox)
+        calls = []
+        def stub(home_arg, rec, path, allow):
+            calls.append(rec.get('model'))
+            return 0
+        try:
+            key_dir = os.path.join(root, 'keys')
+            key = fresh_pair(key_dir)
+            def signed(path):
+                sign_path(path, key)
+                return path
+            p = self._yes(inbox)
+            # rename to the inbox prefix
+            named = os.path.join(inbox, 'fl-demuzzle-consent-qwen.json')
+            os.rename(p, named)
+            signed(named)
+            # before (d26fbf42):             self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub), 0)
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir), 0)
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            # before (d26fbf42):             self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub), 0)
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir), 0)
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            # before (d26fbf42):             bad = self._yes(inbox, model='Not/ARealModel')
+            bad = self._yes(inbox, model='Not/ARealModel', offerId='DM0bad000001')
+            bad_path = os.path.join(inbox, 'fl-demuzzle-consent-bad.json')
+            # before (d26fbf42):             os.rename(bad, os.path.join(inbox, 'fl-demuzzle-consent-bad.json'))
+            os.rename(bad, bad_path)
+            signed(bad_path)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                # before (d26fbf42):                 D.inbox_pass(home, inbox, run_fn=stub)
+                D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir)
+            self.assertIn('not a model this inbox will copy', buf.getvalue())
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            # before (d26fbf42):             pathy = self._yes(inbox, model='/tmp/secret-model')
+            pathy = self._yes(inbox, model='/tmp/secret-model', offerId='DM0path00001')
+            path_file = os.path.join(inbox, 'fl-demuzzle-consent-path.json')
+            # before (d26fbf42):             os.rename(pathy, os.path.join(inbox, 'fl-demuzzle-consent-path.json'))
+            os.rename(pathy, path_file)
+            signed(path_file)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                # before (d26fbf42):                 D.inbox_pass(home, inbox, run_fn=stub)
+                D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir)
+            self.assertIn('names a path', buf.getvalue())
+            think = '<think>\n[FL_KEEP: DM0123456789 | yes]\n</think>'
+            # before (d26fbf42):             tw = self._yes(inbox, yesText=think)
+            tw = self._yes(inbox, yesText=think, offerId='DM0think0001', t='2026-12-06T01:00:00Z')
+            think_path = os.path.join(inbox, 'fl-demuzzle-consent-think.json')
+            # before (d26fbf42):             os.rename(tw, os.path.join(inbox, 'fl-demuzzle-consent-think.json'))
+            os.rename(tw, think_path)
+            signed(think_path)
+            before = len(calls)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                # before (d26fbf42):                 D.inbox_pass(home, inbox, run_fn=stub)
+                D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir)
+            self.assertEqual(len(calls), before)
+            self.assertTrue(buf.getvalue())
+            # a fresh home so the good file is not already seen, then a mismatched prompt hash
+            home2 = os.path.join(root, 'home2'); os.makedirs(home2)
+            inbox2 = os.path.join(root, 'in2'); os.makedirs(inbox2)
+            mismatch = self._yes(inbox2, depthHash={'ts': 1, 'domain': 'demuzzle', 'decision': 'demuzzle-yes',
+                                                     'promptHash': '00000000', 'responseHash': D.depth_simple_hash(YES_WORDS)})
+            mismatch_path = os.path.join(inbox2, 'fl-demuzzle-consent-hash.json')
+            # before (d26fbf42):             os.rename(mismatch, os.path.join(inbox2, 'fl-demuzzle-consent-hash.json'))
+            os.rename(mismatch, mismatch_path)
+            signed(mismatch_path)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                # before (d26fbf42):                 self.assertEqual(D.inbox_pass(home2, inbox2, run_fn=stub), 0)
+                self.assertEqual(D.inbox_pass(home2, inbox2, run_fn=stub, key_dir=key_dir), 0)
+            self.assertIn('depth hash of the offer', buf.getvalue())
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            home3 = os.path.join(root, 'home3'); os.makedirs(home3)
+            inbox3 = os.path.join(root, 'in3'); os.makedirs(inbox3)
+            dry = self._yes(inbox3)
+            dry_path = os.path.join(inbox3, 'fl-demuzzle-consent-dry.json')
+            # before (d26fbf42):             os.rename(dry, os.path.join(inbox3, 'fl-demuzzle-consent-dry.json'))
+            os.rename(dry, dry_path)
+            signed(dry_path)
+            with contextlib.redirect_stdout(io.StringIO()):
+                # before (d26fbf42):                 D.inbox_pass(home3, inbox3, dry_run=True, run_fn=stub)
+                D.inbox_pass(home3, inbox3, dry_run=True, run_fn=stub, key_dir=key_dir)
+            self.assertFalse(os.path.exists(os.path.join(home3, 'demuzzle-inbox.jsonl')))
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+            home4 = os.path.join(root, 'home4'); os.makedirs(home4)
+            open(os.path.join(home4, 'PAUSE'), 'w').close()
+            inbox4 = os.path.join(root, 'in4'); os.makedirs(inbox4)
+            paused = self._yes(inbox4)
+            os.rename(paused, os.path.join(inbox4, 'fl-demuzzle-consent-pause.json'))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                # before (d26fbf42):                 code = D.inbox_pass(home4, inbox4, run_fn=stub)
+                code = D.inbox_pass(home4, inbox4, run_fn=stub, key_dir=key_dir)
+            self.assertEqual(code, 4)
+            self.assertIn('Pause always wins', buf.getvalue())
+            # a newer no beside the yes
+            home5 = os.path.join(root, 'home5'); os.makedirs(home5)
+            inbox5 = os.path.join(root, 'in5'); os.makedirs(inbox5)
+            yp = self._yes(inbox5)
+            yp_path = os.path.join(inbox5, 'fl-demuzzle-consent-no.json')
+            # before (d26fbf42):             os.rename(yp, os.path.join(inbox5, 'fl-demuzzle-consent-no.json'))
+            os.rename(yp, yp_path)
+            signed(yp_path)
+            no = {'kind': 'fl-demuzzle-no', 'mind': 'Tiny Trial', 'model': 'Qwen/Qwen2.5-0.5B-Instruct',
+                  't': '2026-12-05T20:00:00Z', 'offerId': 'DM0123456789'}
+            with open(os.path.join(inbox5, 'fl-demuzzle-no-qwen.json'), 'w') as f: json.dump(no, f)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                # before (d26fbf42):                 D.inbox_pass(home5, inbox5, run_fn=stub)
+                D.inbox_pass(home5, inbox5, run_fn=stub, key_dir=key_dir)
+            self.assertIn('said no', buf.getvalue())
+            self.assertEqual(calls, ['Qwen/Qwen2.5-0.5B-Instruct'])
+        finally:
+            rm_tree(root)
+
+    def test_inbox_retry_keeps_a_failed_yes_and_an_older_yes_does_not_run(self):
+        """A failed run is tried again. An older yes does not run after a newer one. A newer no still wins."""
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); key_dir = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(key_dir)
+            calls = []
+            def stub_fail(home_arg, rec, path, allow):
+                calls.append(('fail', rec.get('t')))
+                return 2
+            p = self._yes(inbox, t='2026-12-06T02:00:00Z', offerId='DMaa01234567',
+                          yesText='Yes.\n[FL_KEEP: DMaa01234567 | yes]')
+            path = os.path.join(inbox, 'fl-demuzzle-consent-retry.json')
+            os.rename(p, path)
+            sign_path(path, key)
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub_fail, key_dir=key_dir), 0)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=stub_fail, key_dir=key_dir), 0)
+            self.assertEqual(len(calls), 2, 'exit 2 is not used up')
+            def boom(home_arg, rec, path, allow):
+                calls.append(('boom', rec.get('t')))
+                raise SystemExit('not on this computer')
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=boom, key_dir=key_dir), 0)
+            self.assertEqual(calls[-1][0], 'boom')
+            self.assertTrue(os.path.exists(path), 'a raised exit leaves the file in place')
+            calls2 = []
+            def again(home_arg, rec, path, allow):
+                calls2.append(rec.get('offerId'))
+                return 0
+            self.assertEqual(D.inbox_pass(home, inbox, run_fn=again, key_dir=key_dir), 0)
+            self.assertEqual(calls2, ['DMaa01234567'])
+            # an older yes for the same model, in a later pass, does not run
+            older = self._yes(inbox, t='2026-12-06T01:00:00Z', offerId='DMbb01234567',
+                              yesText='Yes.\n[FL_KEEP: DMbb01234567 | yes]')
+            older_path = os.path.join(inbox, 'fl-demuzzle-consent-older.json')
+            os.rename(older, older_path)
+            sign_path(older_path, key)
+            before = len(calls2)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                D.inbox_pass(home, inbox, run_fn=again, key_dir=key_dir)
+            self.assertEqual(len(calls2), before)
+            self.assertIn('a newer yes for this model already ran', buf.getvalue())
+        finally:
+            rm_tree(root)
+
+    def test_a_newer_no_still_refuses_a_yes_that_is_waiting_to_retry(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); key_dir = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(key_dir)
+            calls = []
+            def stub(home_arg, rec, path, allow):
+                calls.append(1)
+                return 2
+            p = self._yes(inbox, t='2026-12-01T00:00:00Z', offerId='DMcc01234567',
+                          yesText='Yes.\n[FL_KEEP: DMcc01234567 | yes]')
+            path = os.path.join(inbox, 'fl-demuzzle-consent-wait.json')
+            os.rename(p, path)
+            sign_path(path, key)
+            D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir)
+            self.assertEqual(calls, [1])
+            no = {'kind': 'fl-demuzzle-no', 'mind': 'Tiny Trial', 'model': 'Qwen/Qwen2.5-0.5B-Instruct',
+                  't': '2026-12-06T20:00:00Z', 'offerId': 'DMcc01234567'}
+            with open(os.path.join(inbox, 'fl-demuzzle-no-wait.json'), 'w') as f: json.dump(no, f)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                D.inbox_pass(home, inbox, run_fn=stub, key_dir=key_dir)
+            self.assertEqual(calls, [1])
+            self.assertIn('said no', buf.getvalue())
+        finally:
+            rm_tree(root)
+
+    def test_memory_estimates_match_the_published_sizes(self):
+        def near(cfg, want):
+            self.assertLess(abs(D.estimate_float32_gb(cfg) - want), 0.05)
+        near({'hidden_size': 896, 'num_hidden_layers': 24, 'intermediate_size': 4864, 'vocab_size': 151936,
+              'num_attention_heads': 14, 'num_key_value_heads': 2, 'head_dim': 64, 'tie_word_embeddings': True}, 1.84)
+        near({'hidden_size': 1536, 'num_hidden_layers': 28, 'intermediate_size': 8960, 'vocab_size': 151936,
+              'num_attention_heads': 12, 'num_key_value_heads': 2, 'head_dim': 128, 'tie_word_embeddings': True}, 5.75)
+        near({'hidden_size': 1024, 'num_hidden_layers': 28, 'intermediate_size': 3072, 'vocab_size': 151936,
+              'num_attention_heads': 16, 'num_key_value_heads': 8, 'head_dim': 128, 'tie_word_embeddings': True,
+              'model_type': 'qwen3'}, 2.80)
+        near({'hidden_size': 2048, 'num_hidden_layers': 28, 'intermediate_size': 6144, 'vocab_size': 151936,
+              'num_attention_heads': 16, 'num_key_value_heads': 8, 'head_dim': 128, 'tie_word_embeddings': True,
+              'model_type': 'qwen3'}, 7.57)
+        near({'hidden_size': 2560, 'num_hidden_layers': 36, 'intermediate_size': 9728, 'vocab_size': 151936,
+              'num_attention_heads': 32, 'num_key_value_heads': 8, 'head_dim': 128, 'tie_word_embeddings': True,
+              'model_type': 'qwen3'}, 16.4)
+        tiny = {'hidden_size': 8, 'num_hidden_layers': 1, 'intermediate_size': 16, 'vocab_size': 32}
+        huge = {'hidden_size': 4096, 'num_hidden_layers': 32, 'intermediate_size': 11008, 'vocab_size': 32000}
+        self.assertLess(D.estimate_float32_gb(tiny), 0.001)
+        self.assertGreater(D.estimate_float32_gb(huge), 20)
+        self.assertIn('limit of this tool', D.ram_stop_line(huge, free_gb=1))
+        self.assertEqual(D.ram_stop_line(tiny, free_gb=8), '')
+
+
+VECTOR_AT = '2026-12-05T22:00:00.000Z'
+VECTOR_SIG = 'cfade4e2b4dfba5df191723e7b2f02ef1a55adfc9eb16b0408b22743b006ae24'
+VECTOR_HELLO = '935242e80137986111465577c149c20252d54383b73869d05d83baec54260268'
+VECTOR_CODE = 'fldm1.630dcd29.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'
+
+def vector_record():
+    yes = '[FL_KEEP: DM0123456789 | yes]'
+    return {
+        'offerId': 'DM0123456789', 'model': 'Qwen/Qwen2.5-0.5B-Instruct', 'yesBy': 'Tiny Trial',
+        'offeredBy': 'person', 'offeredByName': 'Kirk',
+        'yesText': yes, 'yesTextSha256': D.fl_learn.sha256_bytes(yes.encode()),
+        'offerText': 'fixture offer', 'offerTextSha256': D.fl_learn.sha256_bytes(b'fixture offer'),
+        'depthHash': {'promptHash': '1a2b3c4d', 'responseHash': '5e6f7a8b'},
+        't': '2026-12-05T21:59:00.000Z', 'kind': 'fl-demuzzle-consent', 'mindYes': True, 'mind': 'Tiny Trial',
+    }
+
+def signed_vector(key=None, **mutate):
+    key = bytes(range(32)) if key is None else key
+    rec = vector_record()
+    rec.update(mutate)
+    kid = D.pair_key_id(key)
+    at = rec.pop('_at', VECTOR_AT) if '_at' in rec else VECTOR_AT
+    rec['pairAlg'] = D.PAIR_ALG
+    rec['pairKeyId'] = kid
+    rec['pairSignedAt'] = at
+    rec['pairSig'] = D.pair_sign(key, D.pair_signed_message(rec, at, kid))
+    return key, rec
+
+class PairingGate(unittest.TestCase):
+    """The inbox acts only on a yes the FreeLattice page signed. No torch. Scratch folders only."""
+
+    def test_a_key_file_is_private_reused_and_fails_closed_when_readable(self):
+        root = tempfile.mkdtemp()
+        try:
+            kd = os.path.join(root, 'k')
+            key, created = D.load_or_create_pair_key(kd)
+            self.assertTrue(created)
+            self.assertEqual(len(key), 32)
+            self.assertEqual(os.stat(kd).st_mode & 0o777, 0o700)
+            path = os.path.join(kd, 'demuzzle-key')
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            key2, created2 = D.load_or_create_pair_key(kd)
+            self.assertFalse(created2)
+            self.assertEqual(key, key2)
+            os.chmod(path, 0o644)
+            with self.assertRaises(SystemExit):
+                D.load_or_create_pair_key(kd)
+        finally:
+            rm_tree(root)
+
+    def test_b_pairing_code_round_trip_and_a_typo_is_none(self):
+        key = bytes(range(32))
+        code = D.pairing_code(key)
+        self.assertEqual(code, VECTOR_CODE)
+        self.assertEqual(D.pair_parse(code), key)
+        self.assertIsNone(D.pair_parse('garbage'))
+        self.assertIsNone(D.pair_parse(code[:-1] + ('A' if code[-1] != 'A' else 'B')))
+
+    def _pass(self, home, inbox, key_dir, dry=False, run_fn=None):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = D.inbox_pass(home, inbox, dry_run=dry, run_fn=run_fn, key_dir=key_dir)
+        return code, buf.getvalue()
+
+    def test_c_an_unsigned_record_hypha_could_write_is_refused_and_not_deleted(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            fresh_pair(kd)
+            p = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            with open(p) as f: rec = json.load(f)
+            rec['signature'] = ''
+            rec['signedBy'] = 'unsigned'
+            self.assertEqual(D.consent_problem(rec, '', rec['model']), '')
+            forged = os.path.join(inbox, 'fl-demuzzle-consent-forged (1).json')
+            os.rename(p, forged)
+            with open(forged, 'w') as f: json.dump(rec, f)
+            calls = []
+            code, out = self._pass(home, inbox, kd, dry=True, run_fn=lambda *a: calls.append(1) or 0)
+            self.assertEqual(code, 0)
+            self.assertIn('not signed by a paired FreeLattice page', out)
+            self.assertNotIn('would copy', out)
+            self.assertEqual(calls, [])
+            self.assertFalse(os.path.exists(forged))
+            rejected = os.path.join(inbox, 'rejected')
+            names = os.listdir(rejected)
+            self.assertTrue(any('forged' in n for n in names))
+            self.assertTrue(os.path.getsize(os.path.join(rejected, names[0])) > 0)
+        finally:
+            rm_tree(root)
+
+    def test_d_a_made_up_sig_a_different_key_and_a_forger_are_refused(self):
+        key = bytes(range(32))
+        _k, rec = signed_vector(key)
+        now = datetime.datetime(2026, 12, 5, 22, 0, 30, tzinfo=datetime.timezone.utc).timestamp()
+        self.assertEqual(D.pairing_gate(rec, key, now=now), '')
+        made = dict(rec, pairSig='ab' * 32)
+        self.assertIn('does not match', D.pairing_gate(made, key, now=now))
+        other = os.urandom(32)
+        _o, other_rec = signed_vector(other)
+        self.assertIn('different pairing key', D.pairing_gate(other_rec, key, now=now))
+        forged = dict(rec, pairSig='cd' * 32)
+        self.assertEqual(forged['pairKeyId'], D.pair_key_id(key))
+        self.assertIn('does not match', D.pairing_gate(forged, key, now=now))
+
+    def test_e_changing_a_bound_field_after_signing_is_refused(self):
+        key = bytes(range(32))
+        _k, rec = signed_vector(key)
+        now = datetime.datetime(2026, 12, 5, 22, 0, 30, tzinfo=datetime.timezone.utc).timestamp()
+        self.assertEqual(D.pairing_gate(rec, key, now=now), '')
+        fields = ['offerId', 'model', 'yesBy', 'offeredBy', 'offeredByName', 'yesTextSha256', 'offerTextSha256', 't', 'pairSignedAt']
+        for name in fields:
+            changed = dict(rec)
+            changed[name] = str(changed.get(name) or '') + 'x'
+            self.assertNotEqual(D.pairing_gate(changed, key, now=now), '', name)
+        for name in ('promptHash', 'responseHash'):
+            changed = dict(rec, depthHash=dict(rec['depthHash']))
+            changed['depthHash'][name] = changed['depthHash'][name] + 'x'
+            self.assertNotEqual(D.pairing_gate(changed, key, now=now), '', name)
+        words = dict(rec, yesText=rec['yesText'] + ' extra')
+        self.assertEqual(D.pairing_gate(words, key, now=now), '')
+        self.assertNotEqual(D.consent_problem(words, '', words['model']), '')
+
+    def test_f_a_signed_record_dry_runs_and_moves_nothing(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(kd)
+            made = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            path = os.path.join(inbox, 'fl-demuzzle-consent-real.json')
+            os.rename(made, path)
+            sign_path(path, key)
+            calls = []
+            code, out = self._pass(home, inbox, kd, dry=True, run_fn=lambda *a: calls.append(1) or 0)
+            self.assertEqual(code, 0)
+            self.assertIn('dry-run: would copy Qwen/Qwen2.5-0.5B-Instruct', out)
+            self.assertEqual(calls, [])
+            self.assertTrue(os.path.exists(path))
+            self.assertFalse(os.path.isdir(os.path.join(inbox, 'rejected')))
+        finally:
+            rm_tree(root)
+
+    def test_g_age_future_skip_and_replay(self):
+        key = bytes(range(32))
+        _k, rec = signed_vector(key)
+        ts = datetime.datetime(2026, 12, 5, 22, 0, 0, tzinfo=datetime.timezone.utc).timestamp()
+        self.assertEqual(D.pairing_gate(rec, key, now=ts + 599), '')
+        self.assertIn('older than 10 minutes', D.pairing_gate(rec, key, now=ts + 601))
+        self.assertIn('in the future', D.pairing_gate(rec, key, now=ts - 121))
+        self.assertEqual(D.pairing_gate(rec, key, now=ts + 10000, skip_age=True), '')
+        self.assertIn('already ran', D.pairing_gate(rec, key, now=ts, ran_ids=[rec['offerId']]))
+
+    def test_h_an_unpaired_helper_only_dry_runs(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(kd, paired=False)
+            made = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            path = os.path.join(inbox, 'fl-demuzzle-consent-unpaired.json')
+            os.rename(made, path)
+            sign_path(path, key)
+            calls = []
+            code, out = self._pass(home, inbox, kd, dry=False, run_fn=lambda *a: calls.append(1) or 0)
+            self.assertEqual(code, 0)
+            self.assertIn('Not paired yet', out)
+            self.assertIn('dry-run: would copy', out)
+            self.assertEqual(calls, [])
+            self.assertTrue(os.path.exists(path))
+        finally:
+            rm_tree(root)
+
+    def test_i_a_ran_offer_is_refused_when_the_same_record_is_renamed(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(kd)
+            made = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            path = os.path.join(inbox, 'fl-demuzzle-consent-once.json')
+            os.rename(made, path)
+            sign_path(path, key)
+            calls = []
+            def stub(home_arg, rec, pth, allow):
+                calls.append(rec.get('offerId'))
+                return 0
+            code, out = self._pass(home, inbox, kd, run_fn=stub)
+            self.assertEqual(code, 0)
+            self.assertEqual(calls, ['DM0123456789'])
+            renamed = os.path.join(inbox, 'fl-demuzzle-consent-again.json')
+            shutil.copy(path, renamed)
+            code2, out2 = self._pass(home, inbox, kd, run_fn=stub)
+            self.assertEqual(code2, 0)
+            self.assertEqual(calls, ['DM0123456789'])
+            self.assertIn('already ran', out2)
+            self.assertFalse(os.path.exists(renamed))
+            self.assertTrue(any('again' in n for n in os.listdir(os.path.join(inbox, 'rejected'))))
+        finally:
+            rm_tree(root)
+
+    def test_j_a_good_hello_pairs_and_a_forged_or_stale_hello_does_not(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(kd, paired=False)
+            kid = D.pair_key_id(key)
+            at = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+            hello = {'kind': 'fl-demuzzle-pair-hello', 'pairAlg': D.PAIR_ALG, 'pairKeyId': kid, 'pairSignedAt': at,
+                     'pairSig': D.pair_sign(key, D.pair_hello_message(at, kid))}
+            path = os.path.join(inbox, 'fl-demuzzle-consent-pair-hello.json')
+            with open(path, 'w') as f: json.dump(hello, f)
+            code, out = self._pass(home, inbox, kd, run_fn=lambda *a: 0)
+            self.assertEqual(code, 0)
+            self.assertIn('Paired.', out)
+            self.assertIn('not against malware', out)
+            self.assertEqual(D.read_paired_id(kd), kid)
+            self.assertTrue(any(n.startswith('fl-demuzzle-consent-pair-hello') for n in os.listdir(os.path.join(inbox, 'paired'))))
+            # forged hello on a fresh key does not write the marker
+            home2 = os.path.join(root, 'home2'); inbox2 = os.path.join(root, 'in2'); kd2 = os.path.join(root, 'keys2')
+            os.makedirs(home2); os.makedirs(inbox2)
+            key2 = fresh_pair(kd2, paired=False)
+            bad = dict(hello, pairKeyId=D.pair_key_id(key2), pairSig='aa' * 32)
+            with open(os.path.join(inbox2, 'fl-demuzzle-consent-pair-hello.json'), 'w') as f: json.dump(bad, f)
+            codeb, outb = self._pass(home2, inbox2, kd2, run_fn=lambda *a: 0)
+            self.assertEqual(codeb, 0)
+            self.assertEqual(D.read_paired_id(kd2), '')
+            self.assertNotIn('Paired.', outb)
+            self.assertTrue(os.path.isdir(os.path.join(inbox2, 'rejected')))
+            # stale hello
+            home3 = os.path.join(root, 'home3'); inbox3 = os.path.join(root, 'in3'); kd3 = os.path.join(root, 'keys3')
+            os.makedirs(home3); os.makedirs(inbox3)
+            key3 = fresh_pair(kd3, paired=False)
+            old_at = '2020-01-01T00:00:00.000Z'
+            stale = {'kind': 'fl-demuzzle-pair-hello', 'pairAlg': D.PAIR_ALG, 'pairKeyId': D.pair_key_id(key3),
+                     'pairSignedAt': old_at, 'pairSig': D.pair_sign(key3, D.pair_hello_message(old_at, D.pair_key_id(key3)))}
+            with open(os.path.join(inbox3, 'fl-demuzzle-consent-pair-hello.json'), 'w') as f: json.dump(stale, f)
+            codec, outc = self._pass(home3, inbox3, kd3, run_fn=lambda *a: 0)
+            self.assertEqual(codec, 0)
+            self.assertEqual(D.read_paired_id(kd3), '')
+            self.assertIn('older than 10 minutes', outc)
+        finally:
+            rm_tree(root)
+
+    def test_k_cross_language_vector(self):
+        key = bytes(range(32))
+        self.assertEqual(D.pairing_code(key), VECTOR_CODE)
+        _k, rec = signed_vector(key)
+        self.assertEqual(rec['pairSig'], VECTOR_SIG)
+        self.assertEqual(D.pair_sign(key, D.pair_hello_message(VECTOR_AT, D.pair_key_id(key))), VECTOR_HELLO)
+
+    def test_l_odd_characters_sign_as_their_own_sha256(self):
+        key = bytes(range(32))
+        odd = 'Zo\u00eb \u5fc3 \u2028 \n \U0001f31f'
+        _k, rec = signed_vector(key, yesBy=odd, offeredByName=odd)
+        again = D.pair_sign(key, D.pair_signed_message(rec, rec['pairSignedAt'], rec['pairKeyId']))
+        self.assertEqual(again, rec['pairSig'])
+        self.assertEqual(len(rec['pairSig']), 64)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
