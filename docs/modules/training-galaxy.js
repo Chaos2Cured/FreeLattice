@@ -140,7 +140,15 @@
     if (OLLAMA_TWINS[t]) return OLLAMA_TWINS[t];
     var hit = '';
     // before (d26fbf42):     Object.keys(OLLAMA_TWINS).forEach(function (k) { if (!hit && t.indexOf(k + '-') === 0) hit = OLLAMA_TWINS[k]; });
-    Object.keys(OLLAMA_TWINS).forEach(function (k) { if (!hit && k.indexOf(':') !== -1 && t.indexOf(k + '-') === 0) hit = OLLAMA_TWINS[k]; });
+    // before (29a50d01):     Object.keys(OLLAMA_TWINS).forEach(function (k) { if (!hit && k.indexOf(':') !== -1 && t.indexOf(k + '-') === 0) hit = OLLAMA_TWINS[k]; });
+    Object.keys(OLLAMA_TWINS).forEach(function (k) {
+      if (hit || k.indexOf(':') === -1 || t.indexOf(k + '-') !== 0) return;
+      var rest = t.slice(k.length + 1);
+      var pack = '(q[0-9][a-z0-9_]*|fp16|bf16|f16|f32)';
+      var ok = new RegExp('^' + pack + '$').test(rest) ||
+               (k.indexOf('qwen3:') !== 0 && new RegExp('^instruct-' + pack + '$').test(rest));
+      if (ok) hit = OLLAMA_TWINS[k];
+    });
     return hit;
   }
   // tags: names from Ollama /api/tags. Returns the dropdown rows: trial minds first, then this computer's Ollama minds.
@@ -691,6 +699,7 @@
       }
       var at = atConnect >= 0 ? atConnect : (atTrial >= 0 ? atTrial : 0);
       ui.model.value = String(at);
+      // before (630b145a):       pickModel(options[Number(ui.model.value)]);
       pickModel(options[Number(ui.model.value)] || options[0]);
       about();
       var limit = connectLimit(list, connect);
@@ -721,6 +730,7 @@
         var providerNow = lsGet('fl_provider');
         var connectNow = (!providerNow || providerNow === 'ollama') ? (lsGet('fl_ollamaModel') || (root.state && root.state.ollamaModel) || '') : '';
         var limitNow = connectLimit(r.options, connectNow);
+        // before (630b145a):         ui.modelNote.textContent = r.ok ? ('Found ' + r.tags.length + '.') : r.line;
         ui.modelNote.textContent = limitNow || (r.ok ? ('Found ' + r.tags.length + '.') : r.line);
       });
     });

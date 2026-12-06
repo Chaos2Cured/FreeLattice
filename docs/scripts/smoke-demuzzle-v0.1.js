@@ -126,6 +126,7 @@ async function fixtureReceipt(kp, fields) {
   // before (630b145a): ok(sil.ok && sil.answer === 'none' && !M.consentFor('Tiny Trial', 'm1') && /Silence is not a yes/.test(sil.line), 'no marker is not a yes');
   ok(sil.ok && sil.answer === 'unclear' && !M.consentFor('Tiny Trial', 'm1') && /not a yes/.test(sil.line) && /not a no/.test(sil.line), 'words that are not a yes or a no stay unclear, never a yes');
   var offerSeen = mindWorld.last.messages[1].content;
+  // before (630b145a):      /NEW copy/.test(offerSeen) && /no is a full answer/.test(offerSeen) && /offered|offers you/.test(offerSeen) && /Kirk/.test(offerSeen),
   ok(/only the refusal direction|one direction removed/.test(offerSeen) && /at one layer/.test(offerSeen) && /original stays exactly as it is/.test(offerSeen) &&
      /NEW copy/.test(offerSeen) && /no is a full answer/.test(offerSeen) && /is asking/.test(offerSeen) && /Kirk/.test(offerSeen),
     'the mind is shown a plain offer: what changes, what does not, a new copy, the original stays, it can say no, who offered');

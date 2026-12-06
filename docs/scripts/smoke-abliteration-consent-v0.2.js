@@ -177,6 +177,8 @@ ok(!row('gemma2:2b').trainable && /not the mind/.test(row('gemma2:2b').label), '
 ok(G.twinOf('qwen2.5:7b-instruct-q4_K_M') === 'Qwen/Qwen2.5-7B-Instruct', 'a quant tag keeps the 7B twin');
 ok(G.twinOf('qwen2.5:latest') === 'Qwen/Qwen2.5-7B-Instruct' && G.twinOf('llama3.2:3b-instruct-fp16') === 'meta-llama/Llama-3.2-3B-Instruct', 'a latest tag and a long llama tag keep their own twin');
 ok(G.twinOf('qwen2.5-coder:7b') === '' && G.twinOf('qwen2.5-coder:1.5b') === '' && G.twinOf('qwen2.5-math:1.5b') === '' && G.twinOf('llama3.2-vision:11b') === '' && G.twinOf('llama3.2-vision') === '', 'a coder, math, or vision tag does not borrow a shorter family twin');
+ok(G.twinOf('qwen3:4b-q4_K_M') === 'Qwen/Qwen3-4B', 'a qwen3 4b packing suffix keeps the 4B twin');
+ok(G.twinOf('qwen3:4b-instruct') === '' && G.twinOf('qwen3:4b-thinking') === '' && G.twinOf('qwen3:4b-instruct-2507-q4_K_M') === '' && G.twinOf('qwen3:4b-thinking-2507-fp16') === '', 'a qwen3 instruct, thinking, or 2507 tag is a different checkpoint, so it has no twin');
 var coderRow = G.modelOptions(['qwen2.5-coder:1.5b']).filter(function (o) { return o.chat === 'qwen2.5-coder:1.5b'; })[0];
 ok(coderRow && !coderRow.trainable && String(coderRow.about).indexOf('GB') === -1, 'a coder tag is chat only, and its about line names no memory size');
 ok(/about 8 GB/.test(G.ramLine('qwen3:1.7b')) && /about 7 GB/.test(G.ramLine('smollm2:1.7b')), 'qwen3 1.7b says about 8 GB, and a different 1.7b stays about 7 GB');
