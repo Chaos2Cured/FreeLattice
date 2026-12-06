@@ -20,7 +20,8 @@ function md5(file) {
 var locks = {
   // before (77beee8a): 'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
   // before (d7ece014): 'docs/modules/fl-connect.js': 'bbfda2307f6293bed11be2c5d3b2ff8e',
-  'docs/modules/fl-connect.js': '6eb8250140bdb6d222008bb8f82916c7',
+  // before (630b145a): 'docs/modules/fl-connect.js': '6eb8250140bdb6d222008bb8f82916c7',
+  'docs/modules/fl-connect.js': '505285fad6538578e5df99e6861f5b98',
   'docs/modules/pool-knock.js': 'a0a72caad82c8e5cc34818d5e59eba2b',
   // 041: the handoff layer replaced this lock. The reviewed file is the hash below.
   // before (d7ece014): 'docs/modules/fl-bridge.js': '3b5ef06849a142e50c78e7ba1e057980',

@@ -328,8 +328,10 @@ function connectHost() {
         // before (f8498665): .replace("const CACHE_NAME = 'freelattice-v5.79.57';", "const CACHE_NAME = 'freelattice-v5.79.56';");
         // before (68c4ccda): .replace("// before (f8498665): const CACHE_NAME = 'freelattice-v5.79.57';\n", '')
         // before (68c4ccda): .replace("const CACHE_NAME = 'freelattice-v5.79.58';", "const CACHE_NAME = 'freelattice-v5.79.57';");
-        .replace("// before (68c4ccda): const CACHE_NAME = 'freelattice-v5.79.58';\n", '')
-        .replace("const CACHE_NAME = 'freelattice-v5.79.59';", "const CACHE_NAME = 'freelattice-v5.79.58';");
+        // before (630b145a): .replace("// before (68c4ccda): const CACHE_NAME = 'freelattice-v5.79.58';\n", '')
+        // before (630b145a): .replace("const CACHE_NAME = 'freelattice-v5.79.59';", "const CACHE_NAME = 'freelattice-v5.79.58';");
+        .replace("// before (630b145a): const CACHE_NAME = 'freelattice-v5.79.59';\n", '')
+        .replace("const CACHE_NAME = 'freelattice-v5.79.60';", "const CACHE_NAME = 'freelattice-v5.79.59';");
     }
     const rootSwNow = fs.readFileSync(path.join(repo, 'sw.js'), 'utf8');
     // before (87c4a2c4): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.51');
@@ -339,7 +341,8 @@ function connectHost() {
     // before (91782737): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.56');
     // before (f8498665): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.57');
     // before (68c4ccda): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.58');
-    assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.59');
+    // before (630b145a): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.59');
+    assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.60');
     const changed = execSync('git diff --name-only origin/main', { cwd: repo, encoding: 'utf8' }).split('\n');
     // before (91ddf202): assert.ok(!changed.includes('docs/sw.js'), 'docs/sw.js untouched');
     if (changed.includes('docs/sw.js')) {
@@ -347,12 +350,19 @@ function connectHost() {
       // before (91782737): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.56');
       // before (f8498665): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.57');
       // before (68c4ccda): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.58');
-      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.59');
+      // before (630b145a): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.59');
+      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.60');
     }
     const added = execSync('git diff origin/main -- docs/app.html docs/modules/fl-connect.js', { cwd: repo, encoding: 'utf8' })
       .split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'));
     assert.ok(!added.some((l) => /\bconfirm\(/.test(l)), 'no confirm() added');
-    assert.ok(!added.some((l) => /\u2014/.test(l)), 'no em dashes added');
+    // before (630b145a): assert.ok(!added.some((l) => /\u2014/.test(l)), 'no em dashes added');
+    // A before comment quotes an old line. That quoted dash is not new copy.
+    assert.ok(!added.some((l) => {
+      const body = l.replace(/^\+/, '').trim();
+      if (body.indexOf('before (') !== -1) return false;
+      return /\u2014/.test(l);
+    }), 'no em dashes added');
     assert.ok(!added.some((l) => /['"]\*['"]/.test(l) && /origin/i.test(l)), 'no bare * origin');
   }
   const markers = execSync("grep -rnE '^(<<<<<<<|=======|>>>>>>>)( |$)' docs index.html tests || true", { cwd: repo, encoding: 'utf8' });

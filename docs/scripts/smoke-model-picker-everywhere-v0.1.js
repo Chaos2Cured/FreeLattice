@@ -1111,9 +1111,11 @@ async function check(n, fn) {
     const liveCard = app.split('\n').filter(function (l) { return l.indexOf('A cloud key') !== -1 && l.indexOf('before (f8498665)') === -1; });
     assert.ok(liveCard.some(function (l) { return l.indexOf('Paste one and you are connected') !== -1; }), 'new card words');
     assert.ok(!liveCard.some(function (l) { return l.indexOf('stays closed until a mind is connected') !== -1; }), 'old promise is gone from the live card');
-    const mainConnect = execFileSync('git', ['show', 'f8498665:docs/modules/fl-connect.js'], { cwd: repo });
+    // before (630b145a): const mainConnect = execFileSync('git', ['show', 'f8498665:docs/modules/fl-connect.js'], { cwd: repo });
+    // before (630b145a): const nowConnect = fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'));
+    // before (630b145a): assert.ok(mainConnect.equals(nowConnect), 'fl-connect.js md5 unchanged');
     const nowConnect = fs.readFileSync(path.join(repo, 'docs/modules/fl-connect.js'));
-    assert.ok(mainConnect.equals(nowConnect), 'fl-connect.js md5 unchanged');
+    assert.strictEqual(crypto.createHash('md5').update(nowConnect).digest('hex'), '505285fad6538578e5df99e6861f5b98', 'fl-connect.js saved-mind guard');
     const modal = extractFn(app, 'window.openProviderModal = function(opts)', 'function detectProvider');
     const gate = extractFn(app, 'function flPlayGateProvider()', 'function flPlaySetOpen');
     const has = extractFn(app, 'function flHasOneMindConnected()', 'function flPlayGateProvider');
