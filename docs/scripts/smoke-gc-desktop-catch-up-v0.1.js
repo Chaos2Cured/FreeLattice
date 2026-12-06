@@ -181,6 +181,7 @@ function routes(map) {
   // before (f8498665): assert.strictEqual(live && live[1], '5.79.57', 'live cache');
   // before (68c4ccda): assert.strictEqual(live && live[1], '5.79.58', 'live cache');
   // before (630b145a): assert.strictEqual(live && live[1], '5.79.59', 'live cache');
+  // before (f2217641): assert.strictEqual(live && live[1], '5.79.60', 'live cache');
   assert.strictEqual(live && live[1], '5.79.61', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
@@ -196,6 +197,7 @@ function routes(map) {
   // before (f8498665): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-mind-rest-split-v0.1', 'worker since');
   // before (68c4ccda): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-model-picker-everywhere-v0.1', 'worker since');
   // before (630b145a): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-names-everywhere-v0.1', 'worker since');
+  // before (f2217641): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-connect-yes-no-bridge-v0.1', 'worker since');
   assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-abliteration-consent-v0.2', 'worker since');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), 'the 5.79.54 worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '5a7b81d2c0845474a3cde222e10f529f'; }), 'the chip worker row stays');

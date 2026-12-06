@@ -531,7 +531,8 @@ set "PORT=!PORT!"
 if exist "server.py" (
     echo   Starting Python server with Ollama proxy...
     echo.
-    !PYTHON_CMD! server.py
+    rem before (630b145a): !PYTHON_CMD! server.py
+    !PYTHON_CMD! server.py %*
     goto :end
 )
 
@@ -540,7 +541,8 @@ if exist "server.js" (
     if !ERRORLEVEL! EQU 0 (
         echo   Starting Node.js server with Ollama proxy...
         echo.
-        node server.js
+        rem before (630b145a): node server.js
+        node server.js %*
         goto :end
     )
 )

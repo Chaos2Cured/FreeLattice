@@ -498,4 +498,5 @@ echo ""
 # Start the server (this blocks until Ctrl+C or window close)
 export PORT=$PORT
 export OLLAMA_ORIGINS="https://freelattice.com,https://www.freelattice.com,https://thelatticetree.com,http://localhost:*,http://127.0.0.1:*"
-$SERVER_CMD
+# before (630b145a): $SERVER_CMD
+$SERVER_CMD "$@"

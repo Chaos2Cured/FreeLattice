@@ -457,7 +457,7 @@
       var calm = calmLine();
       if (calm) {
         place('modelSwitcherWrap', calm);
-        place('flBoxPointer', calm);
+        // before (f99ea3db): place('flBoxPointer', calm);
         place('flChatUpdateRow', calm);
       }
       markClay();
