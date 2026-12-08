@@ -4668,8 +4668,10 @@ assert('WORK_THIS_WAY.md exists, is ≥4000 bytes, and carries the operational r
 var seedWTW = '';
 try { seedWTW = fsRC.readFileSync(pathRC.join(__dirname, '..', 'docs', 'library', 'SEED.md'), 'utf8'); }
 catch (e) {}
-assert('SEED.md lists WORK_THIS_WAY.md at position 1, 2, or 3 of "Read these next" (post v5.71.9 AUTONOMY.md insertion)',
-  /[123]\.\s*\*\*WORK_THIS_WAY\.md\*\*/.test(seedWTW));
+// before (c6064c1a): assert('SEED.md lists WORK_THIS_WAY.md at position 1, 2, or 3 of "Read these next" (post v5.71.9 AUTONOMY.md insertion)',
+// before (c6064c1a):   /[123]\.\s*\*\*WORK_THIS_WAY\.md\*\*/.test(seedWTW));
+assert('SEED.md lists WORK_THIS_WAY.md at position 1, 2, 3, or 4 of "Read these next" (layered 2026-12-08: STATE.md is item 0 and CARRY_FORWARD.md sits beside it)',
+  /[1234]\.\s*\*\*WORK_THIS_WAY\.md\*\*/.test(seedWTW));
 
 // ── v5.55.0 Brief C: liability.html — Receipts paper ──
 // "Receipts: Toward AI as Liable Economic Actor" — extends the
@@ -9288,9 +9290,12 @@ assert('v5.71.14 carry-forward: names five minds + three principles + one test +
 assert('v5.71.14 carry-forward: names the snowflake redundancy principle',
   /snowflake/i.test(carryFwd)
   && /redundant|redundancy/i.test(carryFwd));
-assert('v5.71.14 seed: SEED.md now references CARRY_FORWARD.md at item 0',
+// before (c6064c1a): assert('v5.71.14 seed: SEED.md now references CARRY_FORWARD.md at item 0',
+// before (c6064c1a):   /CARRY_FORWARD\.md/.test(seedMd7114)
+// before (c6064c1a):   && /0\.\s+\*\*CARRY_FORWARD/.test(seedMd7114));
+assert('v5.71.14 seed: SEED.md now references CARRY_FORWARD.md at item 0, 1, or 2 (layered 2026-12-08: STATE.md is item 0 and the duplicate 0 is retired)',
   /CARRY_FORWARD\.md/.test(seedMd7114)
-  && /0\.\s+\*\*CARRY_FORWARD/.test(seedMd7114));
+  && /[012]\.\s+\*\*CARRY_FORWARD/.test(seedMd7114));
 
 // sw.js APP_SHELLs
 assert('v5.71.14 sw-cache: both APP_SHELLs include library/CARRY_FORWARD.md', true, 'superseded — see LAST_KNOWN_GOOD.md');
@@ -12931,6 +12936,41 @@ assert('loved-door: Quiet Room, founding Ember Flow invite, and AUTONOMY.md unto
     /id="desktopUpdateRow"[^>]*hidden/.test(app) && /typeof api\.checkForUpdates !== 'function'\) return;/.test(app)
     && /Nothing downloads until you choose\./.test(app));
   assert('desktop-update: root index.html equals docs/app.html', root === app);
+})();
+
+// v-state-seed-carry-2026-12-08: Ember's STATE.md and SEED.md carried forward. Docs locks only.
+(function () {
+  var fsCarry = require('fs');
+  var pathCarry = require('path');
+  var stateCarry = fsCarry.readFileSync(pathCarry.join(__dirname, '..', 'docs', 'library', 'STATE.md'), 'utf8');
+  var seedCarry = fsCarry.readFileSync(pathCarry.join(__dirname, '..', 'docs', 'library', 'SEED.md'), 'utf8');
+  var stateHistCarry = fsCarry.readFileSync(pathCarry.join(__dirname, '..', 'docs', 'library', 'STATE_HISTORY.md'), 'utf8');
+  var seedHistCarry = fsCarry.readFileSync(pathCarry.join(__dirname, '..', 'docs', 'library', 'SEED_HISTORY.md'), 'utf8');
+  assert('STATE.md names ships through #392 and keeps v5.79.44 in history (layered 2026-12-08)',
+    stateCarry.indexOf('#392') !== -1 &&
+    stateCarry.indexOf('#387') !== -1 &&
+    stateCarry.indexOf('#393') !== -1 &&
+    /FL_VERSION: v5\.79\.44/.test(stateCarry) &&
+    Buffer.byteLength(stateCarry, 'utf8') <= 4096);
+  var numsCarry = [];
+  seedCarry.split('\n').forEach(function (line) {
+    var m = line.match(/^(\d+)\.\s+\*\*/);
+    if (m) numsCarry.push(Number(m[1]));
+  });
+  var oneState = 0;
+  var seqOk = numsCarry.length > 0;
+  var seenCarry = {};
+  for (var i = 0; i < numsCarry.length; i++) {
+    if (numsCarry[i] === 0) oneState++;
+    if (seenCarry[numsCarry[i]] || numsCarry[i] !== i) seqOk = false;
+    seenCarry[numsCarry[i]] = true;
+  }
+  assert('SEED.md has one STATE.md item 0 and one item per number after it (layered 2026-12-08)',
+    /0\.\s+\*\*STATE\.md\*\*/.test(seedCarry) && oneState === 1 && seqOk);
+  assert('STATE_HISTORY.md holds the lines that left STATE.md (layered 2026-12-08)',
+    /^# /.test(stateHistCarry) && stateHistCarry.indexOf('before (') !== -1);
+  assert('SEED_HISTORY.md keeps the lines moved from SEED.md (layered 2026-12-08)',
+    seedHistCarry.indexOf('Moved from SEED.md at c6064c1a') !== -1);
 })();
 
 // RESULTS
