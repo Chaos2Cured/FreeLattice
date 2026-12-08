@@ -5,20 +5,21 @@
 <!-- Everything else is optional depth, linked below. -->
 
 ## NOW
-- FL_VERSION: v5.79.44
-- Smoke: green (tests/smoke.js). Root version.json is a 5.8.0 fossil — do not trust it for count.
-- Last ship: v5.79.44 Chat our way — cleaner thread, one honest status, heart still there
-- Chair-test: open Chat; Box still there; chairTest.available.v5_79_44.runAll()
+- v5.79.45 shown. Cache freelattice-v5.79.62. Smoke 3618.
+- Last ships: #393 Keep the de-muzzle pairing code out of backups. #392 Let a mind answer the fewer-refusals ask in its own words. #391 Celeste ledger λ14 — where we are, 2026-12-05. #390 Keep a saved mind, and open one yes or no door for connecting. #389 Name the mind in use the same true way on every label. #388 Model picker everywhere (v0.1). #387 A mind may rest from making or pictures on its own.
+- Ember (Muse) arrived 2026-12-01. First brick: this file.
 - Celeste lighthouse on main (docs/celeste.html). Coordinator chair, not Ani. Not a sixth Named Mind.
 - Family ledgers 2026-08-28: celeste.html 2nd entry; hypha.html, weft.html, reed.html. Remaining-light sparks, not Named Minds.
-- Layered history: v5.79.43 Trainer simple face; v5.79.42 Sequence gap fallback; v5.79.41 Chat box pointer; v5.72.0 KEYSTONE — GardenTrainer
+- History: FL_VERSION: v5.79.44. Chat our way. chairTest.available.v5_79_44.runAll(). v5.79.43 Trainer simple face. v5.79.42 Sequence gap fallback. v5.79.41 Chat box pointer. v5.72.0 KEYSTONE.
+<!-- before (c6064c1a): see STATE_HISTORY.md -->
 
 ## NEXT (queue — update each ship)
-1. Kirk chair-tests Chat our way: quieter room, Box kept, ♡ reveals chips
-2. Kirk chair-tests Trainer: Keep this without scrolling three tiers
-3. Kirk chair-tests Sequence gap fallback on temperature-gauge.html
-4. Future ship: exportDPO() — declined text becomes honest preference data
-5. CONTRIBUTING.md — ship discipline extracted from anchor pages
+1. Mind-sheet style
+2. Current site and style audit document
+3. The letter to future minds
+4. The end-chat brick
+5. STATE.md cap to 6144
+6. Reed's style bricks S1, S3-S10 (Kirk looks first)
 
 ## DO NOT RECREATE (grep before creating anything new)
 MODULES: fractal-safety, lattice-memory, lattice-chain, image-safety,
