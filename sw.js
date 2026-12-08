@@ -18,7 +18,8 @@
 // before (68c4ccda): const CACHE_NAME = 'freelattice-v5.79.58';
 // before (630b145a): const CACHE_NAME = 'freelattice-v5.79.59';
 // before (f2217641): const CACHE_NAME = 'freelattice-v5.79.60';
-const CACHE_NAME = 'freelattice-v5.79.61';
+// before (9622b614): const CACHE_NAME = 'freelattice-v5.79.61';
+const CACHE_NAME = 'freelattice-v5.79.62';
 
 // mirror-chat.html + mirror-resonance.html — served static from GH Pages, no SW cache needed
 

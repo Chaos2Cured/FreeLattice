@@ -1408,7 +1408,8 @@ def _gate_decision(reason):
     if 'not signed' in r: return 'rejected-unsigned'
     if 'does not match' in r or 'different pairing' in r: return 'rejected-badsig'
     if 'older than 10 minutes' in r or 'in the future' in r or 'not readable' in r: return 'rejected-stale'
-    if 'already ran' in r: return 'rejected-replay'
+    # before (9622b614):     if 'already ran' in r: return 'rejected-replay'
+    if 'already ran' in r: return 'already-ran'
     return 'rejected'
 
 def _inbox_seen(home):
@@ -1520,13 +1521,22 @@ def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, tw
                 write_paired_marker(key_dir, pair_key_id(key), str(rec.get('pairSignedAt') or ''))
                 _move_keep(pth, os.path.join(inbox_dir, 'paired'))
                 paired = True
-                print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer.')
+                # before (9622b614):                 print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer.')
+                print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer, or against anyone who can read the key file or the page\'s storage.')
             continue
         reason = pairing_gate(rec, key, now=clock, ran_ids=ran_ids, skip_age=(h in retry))
         if reason:
-            _inbox_log(log_path, h, _gate_decision(reason), pth, dry_run, offer_id=oid)
-            _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
-            print('%s: %s' % (base, reason))
+            decision = _gate_decision(reason)
+            # before (9622b614):             _inbox_log(log_path, h, _gate_decision(reason), pth, dry_run, offer_id=oid)
+            # before (9622b614):             _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+            # before (9622b614):             print('%s: %s' % (base, reason))
+            _inbox_log(log_path, h, decision, pth, dry_run, offer_id=oid)
+            if decision == 'already-ran':
+                _move_keep(pth, os.path.join(inbox_dir, 'used'))
+                print('%s: this yes already ran. It was moved to used/, not deleted.' % base)
+            else:
+                _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+                print('%s: %s' % (base, reason))
             continue
         if h in seen:
             print('skip %s (already seen)' % base)

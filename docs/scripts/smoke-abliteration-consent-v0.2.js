@@ -246,9 +246,39 @@ function pairingChecks() {
     }).then(function () {
       var body = blobs[1];
       ok(body.indexOf('HMAC-SHA256-FLDM1') !== -1 && body.indexOf('pairKeyId') !== -1 && body.indexOf('pairSignedAt') !== -1 && body.indexOf('pairSig') !== -1, 'with a pairing code the download carries the four pair fields');
-      global.Blob = oldBlob;
-      global.document.createElement = oldCreate;
-      delete store.fl_demuzzle_pair_v0;
+      var first = JSON.parse(body);
+      var storedBefore = store.fl_demuzzle_consent_v0;
+      return new Promise(function (resolve) { setTimeout(resolve, 5); }).then(function () {
+        M.saveConsent(mind, model, true);
+        return new Promise(function (resolve, reject) {
+          var t0 = Date.now();
+          (function tick() {
+            if (blobs.length >= 3) return resolve();
+            if (Date.now() - t0 > 2000) return reject(new Error('re-save download did not arrive'));
+            setTimeout(tick, 20);
+          })();
+        });
+      }).then(function () {
+        var againBody = JSON.parse(blobs[2]);
+        ok(againBody.offerId === first.offerId && againBody.t === first.t && againBody.yesText === yesLine, 'Save its yes again keeps the same offer, time, and yes');
+        ok(againBody.yesTextSha256 === first.yesTextSha256 && againBody.offerTextSha256 === first.offerTextSha256, 'Save its yes again keeps the same hashes');
+        ok(againBody.pairSignedAt !== first.pairSignedAt, 'Save its yes again has a new signature time');
+        ok(store.fl_demuzzle_consent_v0 === storedBefore && storedBefore.indexOf('pairSig') === -1, 'Save its yes again does not write fl_demuzzle_consent_v0');
+        var panelSrc = fs.readFileSync(path.join(root, 'docs/modules/demuzzle-panel.js'), 'utf8');
+        var live = panelSrc.split('\n').filter(function (line) {
+          var t = line.trim();
+          return t.indexOf('//') !== 0;
+        }).join('\n');
+        ok(live.indexOf("('Paired. Key id '") === -1, 'the page pairing status does not say Paired');
+        ok(live.indexOf('The pairing code is stored on this page (key id ') !== -1, 'a stored code is called stored');
+        ok(live.indexOf('The helper pairs when it accepts the signed hello.') !== -1, 'the page says the helper pairs when it accepts the hello');
+        ok(live.indexOf('No pairing code is stored on this page yet.') !== -1, 'an empty page says no pairing code is stored');
+        ok(live.indexOf('Saved its yes again, with a new signature time. The words are the same yes it gave before. It was not asked again.') !== -1, 'the re-save says the mind was not asked again');
+        ok(live.indexOf('saveConsent(mindNow, modelNow, true)') !== -1, 'Save its yes again reuses the stored yes');
+        global.Blob = oldBlob;
+        global.document.createElement = oldCreate;
+        delete store.fl_demuzzle_pair_v0;
+      });
     });
   });
 }

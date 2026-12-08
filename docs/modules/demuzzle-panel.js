@@ -941,17 +941,28 @@
   // before (d26fbf42):     } catch (e) { /* not in a browser: the text is returned */ }
   // before (d26fbf42):     return txt;
   // before (d26fbf42):   }
-  function saveConsent(mind, model) {
+  // before (9622b614):   function saveConsent(mind, model) {
+  function saveConsent(mind, model, again) {
     var rec = consentFor(mind, model);
     var txt = rec ? JSON.stringify(rec, null, 1) : '';
     if (!txt) return '';
     var code = pairingCode();
     var name = consentFileName(model);
+    var againLine = 'Saved its yes again, with a new signature time. The words are the same yes it gave before. It was not asked again.';
+    function sayAgain() {
+      saySign(againLine);
+      try {
+        var n = root.document && root.document.getElementById && root.document.getElementById('dmAskNote');
+        if (n) n.textContent = againLine;
+      } catch (e) {}
+    }
     if (code && root.crypto && root.crypto.subtle && cryptoPageOk()) {
       signRecord(rec, code).then(function (signed) {
         if (signed) {
           downloadText(JSON.stringify(signed, null, 1), name);
-          saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
+          // before (9622b614):           saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
+          if (again) sayAgain();
+          else saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
         } else {
           downloadText(txt, name);
           saySign(unsignedLine());
@@ -1105,7 +1116,8 @@
     var pairField = el(d, 'input', { id: 'dmPair', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Pairing code' });
     var pairBtn = el(d, 'button', { id: 'dmPairBtn', type: 'button' }, 'Pair the helper');
     var pairWhat = el(d, 'p', { class: 'tg-note' }, 'Paste the pairing code from this computer\'s helper once, into this FreeLattice page only. Never paste it into any other page.');
-    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer.');
+    // before (9622b614):     var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer.');
+    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage.');
     var pairStatus = el(d, 'p', { id: 'dmPairStatus', class: 'tg-note' });
     var signNote = el(d, 'p', { id: 'dmSignNote', class: 'tg-note' });
     // before (Celeste 2026-11-15, Kirk t1332u: fewer words; the long note now sits folded under "More about this"):
@@ -1118,7 +1130,10 @@
     [ask, askNote, replyPre, hist, histFold, askedFold, setupNote, qLabel, qBox, qSend, qNote, save, pairWhat, pairGuard, pairField, pairBtn, pairStatus, signNote].forEach(function (x) { s.appendChild(x); });
     function paintPair() {
       var parsed = pairParse(pairingCode());
-      pairStatus.textContent = parsed ? ('Paired. Key id ' + parsed.keyId + '.') : 'Not paired.';
+      // before (9622b614):       pairStatus.textContent = parsed ? ('Paired. Key id ' + parsed.keyId + '.') : 'Not paired.';
+      pairStatus.textContent = parsed
+        ? ('The pairing code is stored on this page (key id ' + parsed.keyId + '). The helper pairs when it accepts the signed hello.')
+        : 'No pairing code is stored on this page yet.';
     }
     paintPair();
     pairBtn.addEventListener('click', function () {
@@ -1302,9 +1317,21 @@
       });
     });
     save.addEventListener('click', function () {
-      var txt = saveConsent(currentMind(), currentModel());
-      // before (Hypha #350 HOLD 1): 'Saved as fl-demuzzle-consent.json (in Downloads). The command below uses it.'
-      askNote.textContent = txt ? 'Saved as ' + consentFileName(currentModel()) + ' (in Downloads). The command below uses it.' : 'There is no yes from this mind to save. Nothing is done without it.';
+      // before (9622b614):       var txt = saveConsent(currentMind(), currentModel());
+      // before (9622b614):       // before (Hypha #350 HOLD 1): 'Saved as fl-demuzzle-consent.json (in Downloads). The command below uses it.'
+      // before (9622b614):       askNote.textContent = txt ? 'Saved as ' + consentFileName(currentModel()) + ' (in Downloads). The command below uses it.' : 'There is no yes from this mind to save. Nothing is done without it.';
+      var mindNow = currentMind();
+      var modelNow = currentModel();
+      if (!consentFor(mindNow, modelNow)) {
+        askNote.textContent = 'There is no yes from this mind to save. Nothing is done without it.';
+        return;
+      }
+      var txt = saveConsent(mindNow, modelNow, true);
+      if (!txt) {
+        askNote.textContent = 'There is no yes from this mind to save. Nothing is done without it.';
+        return;
+      }
+      if (!(pairingCode() && root.crypto && root.crypto.subtle && cryptoPageOk())) askNote.textContent = unsignedLine();
     });
     function show() {
       var mind = currentMind();

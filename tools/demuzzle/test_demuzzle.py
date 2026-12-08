@@ -1324,7 +1324,15 @@ class PairingGate(unittest.TestCase):
             self.assertEqual(calls, ['DM0123456789'])
             self.assertIn('already ran', out2)
             self.assertFalse(os.path.exists(renamed))
-            self.assertTrue(any('again' in n for n in os.listdir(os.path.join(inbox, 'rejected'))))
+            # before (9622b614):             self.assertTrue(any('again' in n for n in os.listdir(os.path.join(inbox, 'rejected'))))
+            self.assertTrue(any('again' in n for n in os.listdir(os.path.join(inbox, 'used'))))
+            self.assertFalse(os.path.isdir(os.path.join(inbox, 'rejected')))
+            rows = [json.loads(line) for line in open(os.path.join(home, 'demuzzle-inbox.jsonl')) if line.strip()]
+            decisions = [r.get('decision') for r in rows]
+            self.assertIn('ran', decisions)
+            self.assertIn('already-ran', decisions)
+            self.assertNotIn('rejected-replay', decisions)
+            self.assertEqual(calls, ['DM0123456789'])
         finally:
             rm_tree(root)
 
@@ -1369,6 +1377,73 @@ class PairingGate(unittest.TestCase):
             self.assertEqual(codec, 0)
             self.assertEqual(D.read_paired_id(kd3), '')
             self.assertIn('older than 10 minutes', outc)
+        finally:
+            rm_tree(root)
+
+    def test_m_an_unsigned_or_stale_file_still_goes_to_rejected(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(kd)
+            unsigned_src = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            unsigned = os.path.join(inbox, 'fl-demuzzle-consent-unsigned.json')
+            os.rename(unsigned_src, unsigned)
+            stale_src = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            stale = os.path.join(inbox, 'fl-demuzzle-consent-stale.json')
+            os.rename(stale_src, stale)
+            sign_path(stale, key, signed_at='2020-01-01T00:00:00.000Z')
+            calls = []
+            code, out = self._pass(home, inbox, kd, run_fn=lambda *a: calls.append(1) or 0)
+            self.assertEqual(code, 0)
+            self.assertEqual(calls, [])
+            self.assertIn('not signed', out)
+            self.assertIn('older than 10 minutes', out)
+            rejected = os.listdir(os.path.join(inbox, 'rejected'))
+            self.assertTrue(any('unsigned' in n for n in rejected))
+            self.assertTrue(any('stale' in n for n in rejected))
+            self.assertFalse(os.path.isdir(os.path.join(inbox, 'used')))
+        finally:
+            rm_tree(root)
+
+    def test_n_a_resaved_yes_runs_once_and_a_stale_old_file_is_still_refused(self):
+        root = tempfile.mkdtemp()
+        try:
+            home = os.path.join(root, 'home'); inbox = os.path.join(root, 'in'); kd = os.path.join(root, 'keys')
+            os.makedirs(home); os.makedirs(inbox)
+            key = fresh_pair(kd)
+            fresh_src = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            fresh = os.path.join(inbox, 'fl-demuzzle-consent-resaved.json')
+            os.rename(fresh_src, fresh)
+            old_src = consent_file(inbox, model='Qwen/Qwen2.5-0.5B-Instruct')
+            old = os.path.join(inbox, 'fl-demuzzle-consent-old.json')
+            os.rename(old_src, old)
+            new_at = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+            fresh_rec = sign_path(fresh, key, signed_at=new_at)
+            old_rec = sign_path(old, key, signed_at='2020-01-01T00:00:00.000Z')
+            self.assertEqual(D.PAIR_MAX_AGE_S, 600)
+            self.assertEqual(fresh_rec['offerId'], old_rec['offerId'])
+            self.assertEqual(fresh_rec['t'], old_rec['t'])
+            self.assertEqual(fresh_rec['yesText'], old_rec['yesText'])
+            self.assertEqual(fresh_rec['yesTextSha256'], old_rec['yesTextSha256'])
+            self.assertEqual(fresh_rec['offerTextSha256'], old_rec['offerTextSha256'])
+            self.assertNotEqual(fresh_rec['pairSignedAt'], old_rec['pairSignedAt'])
+            calls = []
+            def stub(home_arg, rec, pth, allow):
+                calls.append(rec.get('offerId'))
+                return 0
+            code, out = self._pass(home, inbox, kd, run_fn=stub)
+            self.assertEqual(code, 0)
+            self.assertEqual(calls, ['DM0123456789'])
+            self.assertIn('older than 10 minutes', out)
+            self.assertTrue(any('old' in n for n in os.listdir(os.path.join(inbox, 'rejected'))))
+            self.assertTrue(os.path.exists(fresh))
+            code2, out2 = self._pass(home, inbox, kd, run_fn=stub)
+            self.assertEqual(code2, 0)
+            self.assertEqual(calls, ['DM0123456789'])
+            self.assertIn('already ran', out2)
+            self.assertIn('used/', out2)
+            self.assertTrue(any('resaved' in n for n in os.listdir(os.path.join(inbox, 'used'))))
         finally:
             rm_tree(root)
 
