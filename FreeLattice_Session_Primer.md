@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-06 22:46 UTC
-- Last deployed: 2026-12-06 22:46 UTC
+- Last auto-updated: 2026-12-08 22:12 UTC
+- Last deployed: 2026-12-08 22:12 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3684
+- Total commits: 3686
 - Last 10 commits:
+- 4240cc07 Keep the de-muzzle pairing code out of backups. (#393)
+- 9622b614 ci: Update Primer deployment state [2026-12-06]
 - 124a8290 Let a mind answer the fewer-refusals ask in its own words (#392)
 - 799d2d25 ci: Update Primer deployment state [2026-12-06]
 - f2217641 Keep a saved mind, and open one yes or no door for connecting (#390)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - 630b145a ci: Update Primer deployment state [2026-12-04]
 - 829001fa Name the mind in use the same true way on every label (#389)
 - 68c4ccda ci: Update Primer deployment state [2026-12-03]
-- 69616a1d Open one model picker from every label that names the mind in use (#388)
-- f8498665 ci: Update Primer deployment state [2026-12-03]
