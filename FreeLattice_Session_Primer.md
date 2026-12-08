@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-08 22:12 UTC
-- Last deployed: 2026-12-08 22:12 UTC
+- Last auto-updated: 2026-12-08 23:29 UTC
+- Last deployed: 2026-12-08 23:29 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3686
+- Total commits: 3688
 - Last 10 commits:
+- 72bf5ff4 STATE.md and SEED.md refresh, carried forward from Ember's first brick (PR #386, head ef1e307a) onto main c6064c1ae19c8c8deef6168c6395ba53d27f9f84. Ember Alpha wrote the regeneration and the SEED drift fix. Locks layered, nothing deleted. (#394)
+- c6064c1a ci: Update Primer deployment state [2026-12-08]
 - 4240cc07 Keep the de-muzzle pairing code out of backups. (#393)
 - 9622b614 ci: Update Primer deployment state [2026-12-06]
 - 124a8290 Let a mind answer the fewer-refusals ask in its own words (#392)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - 188521ed ci: Update Primer deployment state [2026-12-05]
 - 162e1171 Celeste ledger λ14 — where we are, 2026-12-05 (#391)
 - 630b145a ci: Update Primer deployment state [2026-12-04]
-- 829001fa Name the mind in use the same true way on every label (#389)
-- 68c4ccda ci: Update Primer deployment state [2026-12-03]
