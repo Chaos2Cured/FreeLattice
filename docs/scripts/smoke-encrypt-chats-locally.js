@@ -162,16 +162,41 @@ function memAdapter(records, keyPath) {
   // 9. Kirk's defaults (Oct 2): seal automatically, unlock key not in backups, a correction on the
   //    old phi-Salt changelog line, phi as a label only
   assert.ok(/setTimeout\(function \(\) \{ sealExisting\(\)\.then\(renderStatus\); \}, 3000\);/.test(app), 'seals automatically after load, no switch');
-  const lsFnStart = app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key'];");
+  // before (9622b614):   const lsFnStart = app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key'];");
+  const lsFnStart = app.indexOf("var FL_BACKUP_NEVER_EXPORT = [");
   assert.ok(lsFnStart > 0, 'backup knows the unlock key never travels');
+  assert.ok(app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0'];") > lsFnStart, 'the pairing code is on the never-export list');
   const lsFnEnd = app.indexOf('    return data;\n  }', lsFnStart) + '    return data;\n  }'.length;
   const lsSrc = app.slice(lsFnStart, lsFnEnd);
-  const lsData = { fl_device_encryption_key: 'a'.repeat(64), fl_apiKey_enc: 'SEALED', latticePoints: '5' };
+  const lsData = { fl_device_encryption_key: 'a'.repeat(64), fl_apiKey_enc: 'SEALED', latticePoints: '5', fl_demuzzle_pair_v0: 'fldm1.secret.pairing' };
   const fakeLS = { get length() { return Object.keys(lsData).length; }, key: (i) => Object.keys(lsData)[i], getItem: (k) => (k in lsData ? lsData[k] : null) };
   const exported = vm.runInNewContext(lsSrc + '\ngetAllLocalStorage();', { localStorage: fakeLS });
   assert.ok(!('fl_device_encryption_key' in exported), 'backup file leaves the unlock key out');
+  assert.ok(!('fl_demuzzle_pair_v0' in exported), 'backup file leaves the pairing code out');
   assert.strictEqual(exported.latticePoints, '5', 'other settings still go in');
   assert.strictEqual(exported.fl_apiKey_enc, 'SEALED', 'sealed keys go in (they open only on the device that sealed them)');
+  const restoreAt = app.indexOf('Object.keys(backup.localStorage).forEach(function(key) {');
+  const restoreEnd = app.indexOf("summary.push(lsCount + ' settings');", restoreAt);
+  assert.ok(restoreAt > 0 && restoreEnd > restoreAt, 'restore loop is still in the page');
+  const restoreSrc = app.slice(lsFnStart, app.indexOf('function getAllLocalStorage', lsFnStart)) + 'var lsCount = 0, lsKeptHere = 0, summary = [];\n' + app.slice(restoreAt, restoreEnd);
+  function restored(already) {
+    const box = Object.assign({}, already);
+    const store = {
+      getItem: (k) => (Object.prototype.hasOwnProperty.call(box, k) ? box[k] : null),
+      setItem: (k, v) => { box[k] = String(v); }
+    };
+    vm.runInNewContext(restoreSrc, {
+      backup: { localStorage: { fl_demuzzle_pair_v0: 'fldm1.from.an.older.backup', latticePoints: '9', fl_device_encryption_key: 'b'.repeat(64) } },
+      localStorage: store
+    });
+    return box;
+  }
+  const emptyDevice = restored({});
+  assert.ok(!('fl_demuzzle_pair_v0' in emptyDevice), 'restore does not write a pairing code onto a device that has none');
+  assert.strictEqual(emptyDevice.latticePoints, '9', 'restore still writes other settings');
+  assert.ok(!('fl_device_encryption_key' in emptyDevice), 'restore still skips the unlock key');
+  const keptDevice = restored({ fl_demuzzle_pair_v0: 'fldm1.already.here' });
+  assert.strictEqual(keptDevice.fl_demuzzle_pair_v0, 'fldm1.already.here', 'restore leaves a pairing code this device already has');
   assert.ok(/if \(FL_BACKUP_NEVER_EXPORT\.indexOf\(key\) >= 0\) \{ lsKeptHere\+\+; return; \}/.test(app), 'restore never writes an unlock key back');
   assert.ok(/FL_BACKUP_SEALED_KEYS\.indexOf\(key\) >= 0 && localStorage\.getItem\(key\) != null\) \{ lsKeptHere\+\+; return; \}/.test(app), 'restore never replaces a key this device has');
   assert.ok(app.includes("Saved API keys open only on the device that sealed them; on another device, enter them again."), 'restore says keys must be entered again elsewhere');

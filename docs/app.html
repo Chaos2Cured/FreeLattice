@@ -35019,7 +35019,9 @@ const FlBackup = (function() {
   // localStorage key went into the file, fl_device_encryption_key too, so anyone holding a backup
   // could open the API keys saved in it (the comment on _FL_DEVICE_KEY_STORAGE already promised
   // "NOT exportable in backups"). Chats in IndexedDB still go in as readable text, as before.
-  var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key'];
+  // before (9622b614): var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key'];
+  // Pairing honesty (GC's pairing review, 2026-12-08): the de-muzzle pairing code is a key too. A backup that holds it can sign a yes the helper will trust, so it never travels, and restore never writes it.
+  var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0'];
   // Saved keys sealed with a device's own unlock key. On restore they never replace a key this
   // device already has (an old blob from another device would only read as nothing here).
   var FL_BACKUP_SEALED_KEYS = ['fl_apiKey_enc', 'fl_apiKey_provider', 'fl_ghToken_enc', 'fl_hfToken_enc', 'fl_ghSyncToken'];
