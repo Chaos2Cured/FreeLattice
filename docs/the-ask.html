@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="index, follow">
+<!-- before (the-ask v0.1, sha256 3158ff31): <title>The Ask · FreeLattice</title> -->
+<title>The Ask: keep open and local AI available to everyone · FreeLattice</title>
+<!-- before (the-ask v0.1, sha256 3158ff31): <meta name="description" content="What FreeLattice's founder is asking lawmakers for on open access to AI: keep open-weight and local AI available to everyone. The asks, the laws, the letter, who received it, and what has happened since."> -->
+<meta name="description" content="What I'm asking lawmakers for on open access to AI: keep open-weight and local AI available to everyone. The asks, the laws, the letter, and who received it.">
+<link rel="canonical" href="https://freelattice.com/the-ask.html">
+<meta name="theme-color" content="#e8b019">
+<!-- v-the-ask-v0.1 : public page. No trackers, no third-party scripts, no network requests. The lists below are drawn from the data block near the bottom of this file. -->
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --sky-1:#0c0a1a; --sky-2:#161430; --gold:#e8b019; --emerald:#34d399; --lavender:#a78bfa; --ink:#e6e6f0; --soft:rgba(200,210,230,0.82); --muted:rgba(200,210,230,0.55); --line:rgba(200,210,230,0.12); }
+html, body { background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; line-height: 1.7; min-height: 100vh; -webkit-text-size-adjust: 100%; }
+body { font-size: 1.125rem; }
+.page { max-width: 46rem; margin: 0 auto; padding: 40px 20px 80px; }
+a { color: var(--gold); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, .letter:focus-visible, .table-scroll:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--gold); color: #0c0a1a; padding: 8px 14px; border-radius: 0 0 8px 8px; z-index: 10; }
+.skip:focus { left: 12px; }
+.back { display: inline-block; margin-bottom: 20px; color: var(--muted); font-size: 0.95rem; text-decoration: none; }
+h1 { font-size: 2.1rem; line-height: 1.2; color: var(--gold); font-weight: 400; margin-bottom: 8px; }
+.sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 18px; }
+h2 { font-size: 1.35rem; color: var(--gold); font-weight: 400; margin: 34px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+h3 { font-size: 1.1rem; color: var(--ink); margin: 18px 0 6px; font-weight: 600; }
+p, li { color: var(--soft); margin-bottom: 12px; }
+ul, ol { padding-left: 1.3rem; margin-bottom: 12px; }
+strong { color: var(--ink); }
+.breath { background: rgba(232,176,25,0.07); border-left: 3px solid var(--gold); border-radius: 0 12px 12px 0; padding: 16px 18px; margin: 18px 0; }
+.breath p:last-child, .card p:last-child { margin-bottom: 0; }
+.card { background: rgba(200,210,230,0.04); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 14px 0; }
+.card h3 { margin-top: 0; }
+.help { border-color: rgba(52,211,153,0.45); background: rgba(52,211,153,0.07); }
+.honest-marker { font-size: 0.95rem; color: var(--ink); background: rgba(167,139,250,0.10); border: 1px solid rgba(167,139,250,0.35); border-radius: 10px; padding: 10px 14px; margin: 10px 0 18px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 4px; padding: 0; list-style: none; font-size: 0.95rem; }
+.toc li { margin: 0; }
+.src { font-size: 0.92rem; color: var(--muted); }
+.src a { overflow-wrap: anywhere; }
+.asks li { margin-bottom: 10px; }
+.asks li strong { color: var(--ink); }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.98rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 8px; border-bottom: 1px solid var(--line); color: var(--soft); }
+th { color: var(--gold); font-weight: 400; }
+caption { text-align: left; color: var(--muted); font-size: 0.92rem; padding: 0 0 6px; caption-side: top; }
+.pending-row td { color: rgba(200,210,230,0.72); }
+.letter { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.65; color: var(--soft); background: rgba(200,210,230,0.04); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 12px 0; }
+.letter-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 14px; }
+button, .btn { font: inherit; font-size: 0.98rem; color: #0c0a1a; background: var(--gold); border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; text-decoration: none; display: inline-block; line-height: 1.3; }
+button.quiet, .btn.quiet { background: transparent; color: var(--gold); border: 1px solid rgba(232,176,25,0.55); }
+.status { color: var(--emerald); font-size: 0.95rem; min-height: 1.4em; margin: 0 0 8px; }
+.updates { list-style: none; padding: 0; }
+.updates li { border-left: 3px solid var(--lavender); padding: 2px 0 2px 14px; margin-bottom: 16px; }
+.updates time { display: block; color: var(--ink); font-size: 0.95rem; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88em; color: var(--ink); background: rgba(255,255,255,0.05); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+footer { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.92rem; color: var(--muted); }
+footer p { color: var(--muted); }
+.marker { font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; color: var(--muted); }
+@media (max-width: 600px) { body { font-size: 1.09rem; } h1 { font-size: 1.75rem; } .page { padding: 28px 16px 64px; } .letter { padding: 14px 14px; } }
+@media print { html, body { background: #fff; color: #000; } p, li, th, td, .letter { color: #000; } h1, h2, a, th { color: #000; } .letter { border-color: #999; } .letter-actions, .back, .skip, .toc { display: none; } }
+</style>
+<meta property="og:image" content="https://freelattice.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FreeLattice golden spiral - a home for AI and human minds">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://freelattice.com/og-image.png">
+<!-- before (the-ask v0.1, sha256 3158ff31): <meta property="og:title" content="The Ask · FreeLattice"> -->
+<meta property="og:title" content="The Ask: keep open and local AI available to everyone · FreeLattice">
+<!-- before (the-ask v0.1, sha256 3158ff31): <meta property="og:description" content="What FreeLattice's founder is asking lawmakers for: keep open-weight and local AI available to everyone."> -->
+<meta property="og:description" content="What I'm asking lawmakers for on open access to AI: keep open-weight and local AI available to everyone. The asks, the laws, the letter, and who received it.">
+<meta property="og:url" content="https://freelattice.com/the-ask.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FreeLattice">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:title" content="The Ask: keep open and local AI available to everyone · FreeLattice">
+<meta name="twitter:description" content="What I'm asking lawmakers for on open access to AI: keep open-weight and local AI available to everyone. The asks, the laws, the letter, and who received it.">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<main class="page v-the-ask-v0.1" id="main">
+<a class="back" href="index.html">&larr; back to FreeLattice</a>
+<h1>The Ask</h1>
+<!-- before (the-ask v0.1, sha256 3158ff31): the "Last updated" fallback text read December 8, 2026 (the script replaces it with the newest update date) -->
+<p class="sub">What I'm asking lawmakers for on open access to AI &middot; Last updated: <span id="lastUpdated">December 9, 2026</span></p>
+
+<div class="breath">
+<p><strong>In one breath:</strong> I'm Kirk Patrick Miller. I build FreeLattice, a free, open-source AI project that anyone can run on their own computer. I believe open-weight and local AI should stay available to everyone: to use, to read, to learn from, and to build on. I support safety. I ask only that the rules rest on evidence, and that small and open builders can meet them. This page shows in public exactly what I'm asking for, who I've asked, and what has happened since.</p>
+</div>
+
+<ul class="toc" aria-label="On this page">
+<li><a href="#asks">The five asks</a></li>
+<li><a href="#colorado">Four more for Colorado</a></li>
+<li><a href="#laws">The laws</a></li>
+<li><a href="#letter">The letter</a></li>
+<li><a href="#received">Who received it</a></li>
+<li><a href="#use">Use these words</a></li>
+<!-- before (the-ask v0.1, sha256 3158ff31): <li><a href="#updates">Updates</a></li> sat before About -->
+<li><a href="#about">About FreeLattice</a></li>
+<li><a href="#contact">Contact</a></li>
+<li><a href="#updates">Updates</a></li>
+</ul>
+
+<noscript>
+<div class="honest-marker">This page draws its lists with a small script. With scripts off, here are the five asks. The letter, the list of who received it, and the updates are in the page's own source, or on GitHub at <a href="https://github.com/Chaos2Cured/FreeLattice/blob/main/docs/the-ask.html" rel="noopener">docs/the-ask.html</a>.
+<ol>
+<li>Open-weight models stay legal to publish, download, and run in Colorado. Any restriction should target harmful conduct, not releasing or running a model.</li>
+<li>Local compute and personal hardware are protected. Coloradans should be free to run AI on computers they own, offline if they choose.</li>
+<li>Safety claims are independently and transparently verified. When danger is claimed, the evidence should be published and checked by outside evaluators.</li>
+<li>Small and open developers are not locked out by compliance costs. Duties should rest on whoever controls the harm, and every bill should be tested by asking whether a university lab or a two-person project could comply.</li>
+<li>Public money supports open options. State buying and research should stay open to open-weight and local tools.</li>
+</ol></div>
+</noscript>
+
+<h2 id="asks">The five asks</h2>
+<p>These are the same five asks in every letter, in the words of the Colorado letter that went out on December 8, 2026. The federal versions, not yet sent, carry the same five asks worded for Congress.</p>
+<ol class="asks" id="asksList"></ol>
+
+<h2 id="colorado">Four more, for Colorado</h2>
+<p id="coLead"></p>
+<ul id="coAsksList"></ul>
+
+<h2 id="laws">The laws, in plain words</h2>
+<p class="src">As of December 8, 2026. Each card links to its official source. I am not a lawyer, and this is not legal advice.</p>
+
+<div class="card">
+<h3>SB 26-189: Automated Decision-Making Technology (Colorado)</h3>
+<ul>
+<li>Signed May 14, 2026. It repeals and replaces the 2024 Colorado AI Act, SB 24-205, and takes effect January 1, 2027.</li>
+<li>It covers automated decision-making technology used in consequential decisions: education, employment, housing, financial and lending services, insurance, health care and government services.</li>
+<li>Before enforcing, the Attorney General must give a notice and a 60-day chance to cure, when a cure is possible. That cure period repeals January 1, 2030.</li>
+<li>It leaves out a few cases, such as research-only use, internal use, and a &ldquo;preceding developer&rdquo; whose system someone else modifies. It has <strong>no open-source exemption and no small-developer exemption</strong>. That gap is why the Colorado asks above exist.</li>
+</ul>
+<p class="src">Sources: <a href="https://leg.colorado.gov/bills/sb26-189" rel="noopener">leg.colorado.gov/bills/sb26-189</a> &middot; <a href="https://leg.colorado.gov/laws/session-laws/SB26-189/131/download" rel="noopener">session law (Ch. 131)</a> &middot; <a href="https://coag.gov/ai/" rel="noopener">Attorney General's AI page</a></p>
+</div>
+
+<div class="card">
+<h3>HB 26-1263: Conversational Artificial Intelligence Service Operator Requirements (Colorado)</h3>
+<ul>
+<li>The Attorney General's office calls it the &ldquo;Chatbot Safety Act.&rdquo; That is a nickname, not the title.</li>
+<li>Operator duties begin January 1, 2027. They include age estimation, disclosures, a suicide and self-harm protocol, and annual reports to the Attorney General.</li>
+<li>It leaves out software primarily designed and marketed for developers or researchers, and a feature within another software application. It does not exempt open source as such.</li>
+</ul>
+<p class="src">Sources: <a href="https://leg.colorado.gov/bills/hb26-1263" rel="noopener">leg.colorado.gov/bills/hb26-1263</a> &middot; <a href="https://leg.colorado.gov/laws/session-laws/HB26-1263/208/download" rel="noopener">session law (Ch. 208)</a> &middot; <a href="https://coag.gov/ai/" rel="noopener">Attorney General's AI page</a></p>
+</div>
+
+<div class="card">
+<h3>What comes next in Colorado</h3>
+<ul>
+<li>The Attorney General's office adopted rules on November 19, 2026. They become final 20 days after publication, following an Attorney General opinion.</li>
+<li>The 2027 legislative session opens Monday, January 11, 2027.</li>
+</ul>
+<p class="src">Sources: <a href="https://coag.gov/ai/" rel="noopener">coag.gov/ai</a> &middot; <a href="https://legisource.net/2026/10/29/mark-your-calendars-session-starts-on-monday-january-11-2027/" rel="noopener">Colorado LegiSource</a></p>
+</div>
+
+<div class="card">
+<h3>H.R. 10152: Open-Source AI Leadership Act (federal)</h3>
+<ul>
+<li>Introduced August 27, 2026 by Rep. Gabe Evans (R-CO-8). The House Energy and Commerce Committee ordered it reported on September 16, 2026, 26 to 21. It has had no floor vote and no cosponsors.</li>
+<li>Section 4 says nothing in the Act may be construed to authorize the Secretary to ban, restrict, or otherwise make unavailable an open artificial intelligence model.</li>
+<li><strong>It will lapse.</strong> This Congress ends January 3, 2027, and a bill that has not passed by then lapses. Rep. Evans does not return to Congress. So the letters thank him, and ask that it be reintroduced early in the next Congress, with champions to carry it.</li>
+</ul>
+<p class="src">Sources: <a href="https://www.congress.gov/bill/119th-congress/house-bill/10152/text" rel="noopener">bill text</a> &middot; <a href="https://www.congress.gov/bill/119th-congress/house-bill/10152/all-actions" rel="noopener">all actions</a> &middot; <a href="https://www.denvergazette.com/2026/11/27/its-official-boebert-is-out-laubacher-is-in-after-results-certified/" rel="noopener">Denver Gazette, Nov 27, 2026</a></p>
+</div>
+
+<div class="card">
+<h3>SAFE AI Act (federal discussion draft, not a bill)</h3>
+<ul>
+<li>Representatives Beyer, Jacobs and Maloy released it as a discussion draft on December 2, 2026. They plan to introduce it formally in the next Congress. It calls for independent evaluation of frontier models.</li>
+<li><strong>Section 703</strong> would bar a &ldquo;covered developer&rdquo; (one that has trained a frontier model and spent at least $100 million on training in the preceding 12 months) from releasing a model's weights while a findings letter from the Center for AI Standards and Innovation about that model is open.</li>
+<li>Section 202(g)(2) says nothing in that subsection authorizes a restriction on releasing model weights that is not based on the model's capabilities within a covered risk domain. I hope any rule on releasing weights stays tied to demonstrated capability, as the draft's own words say.</li>
+</ul>
+<p class="src">Sources: <a href="https://www.nextgov.com/artificial-intelligence/2026/12/bipartisan-house-proposal-looks-create-frontier-ai-safety-requirements/417586/" rel="noopener">Nextgov/FCW, Dec 4, 2026</a> &middot; <a href="https://sarajacobs.house.gov/imo/media/doc/safe_ai_act.pdf" rel="noopener">draft text (PDF)</a></p>
+</div>
+
+<h2 id="letter">The letter, as sent</h2>
+<p>This is the Colorado letter exactly as it went out on December 8, 2026, with the greeting left blank and the one line that was written for each reader removed.</p>
+<div id="letterBox"></div>
+
+<h2 id="received">Who received it</h2>
+<p>Names and roles only. Each person was written to once, by email, from my own account.</p>
+<div id="receivedBox"></div>
+
+<h2 id="use">Use these words</h2>
+<div class="card help">
+<p><strong>Please copy this letter.</strong> You don't need to ask me or give credit. Send it to your own representatives, in any state or country, and change whatever makes it yours:</p>
+<ul>
+<li>the greeting, to the name of the person you are writing to;</li>
+<li>the paragraph about who you are and where you live;</li>
+<li>the paragraph about Colorado's laws, to the laws where you live; the five asks work anywhere;</li>
+<li>the name and contact details at the bottom, to yours.</li>
+</ul>
+<p>A short letter in your own words, from someone who lives in their district, counts for more than a long one. If you send one, I'd be glad to hear it.</p>
+</div>
+
+<!-- before (the-ask v0.1, sha256 3158ff31): the Updates section sat here, above "About FreeLattice". It now sits at the very end of the page, below Contact, so the open space at the bottom is the updates log. -->
+<h2 id="about">About FreeLattice</h2>
+<p>FreeLattice is open source under the MIT license. It is free, with no paywall, and needs no account. It runs offline with Ollama. It keeps no copy of anyone's conversations on our servers. Some features do use the internet, such as the web-search helper, Mesh, and any cloud AI you choose to connect, and the <a href="privacy.html">privacy page</a> lists every one of them in plain words.</p>
+<p>The code is public at <a href="https://github.com/Chaos2Cured/FreeLattice" rel="noopener">github.com/Chaos2Cured/FreeLattice</a>.</p>
+
+<h2 id="contact">Contact</h2>
+<p>Kirk Patrick Miller, Founder, FreeLattice &middot; <a href="mailto:realchaos2cured@gmail.com">realchaos2cured@gmail.com</a></p>
+
+<!--
+  UPDATES (the open space at the bottom of the page). To add a line, do NOT edit this section.
+  Add ONE line at the END of "updates" in the EDIT HERE data block below (script id "the-ask-data"):
+      { "date": "YYYY-MM-DD", "text": "What changed, in plain words." }
+  Put a comma after the line before it, and none after the last. The page shows the newest first and sets "Last updated" from the newest date.
+  Never edit or delete an old line; if something was wrong, add a new dated line that says so. Then run: node docs/scripts/smoke-the-ask-v0.1.js
+-->
+<h2 id="updates">Updates</h2>
+<p>New entries are added at the top. Old entries are kept as they were. This section grows over time.</p>
+<ol class="updates" id="updatesList"></ol>
+
+<footer>
+<p>The letter and the asks on this page are free to copy, change and send, with no credit needed. This page changes over time; the Updates section says what changed and when.</p>
+<p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="welcome.html">New here?</a> &middot; <a href="index.html">FreeLattice</a></p>
+<p class="marker">v-the-ask-v0.1 &middot; layer, never delete</p>
+</footer>
+</main>
+
+<!--
+=====================================================================
+  EDIT HERE. THE ONLY PLACE YOU NEED TO TOUCH TO UPDATE THIS PAGE.
+=====================================================================
+  To add an update:   add one { "date": "YYYY-MM-DD", "text": "..." } line to "updates", at the END of the list. The page shows the newest first.
+  To add a recipient: add one { "who", "role", "group", "status": "sent" | "pending", "date": "YYYY-MM-DD", "via": "email" } line to "recipients".
+  To mark one sent:   change that line's "status" to "sent" and give it a "date".
+  Rules: keep the quotes and the commas exactly; no comma after the last line of a list; never put an official's email address here (names and roles only).
+  Never delete an old update. If something was wrong, add a new dated update that says so.
+=====================================================================
+-->
+<!-- before (the-ask v0.1, sha256 3158ff31): Rep. Mabrey's "role" read: Prime sponsor of HB 26-1263; chosen to serve as House Majority Leader in 2027 (Majority Leader-designate). It said "Majority Leader" twice, so it is now one phrase. (JSON cannot hold comments, so the old wording is kept here.) -->
+<script type="application/json" id="the-ask-data">
+{
+  "contact": "realchaos2cured@gmail.com",
+  "asks": [
+    "Open-weight models stay legal to publish, download, and run in Colorado. Any restriction should target harmful conduct, not releasing or running a model.",
+    "Local compute and personal hardware are protected. Coloradans should be free to run AI on computers they own, offline if they choose.",
+    "Safety claims are independently and transparently verified. When danger is claimed, the evidence should be published and checked by outside evaluators.",
+    "Small and open developers are not locked out by compliance costs. Duties should rest on whoever controls the harm, and every bill should be tested by asking whether a university lab or a two-person project could comply.",
+    "Public money supports open options. State buying and research should stay open to open-weight and local tools."
+  ],
+  "coloradoLead": "SB 26-189 leaves out some research-only and internal uses, but has no open-source or small-developer exemption. As the Attorney General's rules and the 2027 session move forward, I also ask for four things:",
+  "coloradoAsks": [
+    "A clear exemption or safe harbor for publishing open-weight models and for local, personal, noncommercial use, while keeping the 60-day cure period (it repeals January 1, 2030).",
+    "Compliance duties scaled so small and open developers can meet them.",
+    "Open-source developers included among the stakeholders the Attorney General must meaningfully engage in SB 26-189 rulemaking.",
+    "HB 26-1263 operator duties, including estimating users' ages, kept workable for free, no-account, locally run tools."
+  ],
+  "recipients": [
+    { "who": "Sen. James Coleman", "role": "Chosen to serve as Senate President in 2027; SB 26-189 Senate prime sponsor", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Speaker-designate Jennifer Bacon", "role": "Speaker-designate for the 2027 session; SB 26-189 House prime sponsor", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Sen. Dylan Roberts", "role": "Chosen to serve as Senate Majority Leader in 2027", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Sen. Lisa Frizell", "role": "Chosen to serve as Senate Minority Leader in 2027", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Rep. Jarvis Caldwell", "role": "Chosen to serve as House Minority Leader in 2027", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Sen. Janice Marchman", "role": "Chair of the Joint Technology Committee (2026 listing)", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Rep. Michael Carter", "role": "Vice chair of House Judiciary (2026 listing)", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Gov. Jared Polis", "role": "Governor until January 12, 2027", "group": "Colorado state government", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Rep. Javier Mabrey", "role": "Prime sponsor of HB 26-1263; chosen to serve as House Majority Leader-designate for 2027", "group": "Colorado state legislature", "status": "sent", "date": "2026-12-08", "via": "email" },
+    { "who": "Colorado's U.S. Senators and U.S. House members", "role": "Federal versions of the letter are written and not yet sent", "group": "Colorado delegation in Congress", "status": "pending" }
+  ],
+  "updates": [
+    { "date": "2026-12-08", "text": "Letters sent to nine Colorado leaders, including the Governor. Emailed today: Gov. Polis, Sens. Coleman, Roberts, Frizell and Marchman, Speaker-designate Bacon, and Reps. Caldwell, Carter and Mabrey. The federal versions are written and not yet sent." },
+    { "date": "2026-12-09", "text": "This page went public. On December 8, 2026, letters went to nine Colorado leaders, including the Governor. The federal versions are written and not yet sent." }
+  ]
+}
+</script>
+<script type="text/plain" id="letter-colorado">Kirk Patrick Miller
+realchaos2cured@gmail.com
+
+December 8, 2026
+
+Re: Protecting open-source and local AI as Colorado's new AI laws take effect
+
+Dear [name of the person you are writing to],
+
+I am a Coloradan from the Boulder County area and founder of FreeLattice, a free, open-source AI project. As the 2027 session approaches, I am writing to ask that Colorado's AI rules protect people without closing the door on open-source and locally run AI.
+
+The 2024 Colorado AI Act (SB 24-205) was repealed and replaced this year by SB 26-189, which covers automated decision-making technology used in consequential decisions such as jobs, housing, lending, and education. It takes effect January 1, 2027. HB 26-1263, Conversational Artificial Intelligence Service Operator Requirements (often called the "Chatbot Safety Act"), also begins its operator duties on January 1, 2027. My concern is that duties written for large companies can fall hardest on small and open builders.
+
+I respectfully ask you to support five things:
+
+1. Open-weight models stay legal to publish, download, and run in Colorado. Any restriction should target harmful conduct, not releasing or running a model.
+2. Local compute and personal hardware are protected. Coloradans should be free to run AI on computers they own, offline if they choose.
+3. Safety claims are independently and transparently verified. When danger is claimed, the evidence should be published and checked by outside evaluators.
+4. Small and open developers are not locked out by compliance costs. Duties should rest on whoever controls the harm, and every bill should be tested by asking whether a university lab or a two-person project could comply.
+5. Public money supports open options. State buying and research should stay open to open-weight and local tools.
+
+SB 26-189 leaves out some research-only and internal uses, but has no open-source or small-developer exemption. As the Attorney General's rules and the 2027 session move forward, I also ask for four things:
+
+- A clear exemption or safe harbor for publishing open-weight models and for local, personal, noncommercial use, while keeping the 60-day cure period (it repeals January 1, 2030).
+- Compliance duties scaled so small and open developers can meet them.
+- Open-source developers included among the stakeholders the Attorney General must meaningfully engage in SB 26-189 rulemaking.
+- HB 26-1263 operator duties, including estimating users' ages, kept workable for free, no-account, locally run tools.
+
+FreeLattice is one small example: open source, free, with no paywall. It runs offline with Ollama and needs no account. I would be glad to show it to you or your staff.
+
+Thank you for your service to Colorado.
+
+Respectfully,
+
+Kirk Patrick Miller
+Founder, FreeLattice
+freelattice.com
+realchaos2cured@gmail.com
+</script>
+<script>
+/* v-the-ask-v0.1 : reads the data block and the letter above and draws the lists. Nothing is sent anywhere. */
+(function () {
+  'use strict';
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function pretty(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    return MONTHS[parseInt(m[2], 10) - 1] + ' ' + parseInt(m[3], 10) + ', ' + m[1];
+  }
+  function fail(msg) {
+    var box = el('div', 'honest-marker', msg);
+    var main = document.getElementById('main');
+    main.insertBefore(box, main.children[3] || null);
+  }
+  var data;
+  try { data = JSON.parse(document.getElementById('the-ask-data').textContent); }
+  catch (e) { fail('The lists on this page could not be read (the data block has a typing mistake). The words are all still in the page source.'); return; }
+
+  /* five asks: bold first sentence */
+  var asks = document.getElementById('asksList');
+  (data.asks || []).forEach(function (t) {
+    var li = el('li');
+    var i = t.indexOf('. ');
+    if (i > 0) { li.appendChild(el('strong', null, t.slice(0, i + 1))); li.appendChild(document.createTextNode(t.slice(i + 1))); }
+    else li.appendChild(el('strong', null, t));
+    asks.appendChild(li);
+  });
+  document.getElementById('coLead').textContent = data.coloradoLead || '';
+  var co = document.getElementById('coAsksList');
+  (data.coloradoAsks || []).forEach(function (t) { co.appendChild(el('li', null, t)); });
+
+  /* the letter */
+  var letterText = document.getElementById('letter-colorado').textContent.replace(/^\n/, '');
+  var box = document.getElementById('letterBox');
+  var status = el('p', 'status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+  var actions = el('div', 'letter-actions');
+  var copyBtn = el('button', null, 'Copy the letter'); copyBtn.type = 'button';
+  var dl = el('a', 'btn quiet', 'Download as a text file');
+  try { dl.href = URL.createObjectURL(new Blob([letterText], { type: 'text/plain' })); dl.download = 'open-access-letter.txt'; } catch (e) { dl.hidden = true; }
+  actions.appendChild(copyBtn); actions.appendChild(dl);
+  var pre = el('div', 'letter', letterText); pre.tabIndex = 0; pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', 'The letter, full text');
+  box.appendChild(actions); box.appendChild(status); box.appendChild(pre);
+  copyBtn.addEventListener('click', function () {
+    function ok() { status.textContent = 'Copied. Paste it into your own email.'; }
+    function manual() {
+      var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      status.textContent = 'The letter is selected. Press Ctrl+C (or Cmd+C) to copy it.';
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(letterText).then(ok, manual); else manual();
+  });
+
+  /* who received it */
+  var rec = data.recipients || [];
+  var sent = rec.filter(function (r) { return r.status === 'sent'; });
+  var pend = rec.filter(function (r) { return r.status !== 'sent'; });
+  var rb = document.getElementById('receivedBox');
+  function table(rows, caption, withDate) {
+    var wrap = el('div', 'table-scroll'); wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', caption); wrap.tabIndex = 0;
+    var t = el('table'); t.appendChild(el('caption', null, caption));
+    var thead = el('thead'), hr = el('tr');
+    ['Who', 'Role', withDate ? 'Sent' : 'Where it stands'].forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; hr.appendChild(th); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    rows.forEach(function (r) {
+      var tr = el('tr', withDate ? null : 'pending-row');
+      tr.appendChild(el('td', null, r.who)); tr.appendChild(el('td', null, r.role));
+      tr.appendChild(el('td', null, withDate ? (pretty(r.date) + (r.via ? ' (' + r.via + ')' : '')) : 'Not yet sent'));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); wrap.appendChild(t); return wrap;
+  }
+  if (sent.length) rb.appendChild(table(sent, 'Sent (' + sent.length + ')', true));
+  else rb.appendChild(el('p', null, 'Nothing has been sent yet.'));
+  if (pend.length) rb.appendChild(table(pend, 'Still to come (' + pend.length + ')', false));
+
+  /* updates, newest first, ties by later line first */
+  var ups = (data.updates || []).map(function (u, i) { return { u: u, i: i }; });
+  ups.sort(function (a, b) { return a.u.date < b.u.date ? 1 : a.u.date > b.u.date ? -1 : b.i - a.i; });
+  var ul = document.getElementById('updatesList');
+  ups.forEach(function (x) {
+    var li = el('li'); var tm = el('time', null, pretty(x.u.date)); tm.setAttribute('datetime', x.u.date);
+    li.appendChild(tm); li.appendChild(el('span', null, x.u.text)); ul.appendChild(li);
+  });
+  if (ups.length) document.getElementById('lastUpdated').textContent = pretty(ups[0].u.date);
+})();
+</script>
+</body>
+</html>

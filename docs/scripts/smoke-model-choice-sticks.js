@@ -335,8 +335,10 @@ function connectHost() {
         // before (d26fbf42): .replace("const CACHE_NAME = 'freelattice-v5.79.61';", "const CACHE_NAME = 'freelattice-v5.79.59';");
         // before (9622b614): .replace("// before (f2217641): const CACHE_NAME = 'freelattice-v5.79.60';\n", '')
         // before (9622b614): .replace("const CACHE_NAME = 'freelattice-v5.79.61';", "const CACHE_NAME = 'freelattice-v5.79.60';");
-        .replace("// before (9622b614): const CACHE_NAME = 'freelattice-v5.79.61';\n", '')
-        .replace("const CACHE_NAME = 'freelattice-v5.79.62';", "const CACHE_NAME = 'freelattice-v5.79.61';");
+        // before (d4a4d6d0): .replace("// before (9622b614): const CACHE_NAME = 'freelattice-v5.79.61';\n", '')
+        // before (d4a4d6d0): .replace("const CACHE_NAME = 'freelattice-v5.79.62';", "const CACHE_NAME = 'freelattice-v5.79.61';");
+        .replace("// before (d4a4d6d0): const CACHE_NAME = 'freelattice-v5.79.62';\n", '')
+        .replace("const CACHE_NAME = 'freelattice-v5.79.63';", "const CACHE_NAME = 'freelattice-v5.79.62';");
     }
     const rootSwNow = fs.readFileSync(path.join(repo, 'sw.js'), 'utf8');
     // before (87c4a2c4): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.51');
@@ -349,7 +351,8 @@ function connectHost() {
     // before (630b145a): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.59');
     // before (f2217641): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.60');
     // before (9622b614): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.61');
-    assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.62');
+    // before (d4a4d6d0): assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.62');
+    assert.strictEqual(foldNamedCache(rootSwNow), mainSw, 'root sw.js matches main aside from cache freelattice-v5.79.63');
     const changed = execSync('git diff --name-only origin/main', { cwd: repo, encoding: 'utf8' }).split('\n');
     // before (91ddf202): assert.ok(!changed.includes('docs/sw.js'), 'docs/sw.js untouched');
     if (changed.includes('docs/sw.js')) {
@@ -360,7 +363,8 @@ function connectHost() {
       // before (630b145a): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.59');
       // before (f2217641): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.60');
       // before (9622b614): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.61');
-      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.62');
+      // before (d4a4d6d0): assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.62');
+      assert.ok(foldNamedCache(fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8')) === mainSw, 'docs/sw.js matches main aside from cache freelattice-v5.79.63');
     }
     const added = execSync('git diff origin/main -- docs/app.html docs/modules/fl-connect.js', { cwd: repo, encoding: 'utf8' })
       .split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'));
