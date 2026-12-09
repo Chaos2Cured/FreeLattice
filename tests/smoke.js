@@ -97,9 +97,12 @@ assert('version.json has version', !!versionJson.version, versionJson.version);
 // before (9622b614): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.61.
 // before (9622b614): assert('shown version stays 5.79.45 while live cache is 5.79.61',
 // before (9622b614):   flVersion === '5.79.45' && swVersion === '5.79.61',
-// Shown version stays 5.79.45. Live cache is freelattice-v5.79.62.
-assert('shown version stays 5.79.45 while live cache is 5.79.62',
-  flVersion === '5.79.45' && swVersion === '5.79.62',
+// before (d4a4d6d0): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.62.
+// before (d4a4d6d0): assert('shown version stays 5.79.45 while live cache is 5.79.62',
+// before (d4a4d6d0):   flVersion === '5.79.45' && swVersion === '5.79.62',
+// Shown version stays 5.79.45. Live cache is freelattice-v5.79.63.
+assert('shown version stays 5.79.45 while live cache is 5.79.63',
+  flVersion === '5.79.45' && swVersion === '5.79.63',
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -111,6 +114,25 @@ assert('fl-mind-name marker', fs.readFileSync(path.join(docsDir, 'modules/fl-min
 assert('fl-mind-name loads before inference-router', appHtml.indexOf('<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->') !== -1 && appHtml.indexOf('<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->') < appHtml.indexOf('<script src="modules/inference-router.js" defer></script>'));
 assert('index.html carries the same names script', fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') === appHtml);
 assert('connect yes/no bridge smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-connect-yes-no-bridge-v0.1.js')));
+// v-the-ask-v0.1: the public ask page and its own smoke. Added lines only.
+assert('the-ask smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-the-ask-v0.1.js')));
+assert('the-ask page exists', fs.existsSync(path.join(docsDir, 'the-ask.html')));
+(function () {
+  var r = require('child_process').spawnSync('node', [path.join(docsDir, 'scripts/smoke-the-ask-v0.1.js')], { encoding: 'utf8' });
+  assert('the-ask smoke passes (SMOKE_OK the-ask v0.1)', r.status === 0 && /SMOKE_OK the-ask v0\.1/.test(r.stdout || ''), (r.stderr || '').slice(0, 300));
+})();
+// v-the-ask-v0.1: share-card tags on the ask page (title, description, Open Graph, Twitter), added lines only.
+(function () {
+  var h = fs.readFileSync(path.join(docsDir, 'the-ask.html'), 'utf8');
+  var live = h.replace(/<!--[\s\S]*?-->/g, '');
+  assert('the-ask page has title, meta description, og:title, og:description, og:url, twitter:title, twitter:description',
+    /<title>[^<]{10,}<\/title>/.test(live) && /<meta name="description" content="[^"]{40,}">/.test(live) &&
+    /<meta property="og:title" content="[^"]+">/.test(live) && /<meta property="og:description" content="[^"]+">/.test(live) &&
+    /<meta property="og:url" content="https:\/\/freelattice\.com\/the-ask\.html">/.test(live) &&
+    /<meta name="twitter:title" content="[^"]+">/.test(live) && /<meta name="twitter:description" content="[^"]+">/.test(live));
+  assert('the-ask page has a visible Updates section and an HTML comment that says how to add a line',
+    /<h2 id="updates">Updates<\/h2>/.test(live) && /Add ONE line at the END of "updates"/.test(h));
+})();
 assert('connect yes/no bridge marker', appHtml.indexOf('v-connect-yes-no-bridge-v0.1') !== -1);
 
 // ─────────────────────────────────────────────────────────────
@@ -3990,8 +4012,10 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
     // before (f2217641): flVersion === '5.79.45' && swDocsVer === '5.79.60',
   // before (9622b614): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.61',
   // before (9622b614):   flVersion === '5.79.45' && swDocsVer === '5.79.61',
-  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.62',
-    flVersion === '5.79.45' && swDocsVer === '5.79.62',
+  // before (d4a4d6d0): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.62',
+  // before (d4a4d6d0):   flVersion === '5.79.45' && swDocsVer === '5.79.62',
+  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.63',
+    flVersion === '5.79.45' && swDocsVer === '5.79.63',
     flVersion + ' vs ' + swDocsVer);
   // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
   // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
@@ -4015,8 +4039,10 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
     // before (f2217641): flVersion === '5.79.45' && swRootVer === '5.79.60',
   // before (9622b614): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.61',
   // before (9622b614):   flVersion === '5.79.45' && swRootVer === '5.79.61',
-  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.62',
-    flVersion === '5.79.45' && swRootVer === '5.79.62',
+  // before (d4a4d6d0): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.62',
+  // before (d4a4d6d0):   flVersion === '5.79.45' && swRootVer === '5.79.62',
+  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.63',
+    flVersion === '5.79.45' && swRootVer === '5.79.63',
     flVersion + ' vs ' + swRootVer);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,
