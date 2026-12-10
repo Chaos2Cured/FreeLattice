@@ -108,6 +108,12 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://freelattice.com/loom.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://freelattice.com/the-ask.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
