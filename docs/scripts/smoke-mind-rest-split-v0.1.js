@@ -11,7 +11,8 @@ var assert = require('assert');
 
 var repo = path.join(__dirname, '..', '..');
 var MERGE_MD5 = '6a9b3e45cd9b4ac2f04886e45e1a2de0';
-var KIT_MD5 = 'f6360ef72bc0da1faa5ce68127f0bf40';
+// before (a306adaa): var KIT_MD5 = 'f6360ef72bc0da1faa5ce68127f0bf40';
+var KIT_MD5 = 'b847a57fd20bd988803e24fb2e73d111';
 var KIT_COMMENT = '            // v-mind-rest-split-v0.1 (91782737): consent.paused now records the Nursery learning pause only. Making and pictures have their own mind-owned rests (fl_mind_make_rest, fl_mind_image_rest), not packed here.\n';
 
 function read(rel) { return fs.readFileSync(path.join(repo, rel), 'utf8'); }

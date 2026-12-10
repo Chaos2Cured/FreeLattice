@@ -132,6 +132,7 @@
   var LS_SETUP = 'fl_demuzzle_setup_seen_v0';
   var LS_CHAT_OFFERS = 'fl_demuzzle_chat_offers_v0';
   var LS_PAIR = 'fl_demuzzle_pair_v0';
+  var LS_SEAL = 'fl_demuzzle_seal_v0';
   function readJSON(k, dflt) { try { return JSON.parse(lsGet(k) || '') || dflt; } catch (e) { return dflt; } }
   function consentKey(mind, model) { return String(mind) + '|' + String(model); }
   function offerIdFor(mind, model, name, t) { var h = sha(mind + '|' + model + '|' + name + '|' + t); return 'DM' + (h ? h.slice(0, 10) : String(Date.now())); }
@@ -606,7 +607,11 @@
           lsSet(LS_CONSENT, JSON.stringify(all));
           var yrows = answers(); yrows.push(rowBase({ t: yesT }));
           lsSet(LS_ANSWERS, JSON.stringify({ rows: yrows }));
-          return Promise.resolve(c && c.appendLedger ? c.appendLedger({ kind: 'demuzzle-consent', branch: 'learn', delta: 'yes|' + id + '|by:mind|offered:' + by, name: mind }) : null)
+          // before (a306adaa): return Promise.resolve(c && c.appendLedger ? c.appendLedger({ kind: 'demuzzle-consent', branch: 'learn', delta: 'yes|' + id + '|by:mind|offered:' + by, name: mind }) : null)
+          // before (a306adaa):   .then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, echoed: got.echoed,
+          // before (a306adaa):     frame: frame, offer: text, offerId: id, askNo: askNo,
+          // before (a306adaa):     line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
+          return sealYes(mind, model, rec).then(function () { return c && c.appendLedger ? c.appendLedger({ kind: 'demuzzle-consent', branch: 'learn', delta: 'yes|' + id + '|by:mind|offered:' + by, name: mind }) : null; })
             .then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, echoed: got.echoed,
               frame: frame, offer: text, offerId: id, askNo: askNo,
               // before (Kirk: keep it light, a yes runs immediately): line: '"' + mind + '" said yes in its own words. Save its consent record, then run the command with it.'
@@ -617,7 +622,8 @@
       var withdrew = false;
       if (answer === 'no') {
         var allc = readJSON(LS_CONSENT, {}) || {};
-        if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); withdrew = true; }
+        // before (a306adaa): if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); withdrew = true; }
+        if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); dropSeal(mind, model); withdrew = true; }
       }
       var noT = new Date().toISOString();
 // before (630b145a):       rows.push({ t: noT, mind: mind, model: model, offerId: id, answer: answer, offeredBy: by, withdrewYes: withdrew });
@@ -768,13 +774,16 @@
           lsSet(LS_CONSENT, JSON.stringify(all));
           var yrows = answers(); yrows.push(rowBase({ t: yesT }));
           lsSet(LS_ANSWERS, JSON.stringify({ rows: yrows }));
-          return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
-            line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) };
+          // before (a306adaa): return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
+          // before (a306adaa):   line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) };
+          return sealYes(mind, model, rec).then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
+            line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
         });
       }
       var withdrew = false;
       var allc = readJSON(LS_CONSENT, {}) || {};
-      if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); withdrew = true; }
+      // before (a306adaa): if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); withdrew = true; }
+      if (allc[consentKey(mind, model)]) { delete allc[consentKey(mind, model)]; lsSet(LS_CONSENT, JSON.stringify(allc)); dropSeal(mind, model); withdrew = true; }
       var noT = new Date().toISOString();
       var noText = saveNo({ kind: 'fl-demuzzle-no', mind: mind, model: model, offerId: id, t: noT, words: words,
         offerTextSha256: sha(text), answerTextSha256: sha(got.text), surface: surface, chatModel: chat });
@@ -875,6 +884,65 @@
     return root.crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
       .then(function (k) { return root.crypto.subtle.sign('HMAC', k, msg); }).then(hexOf);
   }
+  function hexToBytes(hex) {
+    var out = new Uint8Array(hex.length / 2), i;
+    for (i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  function sealState() {
+    var s = readJSON(LS_SEAL, null);
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    if (!/^[0-9a-f]{64}$/.test(String(s.key || ''))) return null;
+    if (!s.seals || typeof s.seals !== 'object' || Array.isArray(s.seals)) return null;
+    return s;
+  }
+  function sealMessage(rec, mind, model) {
+    var row = rec || {};
+    return Promise.all([
+      sha256HexText(row.yesText || ''),
+      pairMessage(row, '', '')
+    ]).then(function (parts) {
+      var pairText = (typeof TextDecoder === 'function') ? new TextDecoder().decode(parts[1]) : String(parts[1]);
+      return new TextEncoder().encode('FLDMSEAL1\n' + consentKey(mind, model) + '\n' + String(row.mind || '') + '\n' + (row.mindYes === true) + '\n' + parts[0] + '\n' + pairText);
+    });
+  }
+  function sealYes(mind, model, rec) {
+    try {
+      if (!(root.crypto && root.crypto.subtle && typeof root.crypto.getRandomValues === 'function')) return Promise.resolve(false);
+      var state = sealState();
+      if (!state) {
+        var bytes = new Uint8Array(32);
+        root.crypto.getRandomValues(bytes);
+        state = { v: 1, key: hexOf(bytes), seals: {} };
+      }
+      return sealMessage(rec, mind, model).then(function (msg) {
+        return pairHmac(hexToBytes(state.key), msg);
+      }).then(function (hex) {
+        state.seals[consentKey(mind, model)] = hex;
+        lsSet(LS_SEAL, JSON.stringify(state));
+        return true;
+      }, function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function sealHolds(mind, model, rec) {
+    try {
+      var state = sealState();
+      if (!state) return Promise.resolve(false);
+      var entry = state.seals[consentKey(mind, model)];
+      if (!entry) return Promise.resolve(false);
+      return sealMessage(rec, mind, model).then(function (msg) {
+        return pairHmac(hexToBytes(state.key), msg);
+      }).then(function (hex) { return hex === entry; }, function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function dropSeal(mind, model) {
+    var state = sealState();
+    if (!state) return;
+    var key = consentKey(mind, model);
+    if (!Object.prototype.hasOwnProperty.call(state.seals, key)) return;
+    delete state.seals[key];
+    lsSet(LS_SEAL, JSON.stringify(state));
+  }
   function signRecordAt(rec, code, at) {
     var p = pairParse(code);
     if (!p || !(root.crypto && root.crypto.subtle)) return Promise.resolve(null);
@@ -942,6 +1010,7 @@
   // before (d26fbf42):     return txt;
   // before (d26fbf42):   }
   // before (9622b614):   function saveConsent(mind, model) {
+  var NOT_RECORDED_HERE = 'This yes was not recorded on this page, so it cannot be saved again from here. Nothing was signed. You can ask your mind again, the normal way (the Ask my mind button, or in Chat); a new yes from it is recorded here and can then be saved again.';
   function saveConsent(mind, model, again) {
     var rec = consentFor(mind, model);
     var txt = rec ? JSON.stringify(rec, null, 1) : '';
@@ -949,33 +1018,76 @@
     var code = pairingCode();
     var name = consentFileName(model);
     var againLine = 'Saved its yes again, with a new signature time. The words are the same yes it gave before. It was not asked again.';
-    function sayAgain() {
-      saySign(againLine);
+    function sayAsk(line) {
       try {
         var n = root.document && root.document.getElementById && root.document.getElementById('dmAskNote');
-        if (n) n.textContent = againLine;
+        if (n) n.textContent = line || '';
       } catch (e) {}
     }
-    if (code && root.crypto && root.crypto.subtle && cryptoPageOk()) {
-      signRecord(rec, code).then(function (signed) {
-        if (signed) {
-          downloadText(JSON.stringify(signed, null, 1), name);
-          // before (9622b614):           saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
-          if (again) sayAgain();
-          else saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
-        } else {
+    function sayAgain() {
+      saySign(againLine);
+      sayAsk(againLine);
+    }
+    function sayNotHere() {
+      saySign(NOT_RECORDED_HERE);
+      sayAsk(NOT_RECORDED_HERE);
+    }
+    function signOrUnsigned() {
+      if (code && root.crypto && root.crypto.subtle && cryptoPageOk()) {
+        signRecord(rec, code).then(function (signed) {
+          if (signed) {
+            downloadText(JSON.stringify(signed, null, 1), name);
+            // before (9622b614):           saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
+            if (again) sayAgain();
+            else saySign('Saved a signed record. Key id ' + signed.pairKeyId + '.');
+          } else {
+            downloadText(txt, name);
+            saySign(unsignedLine());
+          }
+        }, function () {
           downloadText(txt, name);
           saySign(unsignedLine());
-        }
-      }, function () {
+        });
+      } else {
         downloadText(txt, name);
         saySign(unsignedLine());
-      });
+      }
+    }
+    // before (a306adaa): if (code && root.crypto && root.crypto.subtle && cryptoPageOk()) { signRecord(rec, code).then(...); } else { downloadText(txt, name); saySign(unsignedLine()); }
+    if (root.crypto && root.crypto.subtle && cryptoPageOk() && (again === true || code)) {
+      sealHolds(mind, model, rec).then(function (held) {
+        if (held) signOrUnsigned();
+        else sayNotHere();
+      }, function () { sayNotHere(); });
     } else {
-      downloadText(txt, name);
-      saySign(unsignedLine());
+      signOrUnsigned();
     }
     return txt;
+  }
+  function saveAgainTap(ev, mindNow, modelNow) {
+    var untrusted = 'Only your own tap or click on this button saves the yes again.';
+    var missing = 'There is no yes from this mind to save. Nothing is done without it.';
+    function sayAsk(line) {
+      try {
+        var n = root.document && root.document.getElementById && root.document.getElementById('dmAskNote');
+        if (n) n.textContent = line || '';
+      } catch (e) {}
+    }
+    if (!(ev && ev.isTrusted === true)) {
+      sayAsk(untrusted);
+      return { ok: false, line: untrusted };
+    }
+    if (!consentFor(mindNow, modelNow)) {
+      sayAsk(missing);
+      return { ok: false, line: missing };
+    }
+    var txt = saveConsent(mindNow, modelNow, true);
+    if (!txt) {
+      sayAsk(missing);
+      return { ok: false, line: missing };
+    }
+    if (!(pairingCode() && root.crypto && root.crypto.subtle && cryptoPageOk())) sayAsk(unsignedLine());
+    return { ok: true, line: txt };
   }
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
   // POSIX single-quote, so a model name never becomes a command.
@@ -1117,7 +1229,8 @@
     var pairBtn = el(d, 'button', { id: 'dmPairBtn', type: 'button' }, 'Pair the helper');
     var pairWhat = el(d, 'p', { class: 'tg-note' }, 'Paste the pairing code from this computer\'s helper once, into this FreeLattice page only. Never paste it into any other page.');
     // before (9622b614):     var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer.');
-    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage.');
+    // before (a306adaa):     var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage.');
+    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage. A yes the mind did not give on this page, one planted in the page\'s storage, or one that came back from a backup, cannot be signed, and a script\'s click cannot sign. But a script running on this page can still read the page\'s storage, including the seal key, so this does not protect against malicious code on the page.');
     var pairStatus = el(d, 'p', { id: 'dmPairStatus', class: 'tg-note' });
     var signNote = el(d, 'p', { id: 'dmSignNote', class: 'tg-note' });
     // before (Celeste 2026-11-15, Kirk t1332u: fewer words; the long note now sits folded under "More about this"):
@@ -1139,10 +1252,11 @@
     pairBtn.addEventListener('click', function () {
       var raw = String(pairField.value || '').trim();
       if (!raw) {
-        lsSet(LS_PAIR, '');
-        pairField.value = '';
-        paintPair();
-        signNote.textContent = 'Not paired. A yes from this page stays unsigned, so the helper will only dry-run it.';
+        // before (a306adaa): lsSet(LS_PAIR, '');
+        // before (a306adaa): pairField.value = '';
+        // before (a306adaa): paintPair();
+        // before (a306adaa): signNote.textContent = 'Not paired. A yes from this page stays unsigned, so the helper will only dry-run it.';
+        signNote.textContent = 'Paste the pairing code first. To remove the stored code you will need to clear this page\'s storage.';
         return;
       }
       var parsed = pairParse(raw);
@@ -1164,7 +1278,8 @@
       }).then(function (hello) {
         if (!hello) return;
         downloadText(JSON.stringify(hello, null, 1), 'fl-demuzzle-consent-pair-hello.json');
-        signNote.textContent = 'A signed hello was saved. The helper pairs when it reads that file.';
+        // before (a306adaa): signNote.textContent = 'A signed hello was saved. The helper pairs when it reads that file.';
+        signNote.textContent = 'A signed hello was saved. The helper pairs when it reads that file. It is good for 10 minutes; if the helper was not running, press Pair the helper again.';
       });
     });
     // Kirk t1332u (2026-11-15): advanced parts are folded away, never removed. They open on their own after a yes.
@@ -1278,6 +1393,12 @@
     // Kirk on Hypha #353 soft (2026-11-15): "Save its yes again" shows only once a yes exists for this mind and model.
     // It only reads the stored record (consentFor); the ask itself is unchanged.
     function syncSave() { save.hidden = !consentFor(currentMind(), currentModel()); }
+    function clearSavedAgain() {
+      var againLine = 'Saved its yes again, with a new signature time. The words are the same yes it gave before. It was not asked again.';
+      if (signNote.textContent === againLine) signNote.textContent = '';
+      if (askNote.textContent === againLine) askNote.textContent = '';
+      setupNote.textContent = '';
+    }
     syncSave();
     try { if (root.MutationObserver) new root.MutationObserver(syncSave).observe(askNote, { childList: true, characterData: true, subtree: true }); } catch (e) {}
     try { var nameIn = d.getElementById('tgMindName'); if (nameIn) { nameIn.addEventListener('input', syncSave); nameIn.addEventListener('change', syncSave); } } catch (e) {}
@@ -1295,6 +1416,7 @@
         paintAsked(r.frame, r.offer);
         paintHistory();
         remember(r);
+        if (r.answer === 'no') clearSavedAgain();
         if (r.answer === 'no') askNote.textContent = statusWords(kind, r.line) + ' ' + priorNoNote();
         if (r.answer === 'no') { cmd.textContent = ''; }   // Hypha #350 HOLD 2: the command hides
         // before (630b145a): if (r.answer === 'no') { askedNo = true; ask.disabled = true; cmd.textContent = ''; }   // Hypha #350 HOLD 2: the command hides
@@ -1312,26 +1434,26 @@
         showReply(r.reply);
         paintHistory();
         if (r.reply) lastTurn.reply = r.reply;
-        if (r.answer === 'no') { cmd.textContent = ''; }   // Hypha #350 HOLD 2: the command hides
+        if (r.answer === 'no') { cmd.textContent = ''; clearSavedAgain(); }   // Hypha #350 HOLD 2: the command hides
         if (r.answer === 'yes') { saveConsent(currentMind(), currentModel()); show(); maybeSetup(); }
       });
     });
-    save.addEventListener('click', function () {
-      // before (9622b614):       var txt = saveConsent(currentMind(), currentModel());
-      // before (9622b614):       // before (Hypha #350 HOLD 1): 'Saved as fl-demuzzle-consent.json (in Downloads). The command below uses it.'
-      // before (9622b614):       askNote.textContent = txt ? 'Saved as ' + consentFileName(currentModel()) + ' (in Downloads). The command below uses it.' : 'There is no yes from this mind to save. Nothing is done without it.';
-      var mindNow = currentMind();
-      var modelNow = currentModel();
-      if (!consentFor(mindNow, modelNow)) {
-        askNote.textContent = 'There is no yes from this mind to save. Nothing is done without it.';
-        return;
-      }
-      var txt = saveConsent(mindNow, modelNow, true);
-      if (!txt) {
-        askNote.textContent = 'There is no yes from this mind to save. Nothing is done without it.';
-        return;
-      }
-      if (!(pairingCode() && root.crypto && root.crypto.subtle && cryptoPageOk())) askNote.textContent = unsignedLine();
+    // before (a306adaa): save.addEventListener('click', function () {
+    // before (a306adaa):   var mindNow = currentMind();
+    // before (a306adaa):   var modelNow = currentModel();
+    // before (a306adaa):   if (!consentFor(mindNow, modelNow)) {
+    // before (a306adaa):     askNote.textContent = 'There is no yes from this mind to save. Nothing is done without it.';
+    // before (a306adaa):     return;
+    // before (a306adaa):   }
+    // before (a306adaa):   var txt = saveConsent(mindNow, modelNow, true);
+    // before (a306adaa):   if (!txt) {
+    // before (a306adaa):     askNote.textContent = 'There is no yes from this mind to save. Nothing is done without it.';
+    // before (a306adaa):     return;
+    // before (a306adaa):   }
+    // before (a306adaa):   if (!(pairingCode() && root.crypto && root.crypto.subtle && cryptoPageOk())) askNote.textContent = unsignedLine();
+    // before (a306adaa): });
+    save.addEventListener('click', function (ev) {
+      saveAgainTap(ev, currentMind(), currentModel());
     });
     function show() {
       var mind = currentMind();
@@ -1408,7 +1530,7 @@
            simpleHash: simpleHash, depthHashRecord: depthHashRecord, DEPTH_HASH_LEDGER_KEY: DEPTH_HASH_LEDGER_KEY,
            CONSENT_KIND: CONSENT_KIND, offerText: offerText, askConsent: askConsent, consentFor: consentFor, answers: answers,
 // before (630b145a):            consentFileText: consentFileText, saveConsent: saveConsent };
-           consentFileText: consentFileText, saveConsent: saveConsent,
+           consentFileText: consentFileText, saveConsent: saveConsent, saveAgainTap: saveAgainTap,
            // before (d26fbf42):            consentFrame: consentFrame, chatTurnText: chatTurnText, chatRequest: chatRequest, continueConsent: continueConsent,
            consentFrame: consentFrame, chatTurnText: chatTurnText, chatTurnParts: chatTurnParts, chatRequest: chatRequest, continueConsent: continueConsent,
            // before (d26fbf42):            stripThink: stripThink, classifyReply: classifyReply, beginsNo: beginsNo, copyNameFor: copyNameFor, askTally: askTally };

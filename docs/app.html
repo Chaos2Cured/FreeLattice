@@ -35021,7 +35021,9 @@ const FlBackup = (function() {
   // "NOT exportable in backups"). Chats in IndexedDB still go in as readable text, as before.
   // before (9622b614): var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key'];
   // Pairing honesty (GC's pairing review, 2026-12-08): the de-muzzle pairing code is a key too. A backup that holds it can sign a yes the helper will trust, so it never travels, and restore never writes it.
-  var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0'];
+  // before (a306adaa): var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0'];
+  // Consent seal (Hypha's walk of #393, finding F1, 2026-12-08): a stored yes, its history and the seal secret belong to the browser that recorded them. A backup that carries them could plant a yes the page would sign, so they never travel, and restore never writes them (and never deletes the ones this device has).
+  var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0', 'fl_demuzzle_consent_v0', 'fl_demuzzle_answers_v0', 'fl_demuzzle_seal_v0'];
   // Saved keys sealed with a device's own unlock key. On restore they never replace a key this
   // device already has (an old blob from another device would only read as nothing here).
   var FL_BACKUP_SEALED_KEYS = ['fl_apiKey_enc', 'fl_apiKey_provider', 'fl_ghToken_enc', 'fl_hfToken_enc', 'fl_ghSyncToken'];

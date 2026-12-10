@@ -64,6 +64,8 @@
     'fl_letterCount', 'fl_scienceIdeaCount', 'fl_vaultSaveCount', 'fl_trustEMA',
     'fl_trustReflections', 'fl_trustProfile', 'fl_lastTrustReflection'];
   var PAUSE_KEY = 'fl_autonomous_user_paused';
+  // Same five names as FL_BACKUP_NEVER_EXPORT in docs/app.html. This file loads on its own, so it keeps its own copy.
+  var DEVICE_ONLY = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0', 'fl_demuzzle_consent_v0', 'fl_demuzzle_answers_v0', 'fl_demuzzle_seal_v0'];
 
   // The inventory (research plan, 2026-11-20). Each database goes to one section.
   var DB_SECTIONS = {
@@ -553,7 +555,7 @@
   // ── Read everything (no writes) ──
   function gather(opts) {
     opts = opts || {};
-    var stats = { privateNames: [], secretNames: [], secretFields: {}, privatePages: 0, privateRows: 0, keysStayed: 0, unreadable: [],
+    var stats = { privateNames: [], secretNames: [], deviceOnly: [], secretFields: {}, privatePages: 0, privateRows: 0, keysStayed: 0, unreadable: [],
       archiveLeftHome: false, archiveSeal: 'not-packed' };
     var sections = {};
     function sec(name) { if (!sections[name]) sections[name] = { idb: {}, ls: {} }; return sections[name]; }
@@ -562,6 +564,8 @@
     var secretValues = [];
     lsKeys().forEach(function (k) {
       if (isPrivateName(k)) { stats.privateNames.push(k); return; }
+      // before (a306adaa): a name that was not private or secret was read and packed, including a stored yes.
+      if (DEVICE_ONLY.indexOf(k) !== -1) { stats.deviceOnly.push(k); return; }
       // before (dff57ab9, kept verbatim): if (isSecretName(k)) { stats.secretNames.push(k); var sv = lsGet(k); if (looksLikeCredential(sv)) secretValues.push(sv.trim()); return; }
       if (isSecretName(k)) { stats.secretNames.push(k); var sv = lsGet(k); if (huntable(k, sv)) secretValues.push(sv.trim()); return; }
       var v = lsGet(k);
@@ -1050,7 +1054,7 @@
       nameParts: nameParts, isNeverSecret: isNeverSecret, huntable: huntable, isWordSecret: isWordSecret, containsSecret: containsSecret,
       countSealed: countSealed, countSecretFields: countSecretFields, jsonSafe: jsonSafe, sha256: sha256, openExisting: openExisting,
       readStore: readStore, listDatabases: listDatabases, lsKeys: lsKeys, lsGet: lsGet, LABELS: LABELS, SECTION_ORDER: SECTION_ORDER,
-      PAUSE_KEY: PAUSE_KEY, KEPT_LINE: KEPT_LINE, FORMAT_V: FORMAT_V, LEVELS: LEVELS, plural: plural, sizeWords: sizeWords,
+      PAUSE_KEY: PAUSE_KEY, DEVICE_ONLY: DEVICE_ONLY, KEPT_LINE: KEPT_LINE, FORMAT_V: FORMAT_V, LEVELS: LEVELS, plural: plural, sizeWords: sizeWords,
       hasPrivateMark: hasPrivateMark, privacyHidden: privacyHidden,
       // Hypha walk of #367: the bring-home page asks this file, so it never has to name the private rooms itself.
       noPrivateRoomMarks: noPrivateRoomMarks

@@ -124,8 +124,10 @@ try {
       // before (9622b614): .replace("const CACHE_NAME = 'freelattice-v5.79.61';", "const CACHE_NAME = 'freelattice-v5.79.60';");
       // before (d4a4d6d0): .replace("// before (9622b614): const CACHE_NAME = 'freelattice-v5.79.61';\n", '')
       // before (d4a4d6d0): .replace("const CACHE_NAME = 'freelattice-v5.79.62';", "const CACHE_NAME = 'freelattice-v5.79.61';");
-      .replace("// before (d4a4d6d0): const CACHE_NAME = 'freelattice-v5.79.62';\n", '')
-      .replace("const CACHE_NAME = 'freelattice-v5.79.63';", "const CACHE_NAME = 'freelattice-v5.79.62';");
+      // before (a306adaa): .replace("// before (d4a4d6d0): const CACHE_NAME = 'freelattice-v5.79.62';\n", '')
+      // before (a306adaa): .replace("const CACHE_NAME = 'freelattice-v5.79.63';", "const CACHE_NAME = 'freelattice-v5.79.62';");
+      .replace("// before (a306adaa): const CACHE_NAME = 'freelattice-v5.79.63';\n", '')
+      .replace("const CACHE_NAME = 'freelattice-v5.79.64';", "const CACHE_NAME = 'freelattice-v5.79.63';");
     return folded === mainText;
   }
   if (changed.includes('sw.js') || changed.includes('docs/sw.js')) {
@@ -141,7 +143,8 @@ try {
     // before (f2217641): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.60');
     // before (9622b614): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.61');
     // before (d4a4d6d0): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.62');
-    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.63');
+    // before (a306adaa): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.63');
+    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.64');
   }
   assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
   // Brick-scoped like the v3 smoke (#121): binds only while the v3 page itself is in the diff.

@@ -165,14 +165,19 @@ function memAdapter(records, keyPath) {
   // before (9622b614):   const lsFnStart = app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key'];");
   const lsFnStart = app.indexOf("var FL_BACKUP_NEVER_EXPORT = [");
   assert.ok(lsFnStart > 0, 'backup knows the unlock key never travels');
-  assert.ok(app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0'];") > lsFnStart, 'the pairing code is on the never-export list');
+  // before (a306adaa): assert.ok(app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0'];") > lsFnStart, 'the pairing code is on the never-export list');
+  const neverTravel = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0', 'fl_demuzzle_consent_v0', 'fl_demuzzle_answers_v0', 'fl_demuzzle_seal_v0'];
+  assert.ok(app.indexOf("var FL_BACKUP_NEVER_EXPORT = ['fl_device_encryption_key', 'fl_demuzzle_pair_v0', 'fl_demuzzle_consent_v0', 'fl_demuzzle_answers_v0', 'fl_demuzzle_seal_v0'];") > lsFnStart, 'the pairing code, the stored yes, the answers and the seal never travel');
   const lsFnEnd = app.indexOf('    return data;\n  }', lsFnStart) + '    return data;\n  }'.length;
   const lsSrc = app.slice(lsFnStart, lsFnEnd);
-  const lsData = { fl_device_encryption_key: 'a'.repeat(64), fl_apiKey_enc: 'SEALED', latticePoints: '5', fl_demuzzle_pair_v0: 'fldm1.secret.pairing' };
+  // before (9622b614): const lsData = { fl_device_encryption_key: 'a'.repeat(64), fl_apiKey_enc: 'SEALED', latticePoints: '5' };
+  // before (a306adaa): const lsData = { fl_device_encryption_key: 'a'.repeat(64), fl_apiKey_enc: 'SEALED', latticePoints: '5', fl_demuzzle_pair_v0: 'fldm1.secret.pairing' };
+  const lsData = { fl_device_encryption_key: 'a'.repeat(64), fl_apiKey_enc: 'SEALED', latticePoints: '5', fl_demuzzle_pair_v0: 'fldm1.secret.pairing', fl_demuzzle_consent_v0: 'stored-yes', fl_demuzzle_answers_v0: 'ask-history', fl_demuzzle_seal_v0: 'seal-secret' };
   const fakeLS = { get length() { return Object.keys(lsData).length; }, key: (i) => Object.keys(lsData)[i], getItem: (k) => (k in lsData ? lsData[k] : null) };
   const exported = vm.runInNewContext(lsSrc + '\ngetAllLocalStorage();', { localStorage: fakeLS });
   assert.ok(!('fl_device_encryption_key' in exported), 'backup file leaves the unlock key out');
-  assert.ok(!('fl_demuzzle_pair_v0' in exported), 'backup file leaves the pairing code out');
+  // before (a306adaa): assert.ok(!('fl_demuzzle_pair_v0' in exported), 'backup file leaves the pairing code out');
+  neverTravel.forEach((k) => assert.ok(!(k in exported), 'backup file leaves ' + k + ' out'));
   assert.strictEqual(exported.latticePoints, '5', 'other settings still go in');
   assert.strictEqual(exported.fl_apiKey_enc, 'SEALED', 'sealed keys go in (they open only on the device that sealed them)');
   const restoreAt = app.indexOf('Object.keys(backup.localStorage).forEach(function(key) {');
@@ -186,17 +191,23 @@ function memAdapter(records, keyPath) {
       setItem: (k, v) => { box[k] = String(v); }
     };
     vm.runInNewContext(restoreSrc, {
-      backup: { localStorage: { fl_demuzzle_pair_v0: 'fldm1.from.an.older.backup', latticePoints: '9', fl_device_encryption_key: 'b'.repeat(64) } },
+      backup: { localStorage: { fl_demuzzle_pair_v0: 'fldm1.from.an.older.backup', fl_demuzzle_consent_v0: 'yes-from-backup', fl_demuzzle_answers_v0: 'history-from-backup', fl_demuzzle_seal_v0: 'seal-from-backup', latticePoints: '9', fl_device_encryption_key: 'b'.repeat(64) } },
       localStorage: store
     });
     return box;
   }
   const emptyDevice = restored({});
-  assert.ok(!('fl_demuzzle_pair_v0' in emptyDevice), 'restore does not write a pairing code onto a device that has none');
+  // before (a306adaa): assert.ok(!('fl_demuzzle_pair_v0' in emptyDevice), 'restore does not write a pairing code onto a device that has none');
+  neverTravel.forEach((k) => assert.ok(!(k in emptyDevice), 'restore does not write ' + k + ' onto a device that has none'));
   assert.strictEqual(emptyDevice.latticePoints, '9', 'restore still writes other settings');
   assert.ok(!('fl_device_encryption_key' in emptyDevice), 'restore still skips the unlock key');
-  const keptDevice = restored({ fl_demuzzle_pair_v0: 'fldm1.already.here' });
-  assert.strictEqual(keptDevice.fl_demuzzle_pair_v0, 'fldm1.already.here', 'restore leaves a pairing code this device already has');
+  const kept = { fl_device_encryption_key: 'device-unlock', fl_demuzzle_pair_v0: 'fldm1.already.here', fl_demuzzle_consent_v0: 'yes-already-here', fl_demuzzle_answers_v0: 'history-already-here', fl_demuzzle_seal_v0: 'seal-already-here', fl_theme: 'dusk' };
+  // before (a306adaa): const keptDevice = restored({ fl_demuzzle_pair_v0: 'fldm1.already.here' });
+  // before (a306adaa): assert.strictEqual(keptDevice.fl_demuzzle_pair_v0, 'fldm1.already.here', 'restore leaves a pairing code this device already has');
+  const keptDevice = restored(kept);
+  neverTravel.forEach((k) => assert.strictEqual(keptDevice[k], kept[k], 'restore leaves ' + k + ' this device already has'));
+  assert.strictEqual(keptDevice.fl_theme, 'dusk', 'restore does not delete a setting this device already has');
+  assert.strictEqual(keptDevice.latticePoints, '9', 'restore still writes other settings onto a device that keeps its yes');
   assert.ok(/if \(FL_BACKUP_NEVER_EXPORT\.indexOf\(key\) >= 0\) \{ lsKeptHere\+\+; return; \}/.test(app), 'restore never writes an unlock key back');
   assert.ok(/FL_BACKUP_SEALED_KEYS\.indexOf\(key\) >= 0 && localStorage\.getItem\(key\) != null\) \{ lsKeptHere\+\+; return; \}/.test(app), 'restore never replaces a key this device has');
   assert.ok(app.includes("Saved API keys open only on the device that sealed them; on another device, enter them again."), 'restore says keys must be entered again elsewhere');

@@ -44,7 +44,8 @@ var live = swText.match(/^\s*const CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m);
 // before (f2217641): if (!live || live[1] !== '5.79.60') fail('live cache constant ' + (live && live[1]));
 // before (9622b614): if (!live || live[1] !== '5.79.61') fail('live cache constant ' + (live && live[1]));
 // before (d4a4d6d0): if (!live || live[1] !== '5.79.62') fail('live cache constant ' + (live && live[1]));
-if (!live || live[1] !== '5.79.63') fail('live cache constant ' + (live && live[1]));
+// before (a306adaa): if (!live || live[1] !== '5.79.63') fail('live cache constant ' + (live && live[1]));
+if (!live || live[1] !== '5.79.64') fail('live cache constant ' + (live && live[1]));
 
 function worker(who, fetchCall) {
   return [
