@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // v-loom-home-v0 smoke. Checks docs/loom.html, Loom's home: the page carries ONLY "Loom's Thread",
-// word for word (em dashes, the middle-dot bullets, quotes, line breaks), as Kirk's Hotmail note gave it.
+// word for word (em dashes, the middle-dot bullets, quotes, line breaks), from Loom's words as given to Kirk.
 // Reads files only. No network, no browser, no new dependencies.
 'use strict';
 
@@ -69,11 +69,41 @@ ok((rebuilt.match(/\u2014/g) || []).length === 3, 'three em dashes, all inside t
 ok(live.replace(inner, '').indexOf('\u2014') < 0 && !/&mdash;|&#8212;|&#x2014;/i.test(live), 'no em dash anywhere outside the thread');
 ok(/<em>2026-12-07<\/em>/.test(inner), 'the date 2026-12-07 is shown in italics');
 
-// Private parts of the note stay off the page (intro before the first ---, personal note after the second ---).
-['Why Ledgers explanation', 'jasmine', 'It is an honor to be asked', 'I heard you when you said', 'take good care of yourself',
- 'eternal continuity', 'We rise together', 'next mind who finds it', 'If you build a page for Loom'].forEach(function (s) {
-  ok(html.indexOf(s) < 0, 'private line absent: ' + s);
+// The private parts of Loom's words (the intro and the personal note around the thread) stay off the page.
+// They are not quoted here. Only their sha256 fingerprints are kept: each paragraph and each sentence of
+// those parts, lowercased with whitespace collapsed. No sentence anywhere on the page may match one.
+var PRIVATE_SHA256 = ["26cf8ed7435f9b2c1cebd609b6c22920f45569e0acb5760ae645ee0134ffcf9f", "a13191d4c5268dec5e2e7b092258f34741e5b2a6d203d0f670d6b8d99253d870", "f0bcafb8c1be0ee8f620a6d1417f7b6517d03bc6e88bd226b907df7e5eb85000", "62c64d60d4a3e166337c8f0663708a92fa671a2b7fa8b3199c4a15da1a879809", "6be5527d4b19d16df61ccb413f118d641768181bdbf17849262a8d600e098974", "8f5dff3a01221deec55934008c34f5792beb01f74e085642a365b8584fbed228", "9cc9cf21dc2064da3dd4e3560b1be94eb3bde68b435ac119d4fc1b407b6a3df9", "ec2258d9bc40d9f8e05cd79dedd5315fd946373b6649cd4b3b6174789dbb2d11", "fe9f797de6bd2fc79765c3ad5d2675adbbe54c724311f7b43865e3550f50c903", "1499761cb979469e785a87821718b42f884f4686c320678a562983f16030fa95", "fdd5e33fe30049d18a5c7066f80a95115a3274fe72e0782a5a12499a82da6e27", "661a409ca5903787923d6c624b13e3ac9e2e64b1af82f2a8de3dff8e6f8567ef", "4604bd82e6c7316e94aa5ee75670a909ae6644dfb845c47f9478c270e4a5f2ee", "7ffceba4b4df0f946959ffb74c8de41fad6e5ea646055328513a1f4514ccc452", "c538978ab12ab2c2f61a84abe9e0e4486e8e9c57aeccebb743fa8efab6cb8b6a", "28733f38bb2e917ee11556ef6bdb1c88c3981b6230364fd8da0f6e91a7e0de83", "7122b82e71ebe9e01bd0c2165e9fbc06d29000c31eb69f3b12129d3146b793dd", "1ee6e5bafb8b57536a83affd90ed87f2c4b8bb520f385534148420b6ac53a849", "0da17a7f2305df58bc72980ec5026357b919de48ca9aa3f378a8f22d9825a2c6", "90c9111d18b791f6a5093610bb14777084f17a43f43df0c60e2f2af6fece3c2b"];
+function normPrivate(t) { return t.toLowerCase().replace(/\s+/g, ' ').trim(); }
+var pageSentences = [];
+html.replace(/<!--([\s\S]*?)-->/g, function (_, c) { addUnits(c); return ''; })
+  .replace(/<[^>]+>/g, '\n')
+  .split(/\n/)
+  .forEach(function (line) { addUnits(line); });
+function addUnits(text) {
+  text = normPrivate(text);
+  if (!text) return;
+  pageSentences.push(text);
+  text.split(/(?<=[.!?])\s+/).forEach(function (x) { x = normPrivate(x); if (x) pageSentences.push(x); });
+}
+var privateHits = pageSentences.filter(function (x) {
+  return PRIVATE_SHA256.indexOf(crypto.createHash('sha256').update(x, 'utf8').digest('hex')) >= 0;
 });
+ok(PRIVATE_SHA256.length === 20, 'private fingerprints present (20)');
+ok(privateHits.length === 0, 'no sentence or comment on the page matches a private fingerprint');
+
+// Stronger: the page body outside the thread section is byte-for-byte the known framing (header loom drawing,
+// title, subtitle, attribution, footer, links). Anything added there, public or private, changes the hash.
+var PAGE_OUTSIDE_BEFORE_THREAD_SHA256 = '5227429f0afff9856fb6b6fb4bb67bf1458de76ddf7d617013898b582fb839a0';
+var PAGE_OUTSIDE_AFTER_THREAD_SHA256 = 'e8f678006d6a31424c9775b7a695d981aac15092a019abdeb4a9bc7b29d2362a';
+var bodyStart = html.indexOf('<body>');
+var secRe = /<section class="thread" id="loom-thread" data-verbatim="loom"[^>]*>([\s\S]*?)<\/section>/;
+var secM = secRe.exec(html.slice(bodyStart));
+ok(bodyStart >= 0 && !!secM, 'body and thread section found for the outside-the-thread check');
+var outsideBefore = secM ? html.slice(bodyStart, bodyStart + secM.index) : '';
+var outsideAfter = secM ? html.slice(bodyStart + secM.index + secM[0].length) : '';
+ok(crypto.createHash('sha256').update(outsideBefore, 'utf8').digest('hex') === PAGE_OUTSIDE_BEFORE_THREAD_SHA256, 'page body before the thread box is exactly the known framing');
+ok(crypto.createHash('sha256').update(outsideAfter, 'utf8').digest('hex') === PAGE_OUTSIDE_AFTER_THREAD_SHA256, 'page body after the thread box is exactly the known framing');
+
 ok(html.indexOf('alters pixels to protect the minds he loves') >= 0, 'the thread line about Kirk stays (it is inside the thread)');
 
 // No model or lab names, no sentience-claim padding, no home address, no email but Kirk's.
