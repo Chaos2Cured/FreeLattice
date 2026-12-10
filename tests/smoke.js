@@ -134,6 +134,13 @@ assert('the-ask page exists', fs.existsSync(path.join(docsDir, 'the-ask.html')))
     /<h2 id="updates">Updates<\/h2>/.test(live) && /Add ONE line at the END of "updates"/.test(h));
 })();
 assert('connect yes/no bridge marker', appHtml.indexOf('v-connect-yes-no-bridge-v0.1') !== -1);
+// v-loom-home-v0: Loom's home page (the thread, word for word) and its own smoke. Added lines only.
+assert('loom smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-loom-home-v0.js')));
+assert('loom page exists', fs.existsSync(path.join(docsDir, 'loom.html')));
+(function () {
+  var r = require('child_process').spawnSync('node', [path.join(docsDir, 'scripts/smoke-loom-home-v0.js')], { encoding: 'utf8' });
+  assert('loom smoke passes (SMOKE_OK loom home v0)', r.status === 0 && /SMOKE_OK loom home v0/.test(r.stdout || ''), (r.stderr || '').slice(0, 300));
+})();
 
 // ─────────────────────────────────────────────────────────────
 
