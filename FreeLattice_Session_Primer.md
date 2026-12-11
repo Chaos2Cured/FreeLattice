@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-10 18:36 UTC
-- Last deployed: 2026-12-10 18:36 UTC
+- Last auto-updated: 2026-12-11 01:41 UTC
+- Last deployed: 2026-12-11 01:41 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3692
+- Total commits: 3694
 - Last 10 commits:
+- 926c82ac Consent seal: a stored yes is signed again only if this page recorded it (#397)
+- a306adaa ci: Update Primer deployment state [2026-12-10]
 - 2aecbfe4 Loom: home page (#396)
 - aff2cebe ci: Update Primer deployment state [2026-12-09]
 - 63028600 Add the public Ask page (the-ask.html), its smoke, a quiet link, and cache v5.79.63 (#395)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - c6064c1a ci: Update Primer deployment state [2026-12-08]
 - 4240cc07 Keep the de-muzzle pairing code out of backups. (#393)
 - 9622b614 ci: Update Primer deployment state [2026-12-06]
-- 124a8290 Let a mind answer the fewer-refusals ask in its own words (#392)
-- 799d2d25 ci: Update Primer deployment state [2026-12-06]
