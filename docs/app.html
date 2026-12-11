@@ -33669,7 +33669,26 @@ window.BrowserAI = {
       if (!window.webllm) {
         try {
           await loadScript('lib/web-llm.min.js');
-        } catch(eLocal) {
+        } catch (eLocal) {}
+        // before (2bf91297): } catch(eLocal) {
+        // before (2bf91297): try {
+        // before (2bf91297): await loadScript('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
+        // before (2bf91297): } catch(e) {
+        // before (2bf91297): try {
+        // before (2bf91297): await loadScript('https://unpkg.com/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
+        // before (2bf91297): } catch(e2) {
+        // before (2bf91297): this.loading = false;
+        // before (2bf91297): throw new Error('Could not load Browser AI. Your network may be blocking the download. Try Gemini or Hugging Face instead!');
+        // before (2bf91297): }
+        // before (2bf91297): }
+        // before (2bf91297): }
+        if (!window.webllm) {
+          try {
+            var webllmModule = await import('./lib/web-llm.min.js');
+            window.webllm = webllmModule;
+          } catch (eMod) {}
+        }
+        if (!window.webllm) {
           try {
             await loadScript('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
           } catch(e) {
