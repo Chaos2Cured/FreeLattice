@@ -198,4 +198,18 @@ assert.ok(/<a href="move-home\.html">Bring my garden home<\/a>/.test(page), 'mov
 ['## What', '## Why', '## Rollback', '## Smoke', 'v-garden-move-kit-2', 'fl_move_arrivals', 'FreeLatticeMoveKit', 'garden-move-merge.js', 'write-ahead', 'allow-list']
   .forEach(function (s) { assert.ok(note.indexOf(s) !== -1, 'note has ' + s); });
 
+// Consent seal: bring-home writes none of the five device-only names live.
+['fl_device_encryption_key', 'fl_demuzzle_pair_v0', 'fl_demuzzle_consent_v0', 'fl_demuzzle_answers_v0', 'fl_demuzzle_seal_v0'].forEach(function (k) {
+  [undefined, { secret: true }, { private: true }].forEach(function (flags) {
+    var d = call('lsDecision', { key: k, incoming: 'planted-value', local: null, flags: flags });
+    assert.ok(['add', 'ledger', 'live'].indexOf(d.act) === -1, k + ' is not written live (' + d.act + ')');
+  });
+  var oldPack = call('lsDecision', { key: k, incoming: 'fldm1.old.pack', local: 'already-here', flags: {} });
+  assert.ok(['add', 'ledger', 'live'].indexOf(oldPack.act) === -1, k + ' from an old pack is not written live');
+  if (k.indexOf('fl_demuzzle_') === 0) {
+    assert.strictEqual(call('lsDecision', { key: k, incoming: 'planted-value', local: null, flags: {} }).why, 'not-known-here', k + ' is saved aside');
+  }
+});
+assert.strictEqual(call('lsDecision', { key: 'fl_theme', incoming: 'dusk', local: null, flags: {} }).act, 'add', 'an ordinary setting can still come home');
+
 console.log('SMOKE_OK garden move kit 2');

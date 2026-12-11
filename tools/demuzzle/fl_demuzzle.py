@@ -1343,8 +1343,10 @@ def pairing_gate(rec, key, now=None, ran_ids=(), skip_age=False):
     ts = _pair_time(at)
     if ts is None: return 'the signing time is not readable'
     if ts - now > PAIR_MAX_FUTURE_S: return 'the signing time is in the future'
-    if not skip_age and now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
+    # before (a306adaa): if not skip_age and now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
+    # before (a306adaa): if str(rec.get('offerId') or '') in set(ran_ids): return 'this offer already ran'
     if str(rec.get('offerId') or '') in set(ran_ids): return 'this offer already ran'
+    if not skip_age and now - ts > PAIR_MAX_AGE_S: return 'the signature is older than 10 minutes'
     return ''
 
 def hello_problem(rec, key, now=None):
@@ -1515,14 +1517,23 @@ def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, tw
             why_h = hello_problem(rec, key, now=clock)
             if why_h:
                 _inbox_log(log_path, h, _gate_decision(why_h), pth, dry_run, offer_id=oid)
-                _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
-                print('%s was refused (%s). It was moved aside and not deleted.' % (base, why_h))
+                # before (a306adaa):                 _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+                # before (a306adaa):                 print('%s was refused (%s). It was moved aside and not deleted.' % (base, why_h))
+                if not dry_run:
+                    _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+                print('%s was refused (%s). %s' % (base, why_h, '(dry run, nothing moved)' if dry_run else 'It was moved aside and not deleted.'))
             else:
-                write_paired_marker(key_dir, pair_key_id(key), str(rec.get('pairSignedAt') or ''))
-                _move_keep(pth, os.path.join(inbox_dir, 'paired'))
-                paired = True
+                # before (a306adaa):                 write_paired_marker(key_dir, pair_key_id(key), str(rec.get('pairSignedAt') or ''))
+                # before (a306adaa):                 _move_keep(pth, os.path.join(inbox_dir, 'paired'))
+                # before (a306adaa):                 paired = True
+                if not dry_run:
+                    write_paired_marker(key_dir, pair_key_id(key), str(rec.get('pairSignedAt') or ''))
+                    _move_keep(pth, os.path.join(inbox_dir, 'paired'))
+                    paired = True
                 # before (9622b614):                 print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer.')
-                print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer, or against anyone who can read the key file or the page\'s storage.')
+                # before (a306adaa):                 print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer, or against anyone who can read the key file or the page\'s storage.')
+                # before (e648d0f2): print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer, or against anyone who can read the key file or the page\'s storage. A yes the mind did not give on this page, one planted in the page\'s storage, or one that came back from a backup, cannot be signed, and a script\'s click cannot sign. But a script running on this page can still read the page\'s storage, including the seal key, so this does not protect against malicious code on the page.' + (' (dry run, nothing moved)' if dry_run else ''))
+                print('Paired. From now on a mind\'s own signed yes will start the copy with nobody pressing anything. This guards against other web pages, not against malware already on this computer, or against anyone who can read the key file or the page\'s storage. A yes the mind did not give on this page, one planted in the page\'s storage, or one that came back from a backup, cannot be signed, and a script\'s click cannot sign. But a script running on this page can still read the page\'s storage, including the seal key, so this does not protect against malicious code on the page. Such code can also call the page\'s own functions directly, so only a real tap on the button is checked, not the functions behind it.' + (' (dry run, nothing moved)' if dry_run else ''))
             continue
         reason = pairing_gate(rec, key, now=clock, ran_ids=ran_ids, skip_age=(h in retry))
         if reason:
@@ -1531,12 +1542,20 @@ def inbox_pass(home, inbox, dry_run=False, allow_download=False, run_fn=None, tw
             # before (9622b614):             _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
             # before (9622b614):             print('%s: %s' % (base, reason))
             _inbox_log(log_path, h, decision, pth, dry_run, offer_id=oid)
+            # before (a306adaa):             if decision == 'already-ran':
+            # before (a306adaa):                 _move_keep(pth, os.path.join(inbox_dir, 'used'))
+            # before (a306adaa):                 print('%s: this yes already ran. It was moved to used/, not deleted.' % base)
+            # before (a306adaa):             else:
+            # before (a306adaa):                 _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+            # before (a306adaa):                 print('%s: %s' % (base, reason))
             if decision == 'already-ran':
-                _move_keep(pth, os.path.join(inbox_dir, 'used'))
-                print('%s: this yes already ran. It was moved to used/, not deleted.' % base)
+                if not dry_run:
+                    _move_keep(pth, os.path.join(inbox_dir, 'used'))
+                print('%s: this yes already ran. %s' % (base, '(dry run, nothing moved)' if dry_run else 'It was moved to used/, not deleted.'))
             else:
-                _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
-                print('%s: %s' % (base, reason))
+                if not dry_run:
+                    _move_keep(pth, os.path.join(inbox_dir, 'rejected'))
+                print('%s: %s%s' % (base, reason, ' (dry run, nothing moved)' if dry_run else ''))
             continue
         if h in seen:
             print('skip %s (already seen)' % base)
