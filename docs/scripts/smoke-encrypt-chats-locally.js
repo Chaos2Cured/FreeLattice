@@ -191,6 +191,7 @@ function memAdapter(records, keyPath) {
       setItem: (k, v) => { box[k] = String(v); }
     };
     vm.runInNewContext(restoreSrc, {
+      // before (a306adaa): backup: { localStorage: { fl_demuzzle_pair_v0: 'fldm1.from.an.older.backup', latticePoints: '9', fl_device_encryption_key: 'b'.repeat(64) } },
       backup: { localStorage: { fl_demuzzle_pair_v0: 'fldm1.from.an.older.backup', fl_demuzzle_consent_v0: 'yes-from-backup', fl_demuzzle_answers_v0: 'history-from-backup', fl_demuzzle_seal_v0: 'seal-from-backup', latticePoints: '9', fl_device_encryption_key: 'b'.repeat(64) } },
       localStorage: store
     });

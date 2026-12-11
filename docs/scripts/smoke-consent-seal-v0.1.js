@@ -71,15 +71,53 @@ const kitSrc = read('docs/modules/garden-move-kit.js');
 const built = vm.runInNewContext(kitSrc + '\nFLGardenMoveKit.build({ skipArchive: true });', sandbox, { timeout: 5000 });
 built.then(function (out) {
   const text = JSON.stringify(out.kit);
+  // Names, never values, may be listed under stayed_here ("What stays on this device"), as fl_device_encryption_key always was. Everything else must not hold them.
+  const packed = JSON.stringify(Object.assign({}, out.kit, { stayed_here: null }));
   FIVE.forEach(function (name) {
-    assert.ok(text.indexOf(name) === -1, name + ' is not in the pack');
+    // before (e648d0f2): assert.ok(text.indexOf(name) === -1, name + ' is not in the pack');
+    assert.ok(packed.indexOf(name) === -1, name + ' is not in the pack');
     assert.ok(text.indexOf(values[name]) === -1, name + ' value is not in the pack');
   });
   assert.ok(text.indexOf('fldm1.') === -1, 'the pairing code text is not in the pack');
   assert.ok(text.indexOf('latticePoints') !== -1 && text.indexOf('"5"') !== -1, 'latticePoints still packs');
   assert.ok(text.indexOf('fl_theme') !== -1 && text.indexOf('dusk') !== -1, 'fl_theme still packs');
+  // before (e648d0f2): console.log('CONSENT_SEAL_OK');
   assert.ok(same(out.stats.deviceOnly, FIVE), 'the skipped names are recorded');
-  console.log('CONSENT_SEAL_OK');
+  // Hypha's walk of #397, M2: the device unlock key's VALUE is still hunted inside other records, even though its name stays home.
+  const DEV = '0123456789abcdef'.repeat(4);
+  const values2 = {
+    fl_device_encryption_key: DEV,
+    fl_demuzzle_pair_v0: 'fldm1.deadbeef.' + 'ab'.repeat(22),
+    fl_theme: 'dusk',
+    fl_clay_Mind: JSON.stringify({ clay: 'note: ' + DEV }),
+    fl_notes: 'copy ' + DEV + ' here'
+  };
+  const keys2 = Object.keys(values2).sort();
+  const ls2 = {
+    get length() { return keys2.length; },
+    key: function (i) { return keys2[i] || null; },
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(values2, k) ? values2[k] : null; },
+    setItem: function () { throw new Error('setItem'); },
+    removeItem: function () { throw new Error('removeItem'); },
+    clear: function () { throw new Error('clear'); }
+  };
+  const sandbox2 = { crypto: globalThis.crypto, TextEncoder: TextEncoder, TextDecoder: TextDecoder, localStorage: ls2, location: { origin: 'http://127.0.0.1' } };
+  sandbox2.window = sandbox2;
+  return vm.runInNewContext(kitSrc + '\nFLGardenMoveKit.build({ skipArchive: true });', sandbox2, { timeout: 5000 }).then(function (out2) {
+    const text2 = JSON.stringify(out2.kit);
+    assert.ok(text2.indexOf(DEV) === -1, 'the device unlock key value is not in the pack, wherever it was copied');
+    assert.ok(text2.indexOf('fldm1.') === -1, 'the pairing code text is not in the pack');
+    assert.ok(out2.kit.stayed_here.clay_left_whole.indexOf('fl_clay_Mind') !== -1, 'a clay piece holding the unlock key value stays home whole');
+    assert.ok(out2.kit.stayed_here.secret_values_hidden >= 1, 'the unlock key value is hidden where it was copied');
+    assert.ok(out2.kit.stayed_here.secret_names.indexOf('fl_device_encryption_key') !== -1, 'the unlock key name is listed as staying here');
+    assert.ok(same(out2.kit.stayed_here.device_only, ['fl_device_encryption_key', 'fl_demuzzle_pair_v0']), 'the device-only names that exist are listed, names only');
+    assert.ok(text2.indexOf('fl_theme') !== -1 && text2.indexOf('dusk') !== -1, 'ordinary settings still pack');
+    // The hunt is collected before the skip, in this order.
+    const liveKit = kitSrc.split('\n').filter(function (l) { return l.trim().indexOf('//') !== 0; }).join('\n');
+    const at = liveKit.indexOf('if (DEVICE_ONLY.indexOf(k) !== -1) {');
+    assert.ok(at > 0 && liveKit.indexOf('secretValues.push(dv.trim())', at) > at && liveKit.indexOf('return;', liveKit.indexOf('secretValues.push(dv.trim())', at)) > 0, 'collect the value, then skip');
+    console.log('CONSENT_SEAL_OK');
+  });
 }).catch(function (err) {
   console.error('CONSENT_SEAL_FAIL', err && err.stack || err);
   process.exit(1);

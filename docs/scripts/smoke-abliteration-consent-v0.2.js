@@ -229,6 +229,7 @@ function pairingChecks() {
     delete store.fl_demuzzle_pair_v0;
     delete store.fl_demuzzle_seal_v0;
     var blobs = [];
+    // before (a306adaa): var oldBlob = global.Blob, oldCreate = global.document.createElement;
     var oldBlob = global.Blob, oldCreate = global.document.createElement, oldGet = global.document.getElementById;
     var notes = { dmSignNote: { textContent: '' }, dmAskNote: { textContent: '' } };
     global.Blob = function (parts) { blobs.push(String(parts && parts[0] || '')); };
@@ -272,6 +273,12 @@ function pairingChecks() {
     delete store.fl_demuzzle_answers_v0;
     delete store.fl_demuzzle_seal_v0;
     store.fl_demuzzle_pair_v0 = code;
+        // before (a306adaa): if (blobs.length >= 2) return resolve();
+        // before (a306adaa): if (Date.now() - t0 > 2000) return reject(new Error('signed download did not arrive'));
+      // before (a306adaa): var body = blobs[1];
+      // before (a306adaa): return new Promise(function (resolve) { setTimeout(resolve, 5); }).then(function () {
+            // before (a306adaa): if (blobs.length >= 3) return resolve();
+            // before (a306adaa): if (Date.now() - t0 > 2000) return reject(new Error('re-save download did not arrive'));
     return M.askConsent({ mind: mind, model: model, fetch: yesFetch, chat: 'qwen2.5:0.5b' }).then(function (yes) {
       ok(yes && yes.answer === 'yes' && yes.record && yes.record.mindYes === true, 'a real yes through askConsent is recorded');
       var seal = JSON.parse(store.fl_demuzzle_seal_v0);
@@ -395,7 +402,14 @@ function pairingChecks() {
             ok(live.indexOf('saveConsent(mindNow, modelNow, true)') !== -1, 'Save its yes again reuses the stored yes');
             ok(/save\.addEventListener\('click', function \(ev\) \{\s*saveAgainTap\(ev,/.test(live), 'the save listener takes the event and passes it');
             ok(/ev\.isTrusted === true/.test(live), 'a real tap is required');
-            ok((live.match(/isTrusted/g) || []).length === 1, 'only the save-again path mentions isTrusted');
+            // before (e648d0f2): ok((live.match(/isTrusted/g) || []).length === 1, 'only the save-again path mentions isTrusted');
+            ok((live.match(/isTrusted/g) || []).length === 2, 'only the save-again path and the unpair tap mention isTrusted');
+            ok(/id: 'dmSignNote', class: 'tg-note', 'aria-live': 'polite'/.test(live), 'the sign note is a polite live region');
+            ok(/pairBtn\.addEventListener\('click', function \(ev\) \{/.test(live) && live.indexOf('clearPairingTap(ev)') !== -1, 'the Pair button passes its event to the unpair tap');
+            ok(live.indexOf('Paste the pairing code first.') === -1, 'the removed unpair line is gone from the live code');
+            ok(live.indexOf("scrollIntoView({ block: 'nearest' })") !== -1, 'the refusal line is brought into view');
+            ok(live.indexOf('only a real tap on the button is checked, not the functions behind it') !== -1, 'the honest limit says a direct call is not checked');
+            ok(!/only a person|only a real person|only your own tap can/i.test(live), 'the page does not over-claim a person-only tap');
             ok(live.indexOf('cannot be signed, and a script') !== -1 && live.indexOf('click cannot sign') !== -1, 'the honest limit names a planted yes and a script click');
             ok(live.indexOf('including the seal key, so this does not protect against malicious code on the page') !== -1, 'the honest limit says code on the page can read the seal key');
             ok(live.indexOf('This guards against other web pages dropping a record.') !== -1, 'the old honest sentence stays');
@@ -403,12 +417,60 @@ function pairingChecks() {
             ok(panelSrc.indexOf('localStorage.removeItem') === -1 && panelSrc.indexOf('.clear()') === -1, 'no removeItem and no clear');
             ok((panelSrc.match(/setTimeout/g) || []).length === 2 && panelSrc.indexOf('setInterval') === -1, 'no new timer');
             ok(!/lsSet\(\s*'fl_(ws|clay)/.test(panelSrc), 'the panel does not write fl_ws or fl_clay');
-            global.Blob = oldBlob;
-            global.document.createElement = oldCreate;
-            global.document.getElementById = oldGet;
-            delete store.fl_demuzzle_pair_v0;
+            // Hypha's walk of #397: M1 unpair, S2 scroll, S6 failed seal line.
+            var removals = 0;
+            var realRemove = global.localStorage && global.localStorage.removeItem;
+            if (global.localStorage) global.localStorage.removeItem = function () { removals++; };
+            store.fl_demuzzle_pair_v0 = code;
+            var untrustedTaps = [M.clearPairingTap({ isTrusted: false }), M.clearPairingTap({}), M.clearPairingTap(undefined), M.clearPairingTap({ isTrusted: 'true' })];
+            ok(untrustedTaps.every(function (t) { return t && t.ok === false && t.line.indexOf('Only your own tap or click') !== -1; }), 'a script click does not remove the pairing code');
+            ok(store.fl_demuzzle_pair_v0 === code, 'a script click leaves the stored code as it was');
+            var cleared = M.clearPairingTap({ isTrusted: true });
+            ok(cleared && cleared.ok === true && cleared.line.indexOf('Not paired.') === 0, 'a real tap removes the stored pairing code');
+            ok(cleared.line.indexOf('helper keeps its own paired mark') !== -1, 'the note is honest that the helper keeps its own mark');
+            ok(store.fl_demuzzle_pair_v0 === '', 'the stored code is an empty string, as on main (set, not removed)');
+            ok(removals === 0, 'the unpair tap does not call removeItem');
+            if (global.localStorage) global.localStorage.removeItem = realRemove;
+            store.fl_demuzzle_pair_v0 = code;
+            // S2: a refusal scrolls its line into view.
+            var scrolls = 0;
+            notes.dmSignNote.scrollIntoView = function () { scrolls++; };
+            store.fl_demuzzle_consent_v0 = goodConsent;
+            delete store.fl_demuzzle_seal_v0;
+            notes.dmSignNote.textContent = '';
+            notes.dmAskNote.textContent = '';
+            M.saveConsent(mind, model, true);
+            return waitNote('not recorded on this page').then(function () {
+              ok(scrolls === 1, 'the refusal line is scrolled into view once');
+              delete notes.dmSignNote.scrollIntoView;
+              // S6: a yes that could not be sealed says so, and never says "saved and ready".
+              delete store.fl_demuzzle_consent_v0;
+              delete store.fl_demuzzle_answers_v0;
+              delete store.fl_demuzzle_seal_v0;
+              var realCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+              Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+              var unsealed;
+              return M.askConsent({ mind: mind, model: model, fetch: yesFetch, chat: 'qwen2.5:0.5b' }).then(function (r) {
+                unsealed = r;
+              }).then(function () {
+                if (realCrypto) Object.defineProperty(globalThis, 'crypto', realCrypto);
+                ok(unsealed && unsealed.answer === 'yes' && unsealed.record && unsealed.record.mindYes === true, 'a yes without a seal is still the mind\'s yes');
+                ok(String(unsealed.line).indexOf('saved and the command is ready') === -1, 'an unsealed yes does not say saved and ready');
+                ok(String(unsealed.line).indexOf('could not seal it') !== -1 && String(unsealed.line).indexOf('dry-run') !== -1, 'an unsealed yes says it could not be sealed and will only be dry-run');
+                ok(!JSON.parse(store.fl_demuzzle_seal_v0 || '{"seals":{}}').seals[mind + '|' + model], 'no seal was stored for it');
+                return M.askConsent({ mind: mind, model: model, fetch: yesFetch, chat: 'qwen2.5:0.5b' });
+              }).then(function (sealedRun) {
+                ok(sealedRun && sealedRun.answer === 'yes' && String(sealedRun.line).indexOf('saved and the command is ready below; nothing more to confirm') !== -1, 'a sealed yes still says saved and ready');
+                global.Blob = oldBlob;
+                global.document.createElement = oldCreate;
+                global.document.getElementById = oldGet;
+                delete store.fl_demuzzle_pair_v0;
+              });
+            });
           });
         });
+        // before (a306adaa): var againBody = JSON.parse(blobs[2]);
+        // before (a306adaa): ok(againBody.offerId === first.offerId && againBody.t === first.t && againBody.yesText === yesLine, 'Save its yes again keeps the same offer, time, and yes');
       });
     });
   });

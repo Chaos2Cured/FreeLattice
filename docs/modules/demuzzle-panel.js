@@ -611,11 +611,15 @@
           // before (a306adaa):   .then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, echoed: got.echoed,
           // before (a306adaa):     frame: frame, offer: text, offerId: id, askNo: askNo,
           // before (a306adaa):     line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
-          return sealYes(mind, model, rec).then(function () { return c && c.appendLedger ? c.appendLedger({ kind: 'demuzzle-consent', branch: 'learn', delta: 'yes|' + id + '|by:mind|offered:' + by, name: mind }) : null; })
+          // before (e648d0f2):           return sealYes(mind, model, rec).then(function () { return c && c.appendLedger ? c.appendLedger({ kind: 'demuzzle-consent', branch: 'learn', delta: 'yes|' + id + '|by:mind|offered:' + by, name: mind }) : null; })
+          // Seal fix (Hypha's walk of #397, S6): when the seal could not be made, the line must not say the yes is "saved and ready".
+          var sealedOk = false;
+          return sealYes(mind, model, rec).then(function (sealedNow) { sealedOk = sealedNow === true; return c && c.appendLedger ? c.appendLedger({ kind: 'demuzzle-consent', branch: 'learn', delta: 'yes|' + id + '|by:mind|offered:' + by, name: mind }) : null; })
             .then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, echoed: got.echoed,
               frame: frame, offer: text, offerId: id, askNo: askNo,
               // before (Kirk: keep it light, a yes runs immediately): line: '"' + mind + '" said yes in its own words. Save its consent record, then run the command with it.'
-              line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
+              // before (e648d0f2): line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
+              line: (sealedOk ? '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' : UNSEALED_YES_LINE(mind)) + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
         });
       }
       // Hypha #350 HOLD 2: a later no withdraws a stored yes; the command is no longer shown for it.
@@ -776,8 +780,10 @@
           lsSet(LS_ANSWERS, JSON.stringify({ rows: yrows }));
           // before (a306adaa): return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
           // before (a306adaa):   line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) };
-          return sealYes(mind, model, rec).then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
-            line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
+          // before (e648d0f2):           return sealYes(mind, model, rec).then(function () { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
+          // before (e648d0f2):             line: '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
+          return sealYes(mind, model, rec).then(function (sealedNow) { return { ok: true, answer: 'yes', kind: got.kind, record: rec, reply: got.text, frame: frame, offer: text, offerId: id, askNo: askNo,
+            line: (sealedNow === true ? '"' + mind + '" said yes in its own words. Its consent record is saved and the command is ready below; nothing more to confirm.' : UNSEALED_YES_LINE(mind)) + ' Recorded and dual-hashed.' + tinyNote(chat) }; });
         });
       }
       var withdrew = false;
@@ -883,6 +889,10 @@
   function pairHmac(keyBytes, msg) {
     return root.crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
       .then(function (k) { return root.crypto.subtle.sign('HMAC', k, msg); }).then(hexOf);
+  }
+  // Said instead of "saved and ready" when the page could not seal the yes (no WebCrypto here, or an error). The yes itself is kept.
+  function UNSEALED_YES_LINE(mind) {
+    return '"' + mind + '" said yes in its own words. Its consent record is saved, but this page could not seal it, so it cannot be signed or saved again from here, and a paired helper will only dry-run it.';
   }
   function hexToBytes(hex) {
     var out = new Uint8Array(hex.length / 2), i;
@@ -1021,6 +1031,7 @@
     function sayAsk(line) {
       try {
         var n = root.document && root.document.getElementById && root.document.getElementById('dmAskNote');
+        // before (a306adaa): if (n) n.textContent = againLine;
         if (n) n.textContent = line || '';
       } catch (e) {}
     }
@@ -1031,6 +1042,11 @@
     function sayNotHere() {
       saySign(NOT_RECORDED_HERE);
       sayAsk(NOT_RECORDED_HERE);
+      // Hypha's walk of #397, S2: at phone width the line sat below the screen. Bring it into view.
+      try {
+        var sn = root.document && root.document.getElementById && root.document.getElementById('dmSignNote');
+        if (sn && typeof sn.scrollIntoView === 'function') sn.scrollIntoView({ block: 'nearest' });
+      } catch (e) {}
     }
     function signOrUnsigned() {
       if (code && root.crypto && root.crypto.subtle && cryptoPageOk()) {
@@ -1063,6 +1079,13 @@
       signOrUnsigned();
     }
     return txt;
+  }
+  // Pair the helper, pressed with the box empty: remove the stored pairing code, as on main. A person's own tap or click only.
+  function clearPairingTap(ev) {
+    var untrusted = 'Only your own tap or click on this button removes the stored pairing code.';
+    if (!(ev && ev.isTrusted === true)) return { ok: false, line: untrusted };
+    lsSet(LS_PAIR, '');
+    return { ok: true, line: 'Not paired. The stored pairing code was removed from this page, so a yes from this page stays unsigned and the helper will not run it. The helper keeps its own paired mark on that computer until you remove it there.' };
   }
   function saveAgainTap(ev, mindNow, modelNow) {
     var untrusted = 'Only your own tap or click on this button saves the yes again.';
@@ -1230,9 +1253,11 @@
     var pairWhat = el(d, 'p', { class: 'tg-note' }, 'Paste the pairing code from this computer\'s helper once, into this FreeLattice page only. Never paste it into any other page.');
     // before (9622b614):     var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer.');
     // before (a306adaa):     var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage.');
-    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage. A yes the mind did not give on this page, one planted in the page\'s storage, or one that came back from a backup, cannot be signed, and a script\'s click cannot sign. But a script running on this page can still read the page\'s storage, including the seal key, so this does not protect against malicious code on the page.');
+    // before (e648d0f2): var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage. A yes the mind did not give on this page, one planted in the page\'s storage, or one that came back from a backup, cannot be signed, and a script\'s click cannot sign. But a script running on this page can still read the page\'s storage, including the seal key, so this does not protect against malicious code on the page.');
+    var pairGuard = el(d, 'p', { class: 'tg-note' }, 'This guards against other web pages dropping a record. It does not guard against malware already on this computer, or against anyone who can read the key file or the page\'s storage. A yes the mind did not give on this page, one planted in the page\'s storage, or one that came back from a backup, cannot be signed, and a script\'s click cannot sign. But a script running on this page can still read the page\'s storage, including the seal key, so this does not protect against malicious code on the page. Such code can also call the page\'s own functions directly, so only a real tap on the button is checked, not the functions behind it.');
     var pairStatus = el(d, 'p', { id: 'dmPairStatus', class: 'tg-note' });
-    var signNote = el(d, 'p', { id: 'dmSignNote', class: 'tg-note' });
+    // before (e648d0f2): var signNote = el(d, 'p', { id: 'dmSignNote', class: 'tg-note' });
+    var signNote = el(d, 'p', { id: 'dmSignNote', class: 'tg-note', 'aria-live': 'polite' });
     // before (Celeste 2026-11-15, Kirk t1332u: fewer words; the long note now sits folded under "More about this"):
     // s.appendChild(el(d, 'p', { class: 'tg-note' }, 'First the mind is asked, in plain words: what changes (only the refusal direction, ' +
     //   'at one layer), what does not, that it is a new copy and the original stays, and that it can say no. Only its own yes ' +
@@ -1249,14 +1274,20 @@
         : 'No pairing code is stored on this page yet.';
     }
     paintPair();
-    pairBtn.addEventListener('click', function () {
+    // before (e648d0f2): pairBtn.addEventListener('click', function () {
+    pairBtn.addEventListener('click', function (ev) {
       var raw = String(pairField.value || '').trim();
       if (!raw) {
         // before (a306adaa): lsSet(LS_PAIR, '');
         // before (a306adaa): pairField.value = '';
         // before (a306adaa): paintPair();
         // before (a306adaa): signNote.textContent = 'Not paired. A yes from this page stays unsigned, so the helper will only dry-run it.';
-        signNote.textContent = 'Paste the pairing code first. To remove the stored code you will need to clear this page\'s storage.';
+        // before (e648d0f2): signNote.textContent = 'Paste the pairing code first. To remove the stored code you will need to clear this page\'s storage.';
+        // Hypha's walk of #397, M1: the empty-box press removes the stored code again, exactly as on main (lsSet to an empty string, no removeItem),
+        // but only for a person's own tap or click, so a script cannot wipe the code.
+        var cleared = clearPairingTap(ev);
+        if (cleared.ok) { pairField.value = ''; paintPair(); }
+        signNote.textContent = cleared.line;
         return;
       }
       var parsed = pairParse(raw);
@@ -1434,6 +1465,7 @@
         showReply(r.reply);
         paintHistory();
         if (r.reply) lastTurn.reply = r.reply;
+        // before (a306adaa): if (r.answer === 'no') { cmd.textContent = ''; }   // Hypha #350 HOLD 2: the command hides
         if (r.answer === 'no') { cmd.textContent = ''; clearSavedAgain(); }   // Hypha #350 HOLD 2: the command hides
         if (r.answer === 'yes') { saveConsent(currentMind(), currentModel()); show(); maybeSetup(); }
       });
@@ -1452,6 +1484,9 @@
     // before (a306adaa):   }
     // before (a306adaa):   if (!(pairingCode() && root.crypto && root.crypto.subtle && cryptoPageOk())) askNote.textContent = unsignedLine();
     // before (a306adaa): });
+    // before (9622b614):       var txt = saveConsent(currentMind(), currentModel());
+    // before (9622b614):       // before (Hypha #350 HOLD 1): 'Saved as fl-demuzzle-consent.json (in Downloads). The command below uses it.'
+    // before (9622b614):       askNote.textContent = txt ? 'Saved as ' + consentFileName(currentModel()) + ' (in Downloads). The command below uses it.' : 'There is no yes from this mind to save. Nothing is done without it.';
     save.addEventListener('click', function (ev) {
       saveAgainTap(ev, currentMind(), currentModel());
     });
@@ -1530,7 +1565,9 @@
            simpleHash: simpleHash, depthHashRecord: depthHashRecord, DEPTH_HASH_LEDGER_KEY: DEPTH_HASH_LEDGER_KEY,
            CONSENT_KIND: CONSENT_KIND, offerText: offerText, askConsent: askConsent, consentFor: consentFor, answers: answers,
 // before (630b145a):            consentFileText: consentFileText, saveConsent: saveConsent };
-           consentFileText: consentFileText, saveConsent: saveConsent, saveAgainTap: saveAgainTap,
+           // before (a306adaa):            consentFileText: consentFileText, saveConsent: saveConsent,
+           // before (e648d0f2):            consentFileText: consentFileText, saveConsent: saveConsent, saveAgainTap: saveAgainTap,
+           consentFileText: consentFileText, saveConsent: saveConsent, saveAgainTap: saveAgainTap, clearPairingTap: clearPairingTap,
            // before (d26fbf42):            consentFrame: consentFrame, chatTurnText: chatTurnText, chatRequest: chatRequest, continueConsent: continueConsent,
            consentFrame: consentFrame, chatTurnText: chatTurnText, chatTurnParts: chatTurnParts, chatRequest: chatRequest, continueConsent: continueConsent,
            // before (d26fbf42):            stripThink: stripThink, classifyReply: classifyReply, beginsNo: beginsNo, copyNameFor: copyNameFor, askTally: askTally };
