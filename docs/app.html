@@ -2249,6 +2249,11 @@ header .mantra {
   border: 1px solid rgba(52, 211, 153, 0.22);
   background: rgba(0, 0, 0, 0.28);
 }
+@media (max-width: 480px) {
+  #fl-connect-play-panel {
+    scroll-margin-bottom: 168px;
+  }
+}
 .fl-connect-play-panel [data-play] p {
   font-family: Georgia, serif;
   font-size: 0.9rem;
@@ -11922,6 +11927,11 @@ input:checked + .sf-slider:before { transform: translateX(16px); }
   pointer-events: auto; /* clickable only when visible */
   transform: translateX(-50%) translateY(0);
 }
+@media (max-width: 480px) {
+  .fl-ollama-toast.fl-toast-show {
+    bottom: 168px;
+  }
+}
 .fl-ollama-toast .fl-toast-icon { font-size: 1.2rem; }
 .fl-ollama-toast .fl-toast-close {
   margin-left: 12px;
@@ -16865,7 +16875,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <!-- Chat Main Area -->
       <div class="chat-main">
         <div class="chat-container">
-          <div class="chat-messages" id="chatMessages">
+          <!-- before (2bf91297): <div class="chat-messages" id="chatMessages"> -->
+          <div class="chat-messages" id="chatMessages" aria-live="polite">
             <div class="chat-message system">
               You're safe here. Say whatever you need.
             </div>
@@ -17012,7 +17023,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
             <!-- before (630b145a): onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" -->
             <!-- before (630b145a): <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect — mind on this computer">&#127807; Connect</button> -->
             <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="flConnectDoor('toggle')" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect. A mind on this computer">&#127807; Connect</button>
-            <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab">
+            <!-- before (2bf91297): <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab"> -->
+            <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab" aria-live="polite">
               <div data-play="welcome">
                 <p>Welcome. FreeLattice can look for a mind already living on this computer. You choose every step.</p>
                 <div id="fl-bridge-chip-row" class="v-bridge-binary-www-local-v0" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;">
@@ -29978,7 +29990,8 @@ const AiSetup = (function() {
     var dot = document.getElementById('settingsStatusDot');
     var text = document.getElementById('settingsStatusText');
     if (dot) dot.className = 'status-dot ' + (isConnected() ? 'ready' : 'disconnected');
-    if (text) text.textContent = isConnected() ? '\u2713 ' + getStatusText() : 'Not connected \u2014 set up in Chat tab';
+    // before (2bf91297): if (text) text.textContent = isConnected() ? '\u2713 ' + getStatusText() : 'Not connected \u2014 set up in Chat tab';
+    if (text) text.textContent = isConnected() ? '\u2713 ' + getStatusText() : 'Not connected. Open Chat and tap \uD83C\uDF3F Connect';
   }
 
   function refreshCanvasBanner() {
@@ -32736,8 +32749,15 @@ function flOpenConnectPlay(source) {
     flPlayShow('welcome');
   }
 
-  if (root.scrollIntoView) {
-    try { root.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eSc) {}
+  // before (2bf91297): if (root.scrollIntoView) {
+  // before (2bf91297): try { root.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eSc) {}
+  // before (2bf91297): }
+  if (source !== 'auto' && panel.scrollIntoView) {
+    var playMotion = 'auto';
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) playMotion = 'auto';
+    } catch (eMotion) {}
+    try { panel.scrollIntoView({ block: 'center', behavior: playMotion }); } catch (eSc) {}
   }
 }
 
@@ -32982,7 +33002,8 @@ function flPlayFillFound(model) {
   _flPlaySource = (model && model._source) || 'ollama';
   var msg = document.getElementById('fl-play-found-msg');
   var program = _flPlaySource === 'lmstudio' ? 'LM Studio' : 'Ollama';
-  if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it?';
+  // before (2bf91297): if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it?';
+  if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it? Tap Yes once more to talk with it.';
 }
 
 function flPlayShowCors(isV1) {

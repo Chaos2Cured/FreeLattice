@@ -65,9 +65,9 @@
      "bytes": 3952
     },
     "modules/chat-wait.js": {
-     "sha256": "090957ebc9afc97f9883b569f1838c90d07a3c5a9b90b0159bf74d2f1fd0fbbf",
-     "sri": "sha256-CQlX68mvyX+Yg7Vp8YOMkNB6PFqbkLAVm/dNLx/Q+78=",
-     "bytes": 6049
+     "sha256": "d8e1ffe26118207fab36a04f39829b6f75c374136ae534476497001f13e17d33",
+     "sri": "sha256-2OH/4mEYIH+rNqBPOYKbb3XDdBNq5TRHZJcAHxPhfTM=",
+     "bytes": 6801
     },
     "modules/clay-corner.js": {
      "sha256": "c7059310725e495982a52959c033d7e2f771f2ea3d43ad91d61947c0d864d260",
