@@ -17099,6 +17099,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                 <div class="fl-connect-play-actions">
                   <!-- before (630b145a): <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes — look again</button> -->
                   <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" id="fl-play-empty-browser" onclick="flPlayGoNextEmpty()" hidden style="min-height:44px;">A mind inside this browser</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
                 </div>
@@ -32618,6 +32619,8 @@ var _flPlayChosen = null;
 var _flPlayLastGroups = [];
 var _flPlayFailNext = 'welcome';
 var _flPlayEmptyNext = 'cloud';
+var _flPlayHolds = false;
+var FL_PLAY_HOLDS_LINE = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
 
 function flHasOneMindConnected() {
   // v-connect-port-picker-v0 / Hypha H6 — local needs a real model name (not isLocal alone)
@@ -32998,6 +33001,9 @@ function flPlayShowCors(isV1) {
 }
 
 function flPlayShowEmpty() {
+  _flPlayHolds = false;
+  var holdBtn = document.getElementById('fl-play-empty-browser');
+  if (holdBtn) holdBtn.hidden = true;
   var can = flPlayCanBrowser();
   var msg = document.getElementById('fl-play-empty-msg');
   if (can.show && !can.localOnly) {
@@ -33010,6 +33016,29 @@ function flPlayShowEmpty() {
     _flPlayEmptyNext = 'close';
     if (msg) msg.textContent = 'Local-only is on. Nothing is searched or downloaded from the internet.';
   }
+  flPlayShow('empty');
+}
+
+async function flPlayDoorHeld(stateName) {
+  var perm = 'unsupported';
+  try {
+    if (typeof flPermissionState === 'function') {
+      perm = await flPermissionState('http://127.0.0.1:11434');
+    }
+  } catch (ePerm) { perm = 'unsupported'; }
+  if (perm === 'prompt' || perm === 'granted') return false;
+  if (perm === 'denied') return true;
+  if (stateName === '2c') return true;
+  return false;
+}
+
+function flPlayShowBrowserHolds() {
+  var msg = document.getElementById('fl-play-empty-msg');
+  var holdBtn = document.getElementById('fl-play-empty-browser');
+  _flPlayHolds = true;
+  _flPlayEmptyNext = 'browser';
+  if (msg) msg.textContent = FL_PLAY_HOLDS_LINE;
+  if (holdBtn) holdBtn.hidden = false;
   flPlayShow('empty');
 }
 
@@ -33078,6 +33107,7 @@ async function flPlayProbe() {
   var groups = null;
   var scanThrew = false;
   _flPlayLastGroups = [];
+  _flPlayHolds = false;
   try {
     if (window.FlConnect && typeof FlConnect.scanLocalDoors === 'function') {
       var scanned = await FlConnect.scanLocalDoors({ timeoutMs: 1500 });
@@ -33107,6 +33137,10 @@ async function flPlayProbe() {
     if (route.blockedOther) { flPlayShowCors(false); return; }
     if (route.blockedV1) { flPlayShowCors(true); return; }
     if (route.ollamaEmpty) { flPlayShow('getmodel'); return; }
+    // before (2bf91297): flPlayShowEmpty();
+    if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld('')) {
+      if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+    }
     flPlayShowEmpty();
     return;
   }
@@ -33132,6 +33166,10 @@ async function flPlayProbe() {
   // before (630b145a): } else if (stateName === '2c') {
   // before (630b145a): emptyMsg.textContent = 'Your browser may still be holding the door. Allow local network access beside the address bar, then look again.';
   // before (630b145a): emptyMsg.textContent = 'The door is soft-open, and no minds live here yet. That is okay.';
+  // before (2bf91297): flPlayShowEmpty();
+  if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld(stateName)) {
+    if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+  }
   flPlayShowEmpty();
 }
 
@@ -33223,6 +33261,12 @@ async function flPlayYes() {
     return;
   }
   if (_flPlayStep === 'empty') {
+    // before (2bf91297): if (typeof flPlayGoNextEmpty === 'function') flPlayGoNextEmpty();
+    if (_flPlayHolds) {
+      _flPlayHolds = false;
+      await flPlayProbe();
+      return;
+    }
     if (typeof flPlayGoNextEmpty === 'function') flPlayGoNextEmpty();
     return;
   }

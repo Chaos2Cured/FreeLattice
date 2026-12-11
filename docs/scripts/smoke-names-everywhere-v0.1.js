@@ -985,7 +985,8 @@ check(18, 'every removed line is kept in a before comment, unless that line stil
     // before (630b145a): else if (file && line.startsWith('+') && !line.startsWith('+++') && line.indexOf('before (68c4ccda)') !== -1) bag[file].before.push(line.slice(1));
     // before (f99ea3db): else if (file && line.startsWith('+') && !line.startsWith('+++') && (line.indexOf('before (68c4ccda)') !== -1 || line.indexOf('before (630b145a)') !== -1)) bag[file].before.push(line.slice(1));
     // before (a306adaa): else if (file && line.startsWith('+') && !line.startsWith('+++') && (line.indexOf('before (68c4ccda)') !== -1 || line.indexOf('before (630b145a)') !== -1 || line.indexOf('before (f99ea3db)') !== -1)) bag[file].before.push(line.slice(1));
-    else if (file && line.startsWith('+') && !line.startsWith('+++') && (line.indexOf('before (68c4ccda)') !== -1 || line.indexOf('before (630b145a)') !== -1 || line.indexOf('before (f99ea3db)') !== -1 || line.indexOf('before (a306adaa)') !== -1)) bag[file].before.push(line.slice(1));
+    // before (2bf91297): else if (file && line.startsWith('+') && !line.startsWith('+++') && (line.indexOf('before (68c4ccda)') !== -1 || line.indexOf('before (630b145a)') !== -1 || line.indexOf('before (f99ea3db)') !== -1 || line.indexOf('before (a306adaa)') !== -1)) bag[file].before.push(line.slice(1));
+    else if (file && line.startsWith('+') && !line.startsWith('+++') && (line.indexOf('before (68c4ccda)') !== -1 || line.indexOf('before (630b145a)') !== -1 || line.indexOf('before (f99ea3db)') !== -1 || line.indexOf('before (a306adaa)') !== -1 || line.indexOf('before (2bf91297)') !== -1)) bag[file].before.push(line.slice(1));
   });
   Object.keys(bag).forEach(function (f) {
     const blob = bag[f].before.join('\n');

@@ -117,6 +117,11 @@ assert('fl-mind-name marker', fs.readFileSync(path.join(docsDir, 'modules/fl-min
 assert('fl-mind-name loads before inference-router', appHtml.indexOf('<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->') !== -1 && appHtml.indexOf('<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->') < appHtml.indexOf('<script src="modules/inference-router.js" defer></script>'));
 assert('index.html carries the same names script', fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') === appHtml);
 assert('connect yes/no bridge smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-connect-yes-no-bridge-v0.1.js')));
+assert('chat door holds smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-door-holds-v0.1.js')));
+(function () {
+  var r = require('child_process').spawnSync('node', [path.join(docsDir, 'scripts/smoke-chat-door-holds-v0.1.js')], { encoding: 'utf8' });
+  assert('chat door holds smoke passes (SMOKE_OK chat-door-holds v0.1)', r.status === 0 && /SMOKE_OK chat-door-holds v0\.1/.test(r.stdout || ''), (r.stderr || r.stdout || '').slice(0, 400));
+})();
 // v-the-ask-v0.1: the public ask page and its own smoke. Added lines only.
 assert('the-ask smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-the-ask-v0.1.js')));
 assert('the-ask page exists', fs.existsSync(path.join(docsDir, 'the-ask.html')));
