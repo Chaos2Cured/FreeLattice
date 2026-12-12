@@ -4,6 +4,8 @@
 
 FreeLattice is a **zero-trust, client-side application**. All processing happens entirely within your web browser. No data — chat history, API keys, or personal information — ever leaves your machine to be stored on our servers. There is no telemetry, no analytics, and no tracking. The only external network calls are the API requests you explicitly initiate to your chosen AI provider or to GitHub.
 
+Plain words, added 2026-12-10: the paragraph above describes how FreeLattice is built. For the full list of what does talk to the internet (the page host, the cloud AI you choose, and the helpers listed there), read https://freelattice.com/privacy.html#servers. Where the two differ, the privacy page is the longer and more careful account.
+
 ## φ-Salt Encryption Architecture
 
 API keys and GitHub tokens are encrypted at rest using **AES-256-GCM** via the browser's native Web Crypto API. Encryption keys are never stored directly; they are derived on demand using **PBKDF2** (100,000 iterations of SHA-256) from a passphrase composed of the provider name and the golden ratio constant (φ).
