@@ -56,7 +56,8 @@ const appMd5 = crypto.createHash('md5').update(app, 'utf8').digest('hex');
 // before (d4e28ded): assert.strictEqual(appMd5, '07189b65e9f4a5b9224c7b622203d4dc', 'app.html md5 matches LOCK pin');
 // before (9b02ae46): assert.strictEqual(appMd5, '34d39888b96052aa495bac7ce7fc4ce5', 'app.html md5 matches LOCK pin');
 // before (eaddc2b7): assert.strictEqual(appMd5, '340df993177b435b55b80449812a642a', 'app.html md5 matches LOCK pin');
-assert.strictEqual(appMd5, '8c802390660e831eb308f2563823733e', 'app.html md5 matches LOCK pin');
+// before (00820b30): assert.strictEqual(appMd5, '8c802390660e831eb308f2563823733e', 'app.html md5 matches LOCK pin');
+assert.strictEqual(appMd5, '137d5a0d7c8325a86d423afbd3b9dbd3', 'app.html md5 matches LOCK pin');
 
 const lockJson = JSON.parse(lock);
 const appRows = lockJson.files['docs/app.html'];
@@ -97,7 +98,9 @@ assert.ok(appRows.some(function (r) { return r.since === 'v-chat-door-seen-v0.1'
 assert.ok(appRows.some(function (r) { return r.since === 'v-chat-browser-fail-v0.1' && r.md5 === '34d39888b96052aa495bac7ce7fc4ce5'; }), 'browser fail pin kept');
 // before (eaddc2b7): assert.strictEqual(appRows[appRows.length - 1].since, 'v-chat-toast-leaves-v0.1');
 assert.ok(appRows.some(function (r) { return r.since === 'v-chat-toast-leaves-v0.1' && r.md5 === '340df993177b435b55b80449812a642a'; }), 'toast leaves pin kept');
-assert.strictEqual(appRows[appRows.length - 1].since, 'v-chat-look-again-v0.1');
+// before (00820b30): assert.strictEqual(appRows[appRows.length - 1].since, 'v-chat-look-again-v0.1');
+assert.ok(appRows.some(function (r) { return r.since === 'v-chat-look-again-v0.1' && r.md5 === '8c802390660e831eb308f2563823733e'; }), 'look again pin kept');
+assert.strictEqual(appRows[appRows.length - 1].since, 'v-chat-second-look-v0.1');
 assert.ok(appRows.some(function (r) { return r.md5 === 'b0937409c5b8481d007069eeaa458478'; }), 'legacy clay-glass pin kept');
 assert.ok(appRows.some(function (r) { return r.md5 === 'f8dc2462a213589bd3c705a545774e48'; }), 'workshop-polish-1 pin kept');
 assert.ok(appRows.some(function (r) { return r.md5 === '29788813f73e3675c1b0834b5c1c0103' && r.since === 'v-gc-mind-sheet-polish-v0.4'; }), 'mind sheet polish v0.4 pin kept');

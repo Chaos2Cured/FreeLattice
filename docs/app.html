@@ -29326,6 +29326,7 @@ const FlOnboarding = (function() {
   }
 
   function hideToastForVisit() {
+    // before (eaddc2b7): dismissToast held this hide, then wrote fl_ollama_toast_dismissed
     var toast = document.getElementById('flOllamaToast');
     if (toast) toast.classList.remove('fl-toast-show');
     toastDismissed = true;
@@ -32654,6 +32655,7 @@ var _flPlayFailNext = 'welcome';
 var _flPlayEmptyNext = 'cloud';
 var _flPlayHolds = false;
 var _flPlayAgain = false;
+var _flPlaySecondLook = false;
 var FL_PLAY_HOLDS_LINE = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
 var FL_PLAY_AGAIN_LINE = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
 
@@ -33094,10 +33096,15 @@ function flPlayShowBrowserHolds() {
 function flPlayShowLookAgain() {
   var msg = document.getElementById('fl-play-empty-msg');
   var holdBtn = document.getElementById('fl-play-empty-browser');
+  var can = (typeof flPlayCanBrowser === 'function') ? flPlayCanBrowser() : { gpu: false, localOnly: false, show: false };
   _flPlayHolds = false;
   _flPlayAgain = true;
+  if (can.show && !can.localOnly) _flPlayEmptyNext = 'browser';
+  else if (!can.gpu) _flPlayEmptyNext = 'cloud';
+  else _flPlayEmptyNext = 'close';
   if (msg) msg.textContent = FL_PLAY_AGAIN_LINE;
-  if (holdBtn) holdBtn.hidden = true;
+  // before (00820b30): if (holdBtn) holdBtn.hidden = true;
+  if (holdBtn) holdBtn.hidden = false;
   flPlayShow('empty');
 }
 
@@ -33189,6 +33196,9 @@ async function flPlayProbe() {
   _flPlayLastGroups = [];
   _flPlayHolds = false;
   _flPlayAgain = false;
+  if (typeof _flPlaySecondLook === 'undefined') _flPlaySecondLook = false;
+  var secondLook = _flPlaySecondLook;
+  _flPlaySecondLook = false;
   try {
     if (window.FlConnect && typeof FlConnect.scanLocalDoors === 'function') {
       var scanned = await FlConnect.scanLocalDoors({ timeoutMs: 1500 });
@@ -33226,6 +33236,10 @@ async function flPlayProbe() {
     if (typeof flPlayShowLookAgain === 'function' && typeof flPlayPermNow === 'function') {
       var mainPerm = await flPlayPermNow();
       if (mainPerm !== 'denied') {
+        if (secondLook && typeof flPlayGoNextEmpty === 'function') {
+          flPlayGoNextEmpty();
+          return;
+        }
         flPlayShowLookAgain();
         return;
       }
@@ -33268,6 +33282,10 @@ async function flPlayProbe() {
     // before (eaddc2b7): if (againPerm !== 'denied' && againPerm !== 'prompt' && againPerm !== 'granted') {
     var againPerm = (typeof flPlayPermNow === 'function') ? await flPlayPermNow() : 'unsupported';
     if (againPerm !== 'denied') {
+      if (secondLook && typeof flPlayGoNextEmpty === 'function') {
+        flPlayGoNextEmpty();
+        return;
+      }
       flPlayShowLookAgain();
       return;
     }
@@ -33371,6 +33389,7 @@ async function flPlayYes() {
     }
     if (_flPlayAgain) {
       _flPlayAgain = false;
+      _flPlaySecondLook = true;
       await flPlayProbe();
       return;
     }

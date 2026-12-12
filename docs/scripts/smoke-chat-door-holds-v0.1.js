@@ -94,6 +94,7 @@ function boot(permState, groups, scanThrows) {
     _flPlayEmptyNext: 'cloud',
     _flPlayHolds: false,
     _flPlayAgain: false,
+    _flPlaySecondLook: false,
     FL_PLAY_HOLDS_LINE: HOLDS,
     FL_PLAY_AGAIN_LINE: 'I could not find a mind on this computer yet. If one is running, press Yes again.',
     queries: queries,
@@ -122,6 +123,10 @@ function boot(permState, groups, scanThrows) {
     'function flPlayShowBrowserHolds()',
     'function flPlayShowLookAgain()',
     'async function flPlayPermNow()',
+    'function flPlayBrowserSizeWords()',
+    'function flPlayShowBrowser()',
+    'function flPlaySetOpen(open)',
+    'function flPlayGoNextEmpty()',
     'function flPlayRouteFromGroups(groups)',
     'function flPlayFillFound(model)',
     'async function flPlayProbe()',
@@ -168,25 +173,31 @@ const oneMind = [{ port: 11434, shape: 'tags', models: ['llama3.2'], blocked: fa
   await prompt.flPlayProbe();
   assert.strictEqual(prompt.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'an empty prompt asks to look again');
   assert.ok(prompt.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1, 'a prompt is not called a denial');
-  assert.strictEqual(prompt.document.nodes['fl-play-empty-browser'].hidden, true);
+  // before (00820b30): assert.strictEqual(prompt.document.nodes['fl-play-empty-browser'].hidden, true);
+  assert.strictEqual(prompt.document.nodes['fl-play-empty-browser'].hidden, false, 'look-again keeps the browser mind visible');
   assert.strictEqual(prompt._flPlayAgain, true);
   const promptBefore = prompt.scans.n;
   await prompt.flPlayYes();
   assert.ok(prompt.scans.n === promptBefore + 1, 'Yes looks again after an empty prompt');
+  assert.strictEqual(prompt._flPlayStep, 'cloud', 'a second empty look with no WebGPU opens the key door');
+  assert.strictEqual(prompt._flPlayAgain, false);
 
   const unsupported = boot('unsupported', [], false);
   await unsupported.flPlayProbe();
   // before (eaddc2b7): assert.ok(unsupported.document.nodes['fl-play-empty-msg'].textContent.indexOf('Try a cloud mind instead?') !== -1);
   assert.strictEqual(unsupported.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'an empty look with no permission API asks to look again');
   assert.ok(unsupported.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1);
-  assert.strictEqual(unsupported.document.nodes['fl-play-empty-browser'].hidden, true);
+  // before (00820b30): assert.strictEqual(unsupported.document.nodes['fl-play-empty-browser'].hidden, true);
+  assert.strictEqual(unsupported.document.nodes['fl-play-empty-browser'].hidden, false, 'look-again keeps the browser mind visible');
   assert.strictEqual(unsupported._flPlayAgain, true);
 
   const grantedEmpty = boot('granted', [], false);
   await grantedEmpty.flPlayProbe();
   assert.strictEqual(grantedEmpty.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'an empty granted look asks to look again');
   assert.ok(grantedEmpty.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1);
+  assert.strictEqual(grantedEmpty.document.nodes['fl-play-empty-browser'].hidden, false, 'a granted empty look keeps the browser mind visible');
 
+  // before (eaddc2b7): const AGAIN = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
   const webkit = boot('unsupported', [], true);
   webkit._probeState = '2c';
   await webkit.flPlayProbe();
@@ -214,6 +225,29 @@ const oneMind = [{ port: 11434, shape: 'tags', models: ['llama3.2'], blocked: fa
   down._probeState = '2d';
   await down.flPlayProbe();
   assert.ok(down.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1, 'nothing running is not called a held door');
+
+  const student = boot('granted', [], false);
+  student.navigator.gpu = {};
+  await student.flPlayProbe();
+  assert.strictEqual(student.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'a student with WebGPU and nothing running is asked to look again');
+  assert.strictEqual(student.document.nodes['fl-play-empty-browser'].hidden, false, 'that look-again keeps the browser mind visible');
+  assert.strictEqual(student._flPlayEmptyNext, 'browser');
+  assert.strictEqual(student._flPlayStep, 'empty');
+  const studentBefore = student.scans.n;
+  await student.flPlayYes();
+  assert.ok(student.scans.n === studentBefore + 1, 'the first Yes looks again');
+  assert.strictEqual(student._flPlayStep, 'browser', 'a second empty look opens the browser mind');
+  assert.strictEqual(student._flPlayAgain, false);
+
+  const foundLater = boot('granted', [], false);
+  foundLater.navigator.gpu = {};
+  await foundLater.flPlayProbe();
+  foundLater.FlConnect.scanLocalDoors = function () {
+    foundLater.scans.n += 1;
+    return Promise.resolve({ groups: oneMind });
+  };
+  await foundLater.flPlayYes();
+  assert.strictEqual(foundLater._flPlayStep, 'found', 'a second look that finds a mind shows that mind');
 
   console.log('SMOKE_OK chat-door-holds v0.1');
 })().catch(function (err) {

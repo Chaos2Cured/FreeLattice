@@ -84,6 +84,7 @@ function runCase(opts) {
   // before (d4e28ded): assert.strictEqual(typeof classicMiss.window.webllm.CreateMLCEngine, 'function');
   assert.strictEqual(typeof imported.window.webllm.CreateMLCEngine, 'function');
 
+  // before (d4e28ded): const classicHit = await runCase({ setOn: { 'lib/web-llm.min.js': { CreateMLCEngine: function () { return 'from-tag'; } } } });
   const classicHit = await runCase({
     importFail: true,
     setOn: { 'lib/web-llm.min.js': { CreateMLCEngine: function () { return 'from-tag'; } } }
