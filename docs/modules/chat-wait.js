@@ -5,7 +5,8 @@
   'use strict';
   var KEY = 'fl_chatHistory';
   var WORDS = {
-    waiting: 'Waiting for a mind. Connect one in Settings and I will answer this.',
+    // before (2bf91297): waiting: 'Waiting for a mind. Connect one in Settings and I will answer this.',
+    waiting: 'Waiting for a mind. Tap \uD83C\uDF3F Connect below and I will answer this.',
     connect: 'Connect a mind',
     ask: 'Send it now?',
     send: 'Send',
@@ -41,6 +42,8 @@
     try { storage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
   }
   function openConnect() {
+    // before (2bf91297): try { if (root.FlConnect && typeof root.FlConnect.open === 'function') { root.FlConnect.open(); return; } } catch (e) {}
+    try { if (typeof root.flOpenConnectPlay === 'function') { root.flOpenConnectPlay('door'); return; } } catch (eDoor) {}
     try { if (root.FlConnect && typeof root.FlConnect.open === 'function') { root.FlConnect.open(); return; } } catch (e) {}
     try { if (typeof root.switchTab === 'function') { root.switchTab('connect'); return; } } catch (e) {}
     try { if (typeof root.showQuickConnect === 'function') root.showQuickConnect(); } catch (e) {}
@@ -125,6 +128,15 @@
     chat.appendChild(bubble);
     chat.appendChild(note);
     chat.appendChild(connectBtn);
+    try {
+      if (note && typeof note.scrollIntoView === 'function') {
+        var waitMotion = 'auto';
+        try {
+          if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) waitMotion = 'auto';
+        } catch (eMotion) {}
+        note.scrollIntoView({ block: 'center', behavior: waitMotion });
+      }
+    } catch (eScroll) {}
     if (state && Array.isArray(state.chatHistory)) state.chatHistory.push({ role: 'user', content: text });
     if (storage && storage.getItem && storage.setItem) {
       var arr = readList(storage);

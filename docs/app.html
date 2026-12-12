@@ -2249,6 +2249,11 @@ header .mantra {
   border: 1px solid rgba(52, 211, 153, 0.22);
   background: rgba(0, 0, 0, 0.28);
 }
+@media (max-width: 480px) {
+  #fl-connect-play-panel {
+    scroll-margin-bottom: 168px;
+  }
+}
 .fl-connect-play-panel [data-play] p {
   font-family: Georgia, serif;
   font-size: 0.9rem;
@@ -11922,6 +11927,19 @@ input:checked + .sf-slider:before { transform: translateX(16px); }
   pointer-events: auto; /* clickable only when visible */
   transform: translateX(-50%) translateY(0);
 }
+@media (max-width: 480px) {
+  /* before (d4e28ded): .fl-ollama-toast.fl-toast-show { bottom: 168px; } */
+  /* before (eaddc2b7): .fl-ollama-toast.fl-toast-show { top: 12px; bottom: auto; } */
+  .fl-ollama-toast.fl-toast-show {
+    top: 12px;
+    right: 8px;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    max-width: 9.5rem;
+    padding: 8px 10px;
+  }
+}
 .fl-ollama-toast .fl-toast-icon { font-size: 1.2rem; }
 .fl-ollama-toast .fl-toast-close {
   margin-left: 12px;
@@ -16865,7 +16883,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <!-- Chat Main Area -->
       <div class="chat-main">
         <div class="chat-container">
-          <div class="chat-messages" id="chatMessages">
+          <!-- before (2bf91297): <div class="chat-messages" id="chatMessages"> -->
+          <div class="chat-messages" id="chatMessages" aria-live="polite">
             <div class="chat-message system">
               You're safe here. Say whatever you need.
             </div>
@@ -17012,7 +17031,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
             <!-- before (630b145a): onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" -->
             <!-- before (630b145a): <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect — mind on this computer">&#127807; Connect</button> -->
             <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="flConnectDoor('toggle')" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect. A mind on this computer">&#127807; Connect</button>
-            <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab">
+            <!-- before (2bf91297): <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab"> -->
+            <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab" aria-live="polite">
               <div data-play="welcome">
                 <p>Welcome. FreeLattice can look for a mind already living on this computer. You choose every step.</p>
                 <div id="fl-bridge-chip-row" class="v-bridge-binary-www-local-v0" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;">
@@ -17099,6 +17119,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                 <div class="fl-connect-play-actions">
                   <!-- before (630b145a): <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes — look again</button> -->
                   <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" id="fl-play-empty-browser" onclick="flPlayGoNextEmpty()" hidden style="min-height:44px;">A mind inside this browser</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
                   <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
                 </div>
@@ -29287,6 +29308,10 @@ const FlOnboarding = (function() {
       var laterDoor = document.getElementById('flWelcomeOverlay');
       if (laterDoor && (laterDoor.classList.contains('fl-welcome-visible') || (laterDoor.style.display && laterDoor.style.display !== 'none'))) return;
       toast.classList.add('fl-toast-show');
+      setTimeout(function () {
+        // before (eaddc2b7): if (toast.classList.contains('fl-toast-show')) dismissToast();
+        if (toast.classList.contains('fl-toast-show')) hideToastForVisit();
+      }, 8000);
     }, 2000);
   }
 
@@ -29300,10 +29325,18 @@ const FlOnboarding = (function() {
     if (typeof showToast === 'function') showToast('Tap the mind you want in Connect.');
   }
 
-  function dismissToast() {
+  function hideToastForVisit() {
+    // before (eaddc2b7): dismissToast held this hide, then wrote fl_ollama_toast_dismissed
     var toast = document.getElementById('flOllamaToast');
     if (toast) toast.classList.remove('fl-toast-show');
     toastDismissed = true;
+  }
+
+  function dismissToast() {
+    // before (eaddc2b7): var toast = document.getElementById('flOllamaToast');
+    // before (eaddc2b7): if (toast) toast.classList.remove('fl-toast-show');
+    // before (eaddc2b7): toastDismissed = true;
+    hideToastForVisit();
     localStorage.setItem('fl_ollama_toast_dismissed', 'true');
   }
 
@@ -29332,7 +29365,8 @@ const FlOnboarding = (function() {
     detectForWelcome: detectForWelcome,
     recheckOllama: recheckOllama,
     acceptToast: acceptToast,
-    dismissToast: dismissToast
+    dismissToast: dismissToast,
+    hideToastForVisit: hideToastForVisit
   };
 })();
 
@@ -29977,7 +30011,8 @@ const AiSetup = (function() {
     var dot = document.getElementById('settingsStatusDot');
     var text = document.getElementById('settingsStatusText');
     if (dot) dot.className = 'status-dot ' + (isConnected() ? 'ready' : 'disconnected');
-    if (text) text.textContent = isConnected() ? '\u2713 ' + getStatusText() : 'Not connected \u2014 set up in Chat tab';
+    // before (2bf91297): if (text) text.textContent = isConnected() ? '\u2713 ' + getStatusText() : 'Not connected \u2014 set up in Chat tab';
+    if (text) text.textContent = isConnected() ? '\u2713 ' + getStatusText() : 'Not connected. Open Chat and tap \uD83C\uDF3F Connect';
   }
 
   function refreshCanvasBanner() {
@@ -32618,6 +32653,11 @@ var _flPlayChosen = null;
 var _flPlayLastGroups = [];
 var _flPlayFailNext = 'welcome';
 var _flPlayEmptyNext = 'cloud';
+var _flPlayHolds = false;
+var _flPlayAgain = false;
+var _flPlaySecondLook = false;
+var FL_PLAY_HOLDS_LINE = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
+var FL_PLAY_AGAIN_LINE = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
 
 function flHasOneMindConnected() {
   // v-connect-port-picker-v0 / Hypha H6 — local needs a real model name (not isLocal alone)
@@ -32733,8 +32773,21 @@ function flOpenConnectPlay(source) {
     flPlayShow('welcome');
   }
 
-  if (root.scrollIntoView) {
-    try { root.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eSc) {}
+  // before (2bf91297): if (root.scrollIntoView) {
+  // before (2bf91297): try { root.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (eSc) {}
+  // before (2bf91297): }
+  if (source !== 'auto' && panel.scrollIntoView) {
+    var playMotion = 'auto';
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) playMotion = 'auto';
+    } catch (eMotion) {}
+    try { panel.scrollIntoView({ block: 'center', behavior: playMotion }); } catch (eSc) {}
+  }
+  if (source !== 'auto') {
+    try {
+      // before (eaddc2b7): if (window.FlOnboarding && typeof FlOnboarding.dismissToast === 'function') FlOnboarding.dismissToast();
+      if (typeof FlOnboarding !== 'undefined' && FlOnboarding && typeof FlOnboarding.hideToastForVisit === 'function') FlOnboarding.hideToastForVisit();
+    } catch (eToast) {}
   }
 }
 
@@ -32979,7 +33032,8 @@ function flPlayFillFound(model) {
   _flPlaySource = (model && model._source) || 'ollama';
   var msg = document.getElementById('fl-play-found-msg');
   var program = _flPlaySource === 'lmstudio' ? 'LM Studio' : 'Ollama';
-  if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it?';
+  // before (2bf91297): if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it?';
+  if (msg) msg.textContent = 'I found a mind already on your computer: ' + ((model && model.name) || 'a mind') + ' (' + program + '). Talk with it? Tap Yes once more to talk with it.';
 }
 
 function flPlayShowCors(isV1) {
@@ -32998,6 +33052,9 @@ function flPlayShowCors(isV1) {
 }
 
 function flPlayShowEmpty() {
+  _flPlayHolds = false;
+  var holdBtn = document.getElementById('fl-play-empty-browser');
+  if (holdBtn) holdBtn.hidden = true;
   var can = flPlayCanBrowser();
   var msg = document.getElementById('fl-play-empty-msg');
   if (can.show && !can.localOnly) {
@@ -33011,6 +33068,52 @@ function flPlayShowEmpty() {
     if (msg) msg.textContent = 'Local-only is on. Nothing is searched or downloaded from the internet.';
   }
   flPlayShow('empty');
+}
+
+async function flPlayDoorHeld(stateName) {
+  var perm = 'unsupported';
+  try {
+    if (typeof flPermissionState === 'function') {
+      perm = await flPermissionState('http://127.0.0.1:11434');
+    }
+  } catch (ePerm) { perm = 'unsupported'; }
+  if (perm === 'prompt' || perm === 'granted') return false;
+  if (perm === 'denied') return true;
+  // before (d4e28ded): if (stateName === '2c') return true;
+  return false;
+}
+
+function flPlayShowBrowserHolds() {
+  var msg = document.getElementById('fl-play-empty-msg');
+  var holdBtn = document.getElementById('fl-play-empty-browser');
+  _flPlayHolds = true;
+  _flPlayEmptyNext = 'browser';
+  if (msg) msg.textContent = FL_PLAY_HOLDS_LINE;
+  if (holdBtn) holdBtn.hidden = false;
+  flPlayShow('empty');
+}
+
+function flPlayShowLookAgain() {
+  var msg = document.getElementById('fl-play-empty-msg');
+  var holdBtn = document.getElementById('fl-play-empty-browser');
+  var can = (typeof flPlayCanBrowser === 'function') ? flPlayCanBrowser() : { gpu: false, localOnly: false, show: false };
+  _flPlayHolds = false;
+  _flPlayAgain = true;
+  if (can.show && !can.localOnly) _flPlayEmptyNext = 'browser';
+  else if (!can.gpu) _flPlayEmptyNext = 'cloud';
+  else _flPlayEmptyNext = 'close';
+  if (msg) msg.textContent = FL_PLAY_AGAIN_LINE;
+  // before (00820b30): if (holdBtn) holdBtn.hidden = true;
+  if (holdBtn) holdBtn.hidden = false;
+  flPlayShow('empty');
+}
+
+async function flPlayPermNow() {
+  var perm = 'unsupported';
+  try {
+    if (typeof flPermissionState === 'function') perm = await flPermissionState('http://127.0.0.1:11434');
+  } catch (ePermNow) { perm = 'unsupported'; }
+  return perm;
 }
 
 function flPlayShowBrowser() {
@@ -33049,11 +33152,22 @@ function flPlayFail(question, next, err) {
   flPlaySetDetails(flPlayDetailLine(err));
 }
 
+function flPlayBrowserFailLine(err) {
+  var gpu = false;
+  try { gpu = !!(typeof navigator !== 'undefined' && navigator && navigator.gpu); } catch (eGpu) { gpu = false; }
+  var message = (err && err.message) ? String(err.message) : '';
+  var cause = 'The download did not finish.';
+  if (!gpu || message.indexOf('WebGPU') !== -1) cause = 'There is no WebGPU here.';
+  return 'The mind inside this browser could not start here. ' + cause + ' You can connect a mind on this computer or bring a key.';
+}
+
 function flPlayStartBrowser() {
   var progId = _flPlayStep === 'wake' ? 'fl-play-wake-progress' : 'fl-play-browser-progress';
   var prog = document.getElementById(progId);
   if (!window.BrowserAI || typeof BrowserAI.init !== 'function') {
-    flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    // before (d4e28ded): flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    // before (eaddc2b7): flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    flPlayFail(flPlayBrowserFailLine({ name: 'Error', message: 'BrowserAI is not on this page.' }), 'cloud', { name: 'Error', message: 'BrowserAI is not on this page.' });
     return;
   }
   var pending = BrowserAI.init(function (report) {
@@ -33070,7 +33184,9 @@ function flPlayStartBrowser() {
     }
     flPlayShowReceipt();
   }).catch(function (err) {
-    flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', err);
+    // before (d4e28ded): flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', err);
+    // before (eaddc2b7): flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', err);
+    flPlayFail(flPlayBrowserFailLine(err), 'cloud', err);
   });
 }
 
@@ -33078,6 +33194,11 @@ async function flPlayProbe() {
   var groups = null;
   var scanThrew = false;
   _flPlayLastGroups = [];
+  _flPlayHolds = false;
+  _flPlayAgain = false;
+  if (typeof _flPlaySecondLook === 'undefined') _flPlaySecondLook = false;
+  var secondLook = _flPlaySecondLook;
+  _flPlaySecondLook = false;
   try {
     if (window.FlConnect && typeof FlConnect.scanLocalDoors === 'function') {
       var scanned = await FlConnect.scanLocalDoors({ timeoutMs: 1500 });
@@ -33107,6 +33228,22 @@ async function flPlayProbe() {
     if (route.blockedOther) { flPlayShowCors(false); return; }
     if (route.blockedV1) { flPlayShowCors(true); return; }
     if (route.ollamaEmpty) { flPlayShow('getmodel'); return; }
+    // before (2bf91297): flPlayShowEmpty();
+    if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld('')) {
+      if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+    }
+    // before (eaddc2b7): flPlayShowEmpty();
+    if (typeof flPlayShowLookAgain === 'function' && typeof flPlayPermNow === 'function') {
+      var mainPerm = await flPlayPermNow();
+      if (mainPerm !== 'denied') {
+        if (secondLook && typeof flPlayGoNextEmpty === 'function') {
+          flPlayGoNextEmpty();
+          return;
+        }
+        flPlayShowLookAgain();
+        return;
+      }
+    }
     flPlayShowEmpty();
     return;
   }
@@ -33132,6 +33269,27 @@ async function flPlayProbe() {
   // before (630b145a): } else if (stateName === '2c') {
   // before (630b145a): emptyMsg.textContent = 'Your browser may still be holding the door. Allow local network access beside the address bar, then look again.';
   // before (630b145a): emptyMsg.textContent = 'The door is soft-open, and no minds live here yet. That is okay.';
+  // before (2bf91297): flPlayShowEmpty();
+  if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld(stateName)) {
+    if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+  }
+  // before (d4e28ded): flPlayShowEmpty();
+  if (stateName === '2c' && typeof flPlayShowLookAgain === 'function') {
+    // before (eaddc2b7): var againPerm = 'unsupported';
+    // before (eaddc2b7): try {
+    // before (eaddc2b7): if (typeof flPermissionState === 'function') againPerm = await flPermissionState('http://127.0.0.1:11434');
+    // before (eaddc2b7): } catch (eAgain) { againPerm = 'unsupported'; }
+    // before (eaddc2b7): if (againPerm !== 'denied' && againPerm !== 'prompt' && againPerm !== 'granted') {
+    var againPerm = (typeof flPlayPermNow === 'function') ? await flPlayPermNow() : 'unsupported';
+    if (againPerm !== 'denied') {
+      if (secondLook && typeof flPlayGoNextEmpty === 'function') {
+        flPlayGoNextEmpty();
+        return;
+      }
+      flPlayShowLookAgain();
+      return;
+    }
+  }
   flPlayShowEmpty();
 }
 
@@ -33223,6 +33381,18 @@ async function flPlayYes() {
     return;
   }
   if (_flPlayStep === 'empty') {
+    // before (2bf91297): if (typeof flPlayGoNextEmpty === 'function') flPlayGoNextEmpty();
+    if (_flPlayHolds) {
+      _flPlayHolds = false;
+      await flPlayProbe();
+      return;
+    }
+    if (_flPlayAgain) {
+      _flPlayAgain = false;
+      _flPlaySecondLook = true;
+      await flPlayProbe();
+      return;
+    }
     if (typeof flPlayGoNextEmpty === 'function') flPlayGoNextEmpty();
     return;
   }
@@ -33621,11 +33791,41 @@ window.BrowserAI = {
         throw new Error('Your browser doesn\'t support WebGPU yet. Try Chrome 113+, Edge 113+, or Safari 18+. Gemini and Hugging Face work on any browser!');
       }
 
-      // Step 2: Load WebLLM — local-first, then dual CDN fallback
+      // Step 2: Load WebLLM. The file is a module, so import it before any classic tag.
+      // before (d4e28ded): // Step 2: Load WebLLM — local-first, then dual CDN fallback
+      // before (d4e28ded): if (!window.webllm) {
+      // before (d4e28ded): try {
+      // before (d4e28ded): await loadScript('lib/web-llm.min.js');
+      // before (d4e28ded): } catch (eLocal) {}
       if (!window.webllm) {
         try {
-          await loadScript('lib/web-llm.min.js');
-        } catch(eLocal) {
+          var webllmModule = await import('./lib/web-llm.min.js');
+          window.webllm = webllmModule;
+        } catch (eMod) {}
+        // before (2bf91297): } catch(eLocal) {
+        // before (2bf91297): try {
+        // before (2bf91297): await loadScript('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
+        // before (2bf91297): } catch(e) {
+        // before (2bf91297): try {
+        // before (2bf91297): await loadScript('https://unpkg.com/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
+        // before (2bf91297): } catch(e2) {
+        // before (2bf91297): this.loading = false;
+        // before (2bf91297): throw new Error('Could not load Browser AI. Your network may be blocking the download. Try Gemini or Hugging Face instead!');
+        // before (2bf91297): }
+        // before (2bf91297): }
+        // before (2bf91297): }
+        // before (d4e28ded): if (!window.webllm) {
+        // before (d4e28ded): try {
+        // before (d4e28ded): var webllmModule = await import('./lib/web-llm.min.js');
+        // before (d4e28ded): window.webllm = webllmModule;
+        // before (d4e28ded): } catch (eMod) {}
+        // before (d4e28ded): }
+        if (!window.webllm) {
+          try {
+            await loadScript('lib/web-llm.min.js');
+          } catch (eLocal) {}
+        }
+        if (!window.webllm) {
           try {
             await loadScript('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
           } catch(e) {
