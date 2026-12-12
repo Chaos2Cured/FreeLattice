@@ -23,7 +23,10 @@ assert.ok(appLive.indexOf('id="fl-connect-play-panel" hidden role="region" aria-
 assert.ok(appLive.indexOf("source !== 'auto' && panel.scrollIntoView") !== -1, 'a person tap scrolls the door');
 assert.ok(appLive.indexOf("panel.scrollIntoView({ block: 'center', behavior: playMotion })") !== -1, 'the door scroll is instant');
 assert.ok(/@media \(max-width: 480px\) \{\s*#fl-connect-play-panel \{\s*scroll-margin-bottom: 168px;/.test(appLive), 'narrow screens keep the door above the composer');
-assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*bottom: 168px;/.test(appLive), 'a shown toast sits above the composer');
+// before (d4e28ded): assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*bottom: 168px;/.test(appLive), 'a shown toast sits above the composer');
+assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*top: 12px;\s*bottom: auto;/.test(appLive), 'a shown toast sits at the top on a narrow screen');
+assert.ok(/setTimeout\(function \(\) \{\s*if \(toast\.classList\.contains\('fl-toast-show'\)\) dismissToast\(\);\s*\}, 8000\);/.test(appLive), 'the toast dismisses itself and does not connect');
+assert.ok(appLive.indexOf("if (source !== 'auto')") !== -1 && appLive.indexOf('FlOnboarding.dismissToast') !== -1, 'a tap on the door dismisses the toast');
 assert.ok(appLive.indexOf('opacity: 0;') !== -1, 'a hidden toast stays hidden');
 assert.ok(appLive.indexOf('Tap Yes once more to talk with it.') !== -1, 'one mind says there is a second Yes');
 assert.ok(appLive.indexOf('Not connected. Open Chat and tap \\uD83C\\uDF3F Connect') !== -1, 'Settings names the Chat door');

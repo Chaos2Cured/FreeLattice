@@ -46,7 +46,8 @@
   // before (68c4ccda): var MANIFEST_SHA256 = '632c57dc21e9bbb1178a2bdf732fc1ac114acf73bbe38d87a1c85246a271131e';
   // before (630b145a): var MANIFEST_SHA256 = '5124aed2e389f97ffef54dcfe4d337c4eab7e13551478a2e7ca66883d2a11000';
   // before (f99ea3db): var MANIFEST_SHA256 = '220566454be730988c5b5dc61b5f48110483d5cfbaacbef0855b4898a59c9ba7';
-  // before (2bf91297): var MANIFEST_SHA256 = 'e3c244d845736c09b3f45a745ae609aadcfb645a05174ecb1cf35fefbbcce16f';
+  // before (d4e28ded): // before (2bf91297): var MANIFEST_SHA256 = 'e3c244d845736c09b3f45a745ae609aadcfb645a05174ecb1cf35fefbbcce16f';
+  // before (2bf91297): var MANIFEST_SHA256 = 'e3c244d845736c09b3f45a745ae609aadcfb645a05174ecb1cf35fefbbcce16f'; // spores-manifest-pin
   var MANIFEST_SHA256 = 'd3aaac5c5c68efe7c1722f4aef7bb705c4f32f97c89d6ca1a8327cf798dac605'; // spores-manifest-pin
   var RECEIPT_KEY = 'fl_sporeReceipts';
   var OFF_KEY = 'fl_spores';

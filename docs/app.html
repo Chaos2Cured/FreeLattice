@@ -11928,8 +11928,10 @@ input:checked + .sf-slider:before { transform: translateX(16px); }
   transform: translateX(-50%) translateY(0);
 }
 @media (max-width: 480px) {
+  /* before (d4e28ded): .fl-ollama-toast.fl-toast-show { bottom: 168px; } */
   .fl-ollama-toast.fl-toast-show {
-    bottom: 168px;
+    top: 12px;
+    bottom: auto;
   }
 }
 .fl-ollama-toast .fl-toast-icon { font-size: 1.2rem; }
@@ -29300,6 +29302,9 @@ const FlOnboarding = (function() {
       var laterDoor = document.getElementById('flWelcomeOverlay');
       if (laterDoor && (laterDoor.classList.contains('fl-welcome-visible') || (laterDoor.style.display && laterDoor.style.display !== 'none'))) return;
       toast.classList.add('fl-toast-show');
+      setTimeout(function () {
+        if (toast.classList.contains('fl-toast-show')) dismissToast();
+      }, 8000);
     }, 2000);
   }
 
@@ -32760,6 +32765,11 @@ function flOpenConnectPlay(source) {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) playMotion = 'auto';
     } catch (eMotion) {}
     try { panel.scrollIntoView({ block: 'center', behavior: playMotion }); } catch (eSc) {}
+  }
+  if (source !== 'auto') {
+    try {
+      if (window.FlOnboarding && typeof FlOnboarding.dismissToast === 'function') FlOnboarding.dismissToast();
+    } catch (eToast) {}
   }
 }
 

@@ -67,10 +67,14 @@ if (res.missing.length) {
 var text = JSON.stringify(res.manifest, null, 1) + '\n';
 var pin = crypto.createHash('sha256').update(text).digest('hex');
 var sporesJs = path.join(docs, 'modules', 'spores.js');
-var pinRe = /var MANIFEST_SHA256 = '[0-9a-f]{64}'; \/\/ spores-manifest-pin/;
+// before (d4e28ded): var pinRe = /var MANIFEST_SHA256 = '[0-9a-f]{64}'; \/\/ spores-manifest-pin/;
+var pinRe = /(^|\n)([ \t]*)var MANIFEST_SHA256 = '[0-9a-f]{64}'; \/\/ spores-manifest-pin/;
 var js = fs.existsSync(sporesJs) ? fs.readFileSync(sporesJs, 'utf8') : '';
 if (!pinRe.test(js)) { console.error('no spores-manifest-pin line in ' + sporesJs); process.exit(3); }
-var pinnedJs = js.replace(pinRe, "var MANIFEST_SHA256 = '" + pin + "'; // spores-manifest-pin");
+// before (d4e28ded): var pinnedJs = js.replace(pinRe, "var MANIFEST_SHA256 = '" + pin + "'; // spores-manifest-pin");
+var pinnedJs = js.replace(pinRe, function (m, lead, indent) {
+  return lead + indent + "var MANIFEST_SHA256 = '" + pin + "'; // spores-manifest-pin";
+});
 if (checkOnly) {
   var have = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   if (have !== text) { console.error('spores manifest is out of date: run node scripts/make-spores-manifest.js'); process.exit(1); }
