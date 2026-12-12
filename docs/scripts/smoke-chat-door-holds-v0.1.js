@@ -92,7 +92,9 @@ function boot(permState, groups, scanThrows) {
     _flPlayFailNext: 'welcome',
     _flPlayEmptyNext: 'cloud',
     _flPlayHolds: false,
+    _flPlayAgain: false,
     FL_PLAY_HOLDS_LINE: HOLDS,
+    FL_PLAY_AGAIN_LINE: 'I could not find a mind on this computer yet. If one is running, press Yes again.',
     queries: queries,
     scans: scans
   };
@@ -117,6 +119,7 @@ function boot(permState, groups, scanThrows) {
     'function flPlayShowEmpty()',
     'async function flPlayDoorHeld(stateName)',
     'function flPlayShowBrowserHolds()',
+    'function flPlayShowLookAgain()',
     'function flPlayRouteFromGroups(groups)',
     'function flPlayFillFound(model)',
     'async function flPlayProbe()',
@@ -169,10 +172,22 @@ const oneMind = [{ port: 11434, shape: 'tags', models: ['llama3.2'], blocked: fa
   assert.ok(unsupported.document.nodes['fl-play-empty-msg'].textContent.indexOf('Try a cloud mind instead?') !== -1);
   assert.strictEqual(unsupported.document.nodes['fl-play-empty-browser'].hidden, true);
 
+  const AGAIN = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
   const webkit = boot('unsupported', [], true);
   webkit._probeState = '2c';
   await webkit.flPlayProbe();
-  assert.strictEqual(webkit.document.nodes['fl-play-empty-msg'].textContent, HOLDS, 'a browser gate with no permission still says the door is held');
+  // before (d4e28ded): assert.strictEqual(webkit.document.nodes['fl-play-empty-msg'].textContent, HOLDS, 'a browser gate with no permission still says the door is held');
+  assert.strictEqual(webkit.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'a slow look with no permission API is not called a held door');
+  assert.ok(webkit.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1);
+  assert.strictEqual(webkit._flPlayAgain, true);
+  const slowBefore = webkit.scans.n;
+  await webkit.flPlayYes();
+  assert.ok(webkit.scans.n === slowBefore + 1, 'Yes looks again after a slow miss');
+
+  const deniedSlow = boot('denied', [], true);
+  deniedSlow._probeState = '2c';
+  await deniedSlow.flPlayProbe();
+  assert.strictEqual(deniedSlow.document.nodes['fl-play-empty-msg'].textContent, HOLDS, 'a real denial still says the door is held');
 
   const webkitOpen = boot('granted', [], true);
   webkitOpen._probeState = '2c';

@@ -32633,7 +32633,9 @@ var _flPlayLastGroups = [];
 var _flPlayFailNext = 'welcome';
 var _flPlayEmptyNext = 'cloud';
 var _flPlayHolds = false;
+var _flPlayAgain = false;
 var FL_PLAY_HOLDS_LINE = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
+var FL_PLAY_AGAIN_LINE = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
 
 function flHasOneMindConnected() {
   // v-connect-port-picker-v0 / Hypha H6 — local needs a real model name (not isLocal alone)
@@ -33049,7 +33051,7 @@ async function flPlayDoorHeld(stateName) {
   } catch (ePerm) { perm = 'unsupported'; }
   if (perm === 'prompt' || perm === 'granted') return false;
   if (perm === 'denied') return true;
-  if (stateName === '2c') return true;
+  // before (d4e28ded): if (stateName === '2c') return true;
   return false;
 }
 
@@ -33060,6 +33062,16 @@ function flPlayShowBrowserHolds() {
   _flPlayEmptyNext = 'browser';
   if (msg) msg.textContent = FL_PLAY_HOLDS_LINE;
   if (holdBtn) holdBtn.hidden = false;
+  flPlayShow('empty');
+}
+
+function flPlayShowLookAgain() {
+  var msg = document.getElementById('fl-play-empty-msg');
+  var holdBtn = document.getElementById('fl-play-empty-browser');
+  _flPlayHolds = false;
+  _flPlayAgain = true;
+  if (msg) msg.textContent = FL_PLAY_AGAIN_LINE;
+  if (holdBtn) holdBtn.hidden = true;
   flPlayShow('empty');
 }
 
@@ -33103,7 +33115,8 @@ function flPlayStartBrowser() {
   var progId = _flPlayStep === 'wake' ? 'fl-play-wake-progress' : 'fl-play-browser-progress';
   var prog = document.getElementById(progId);
   if (!window.BrowserAI || typeof BrowserAI.init !== 'function') {
-    flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    // before (d4e28ded): flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', { name: 'Error', message: 'BrowserAI is not on this page.' });
     return;
   }
   var pending = BrowserAI.init(function (report) {
@@ -33120,7 +33133,8 @@ function flPlayStartBrowser() {
     }
     flPlayShowReceipt();
   }).catch(function (err) {
-    flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', err);
+    // before (d4e28ded): flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', err);
+    flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', err);
   });
 }
 
@@ -33129,6 +33143,7 @@ async function flPlayProbe() {
   var scanThrew = false;
   _flPlayLastGroups = [];
   _flPlayHolds = false;
+  _flPlayAgain = false;
   try {
     if (window.FlConnect && typeof FlConnect.scanLocalDoors === 'function') {
       var scanned = await FlConnect.scanLocalDoors({ timeoutMs: 1500 });
@@ -33190,6 +33205,17 @@ async function flPlayProbe() {
   // before (2bf91297): flPlayShowEmpty();
   if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld(stateName)) {
     if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+  }
+  // before (d4e28ded): flPlayShowEmpty();
+  if (stateName === '2c' && typeof flPlayShowLookAgain === 'function') {
+    var againPerm = 'unsupported';
+    try {
+      if (typeof flPermissionState === 'function') againPerm = await flPermissionState('http://127.0.0.1:11434');
+    } catch (eAgain) { againPerm = 'unsupported'; }
+    if (againPerm !== 'denied' && againPerm !== 'prompt' && againPerm !== 'granted') {
+      flPlayShowLookAgain();
+      return;
+    }
   }
   flPlayShowEmpty();
 }
@@ -33285,6 +33311,11 @@ async function flPlayYes() {
     // before (2bf91297): if (typeof flPlayGoNextEmpty === 'function') flPlayGoNextEmpty();
     if (_flPlayHolds) {
       _flPlayHolds = false;
+      await flPlayProbe();
+      return;
+    }
+    if (_flPlayAgain) {
+      _flPlayAgain = false;
       await flPlayProbe();
       return;
     }
@@ -33686,11 +33717,17 @@ window.BrowserAI = {
         throw new Error('Your browser doesn\'t support WebGPU yet. Try Chrome 113+, Edge 113+, or Safari 18+. Gemini and Hugging Face work on any browser!');
       }
 
-      // Step 2: Load WebLLM — local-first, then dual CDN fallback
+      // Step 2: Load WebLLM. The file is a module, so import it before any classic tag.
+      // before (d4e28ded): // Step 2: Load WebLLM — local-first, then dual CDN fallback
+      // before (d4e28ded): if (!window.webllm) {
+      // before (d4e28ded): try {
+      // before (d4e28ded): await loadScript('lib/web-llm.min.js');
+      // before (d4e28ded): } catch (eLocal) {}
       if (!window.webllm) {
         try {
-          await loadScript('lib/web-llm.min.js');
-        } catch (eLocal) {}
+          var webllmModule = await import('./lib/web-llm.min.js');
+          window.webllm = webllmModule;
+        } catch (eMod) {}
         // before (2bf91297): } catch(eLocal) {
         // before (2bf91297): try {
         // before (2bf91297): await loadScript('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
@@ -33703,11 +33740,16 @@ window.BrowserAI = {
         // before (2bf91297): }
         // before (2bf91297): }
         // before (2bf91297): }
+        // before (d4e28ded): if (!window.webllm) {
+        // before (d4e28ded): try {
+        // before (d4e28ded): var webllmModule = await import('./lib/web-llm.min.js');
+        // before (d4e28ded): window.webllm = webllmModule;
+        // before (d4e28ded): } catch (eMod) {}
+        // before (d4e28ded): }
         if (!window.webllm) {
           try {
-            var webllmModule = await import('./lib/web-llm.min.js');
-            window.webllm = webllmModule;
-          } catch (eMod) {}
+            await loadScript('lib/web-llm.min.js');
+          } catch (eLocal) {}
         }
         if (!window.webllm) {
           try {

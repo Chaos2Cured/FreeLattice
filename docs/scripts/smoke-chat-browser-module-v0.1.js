@@ -42,7 +42,8 @@ const importAt = live.indexOf("import('./lib/web-llm.min.js')");
 const cdnAt = live.indexOf('cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
 const unpkgAt = live.indexOf('unpkg.com/@mlc-ai/web-llm@0.2.74/lib/index.min.js');
 assert.ok(localAt !== -1 && importAt !== -1 && cdnAt !== -1 && unpkgAt !== -1, 'local import and both fallbacks stay');
-assert.ok(localAt < importAt && importAt < cdnAt && cdnAt < unpkgAt, 'module import sits between the classic tag and the fallbacks');
+// before (d4e28ded): assert.ok(localAt < importAt && importAt < cdnAt && cdnAt < unpkgAt, 'module import sits between the classic tag and the fallbacks');
+assert.ok(importAt < localAt && localAt < cdnAt && cdnAt < unpkgAt, 'the module import runs before the classic tag');
 assert.ok(live.indexOf("modelId: 'Llama-3.2-1B-Instruct-q4f16_1-MLC'") !== -1, 'model id stays');
 assert.ok(app.indexOf('before (2bf91297): } catch(eLocal) {') !== -1, 'the old classic-only catch stays as a before comment');
 
@@ -74,14 +75,19 @@ function runCase(opts) {
 }
 
 (async function () {
-  const classicMiss = await runCase({});
-  assert.strictEqual(classicMiss.err, undefined);
-  assert.deepStrictEqual(classicMiss.calls, ["lib/web-llm.min.js", 'import:./lib/web-llm.min.js']);
-  assert.strictEqual(typeof classicMiss.window.webllm.CreateMLCEngine, 'function');
+  const imported = await runCase({});
+  assert.strictEqual(imported.err, undefined);
+  // before (d4e28ded): assert.deepStrictEqual(classicMiss.calls, ["lib/web-llm.min.js", 'import:./lib/web-llm.min.js']);
+  assert.deepStrictEqual(imported.calls, ['import:./lib/web-llm.min.js']);
+  assert.strictEqual(typeof imported.window.webllm.CreateMLCEngine, 'function');
 
-  const classicHit = await runCase({ setOn: { 'lib/web-llm.min.js': { CreateMLCEngine: function () { return 'from-tag'; } } } });
+  const classicHit = await runCase({
+    importFail: true,
+    setOn: { 'lib/web-llm.min.js': { CreateMLCEngine: function () { return 'from-tag'; } } }
+  });
   assert.strictEqual(classicHit.err, undefined);
-  assert.deepStrictEqual(classicHit.calls, ['lib/web-llm.min.js']);
+  // before (d4e28ded): assert.deepStrictEqual(classicHit.calls, ['lib/web-llm.min.js']);
+  assert.deepStrictEqual(classicHit.calls, ['import:./lib/web-llm.min.js', 'lib/web-llm.min.js']);
   assert.strictEqual(classicHit.window.webllm.CreateMLCEngine(), 'from-tag');
 
   const cdn = await runCase({
