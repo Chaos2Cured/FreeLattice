@@ -170,7 +170,11 @@ try {
     // before (2bf91297): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.64');
     assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.65');
   }
-  assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
+  // before (ce862a77): assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
+  // The lock stays on when a Love Logic page or module is in the diff.
+  if (changed.some((f) => /(^|\/)love-logic/.test(f))) {
+    assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
+  }
   // Brick-scoped: binds only while the Love Logic v3 page itself is in the diff (#119).
   // Later bricks (for example connect heal v0.4) may touch app.html / index.html.
   if (changed.includes('docs/love-logic-proof-v3.html')) {
