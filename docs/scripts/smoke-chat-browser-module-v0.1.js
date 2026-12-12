@@ -75,10 +75,13 @@ function runCase(opts) {
 }
 
 (async function () {
+  // before (d4e28ded): const classicMiss = await runCase({});
   const imported = await runCase({});
+  // before (d4e28ded): assert.strictEqual(classicMiss.err, undefined);
   assert.strictEqual(imported.err, undefined);
   // before (d4e28ded): assert.deepStrictEqual(classicMiss.calls, ["lib/web-llm.min.js", 'import:./lib/web-llm.min.js']);
   assert.deepStrictEqual(imported.calls, ['import:./lib/web-llm.min.js']);
+  // before (d4e28ded): assert.strictEqual(typeof classicMiss.window.webllm.CreateMLCEngine, 'function');
   assert.strictEqual(typeof imported.window.webllm.CreateMLCEngine, 'function');
 
   const classicHit = await runCase({

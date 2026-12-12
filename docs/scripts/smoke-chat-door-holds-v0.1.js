@@ -11,6 +11,7 @@ const vm = require('vm');
 const repo = path.join(__dirname, '..', '..');
 const app = fs.readFileSync(path.join(repo, 'docs/app.html'), 'utf8');
 const HOLDS = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
+const AGAIN = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
 
 function extractBalanced(src, signature) {
   const a = src.indexOf(signature);
@@ -120,6 +121,7 @@ function boot(permState, groups, scanThrows) {
     'async function flPlayDoorHeld(stateName)',
     'function flPlayShowBrowserHolds()',
     'function flPlayShowLookAgain()',
+    'async function flPlayPermNow()',
     'function flPlayRouteFromGroups(groups)',
     'function flPlayFillFound(model)',
     'async function flPlayProbe()',
@@ -164,15 +166,27 @@ const oneMind = [{ port: 11434, shape: 'tags', models: ['llama3.2'], blocked: fa
 
   const prompt = boot('prompt', [], false);
   await prompt.flPlayProbe();
+  assert.strictEqual(prompt.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'an empty prompt asks to look again');
   assert.ok(prompt.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1, 'a prompt is not called a denial');
   assert.strictEqual(prompt.document.nodes['fl-play-empty-browser'].hidden, true);
+  assert.strictEqual(prompt._flPlayAgain, true);
+  const promptBefore = prompt.scans.n;
+  await prompt.flPlayYes();
+  assert.ok(prompt.scans.n === promptBefore + 1, 'Yes looks again after an empty prompt');
 
   const unsupported = boot('unsupported', [], false);
   await unsupported.flPlayProbe();
-  assert.ok(unsupported.document.nodes['fl-play-empty-msg'].textContent.indexOf('Try a cloud mind instead?') !== -1);
+  // before (eaddc2b7): assert.ok(unsupported.document.nodes['fl-play-empty-msg'].textContent.indexOf('Try a cloud mind instead?') !== -1);
+  assert.strictEqual(unsupported.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'an empty look with no permission API asks to look again');
+  assert.ok(unsupported.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1);
   assert.strictEqual(unsupported.document.nodes['fl-play-empty-browser'].hidden, true);
+  assert.strictEqual(unsupported._flPlayAgain, true);
 
-  const AGAIN = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
+  const grantedEmpty = boot('granted', [], false);
+  await grantedEmpty.flPlayProbe();
+  assert.strictEqual(grantedEmpty.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'an empty granted look asks to look again');
+  assert.ok(grantedEmpty.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1);
+
   const webkit = boot('unsupported', [], true);
   webkit._probeState = '2c';
   await webkit.flPlayProbe();
@@ -192,7 +206,9 @@ const oneMind = [{ port: 11434, shape: 'tags', models: ['llama3.2'], blocked: fa
   const webkitOpen = boot('granted', [], true);
   webkitOpen._probeState = '2c';
   await webkitOpen.flPlayProbe();
-  assert.ok(webkitOpen.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1, 'a granted look keeps today\'s empty line');
+  // before (eaddc2b7): assert.ok(webkitOpen.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1, 'a granted look keeps today\'s empty line');
+  assert.strictEqual(webkitOpen.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'a slow granted look asks to look again');
+  assert.ok(webkitOpen.document.nodes['fl-play-empty-msg'].textContent.indexOf(HOLDS) === -1);
 
   const down = boot('unsupported', [], true);
   down._probeState = '2d';

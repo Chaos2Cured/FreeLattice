@@ -24,9 +24,12 @@ assert.ok(appLive.indexOf("source !== 'auto' && panel.scrollIntoView") !== -1, '
 assert.ok(appLive.indexOf("panel.scrollIntoView({ block: 'center', behavior: playMotion })") !== -1, 'the door scroll is instant');
 assert.ok(/@media \(max-width: 480px\) \{\s*#fl-connect-play-panel \{\s*scroll-margin-bottom: 168px;/.test(appLive), 'narrow screens keep the door above the composer');
 // before (d4e28ded): assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*bottom: 168px;/.test(appLive), 'a shown toast sits above the composer');
-assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*top: 12px;\s*bottom: auto;/.test(appLive), 'a shown toast sits at the top on a narrow screen');
-assert.ok(/setTimeout\(function \(\) \{\s*if \(toast\.classList\.contains\('fl-toast-show'\)\) dismissToast\(\);\s*\}, 8000\);/.test(appLive), 'the toast dismisses itself and does not connect');
-assert.ok(appLive.indexOf("if (source !== 'auto')") !== -1 && appLive.indexOf('FlOnboarding.dismissToast') !== -1, 'a tap on the door dismisses the toast');
+// before (eaddc2b7): assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*top: 12px;\s*bottom: auto;/.test(appLive), 'a shown toast sits at the top on a narrow screen');
+assert.ok(/@media \(max-width: 480px\) \{\s*\.fl-ollama-toast\.fl-toast-show \{\s*top: 12px;[\s\S]*max-width: 9\.5rem;/.test(appLive), 'a shown toast sits at the top and stays narrow');
+// before (eaddc2b7): assert.ok(/setTimeout\(function \(\) \{\s*if \(toast\.classList\.contains\('fl-toast-show'\)\) dismissToast\(\);\s*\}, 8000\);/.test(appLive), 'the toast dismisses itself and does not connect');
+assert.ok(/setTimeout\(function \(\) \{\s*if \(toast\.classList\.contains\('fl-toast-show'\)\) hideToastForVisit\(\);\s*\}, 8000\);/.test(appLive), 'the toast hides itself and does not remember');
+// before (eaddc2b7): assert.ok(appLive.indexOf("if (source !== 'auto')") !== -1 && appLive.indexOf('FlOnboarding.dismissToast') !== -1, 'a tap on the door dismisses the toast');
+assert.ok(appLive.indexOf("typeof FlOnboarding !== 'undefined'") !== -1, 'the door can see the onboarding binding');
 assert.ok(appLive.indexOf('opacity: 0;') !== -1, 'a hidden toast stays hidden');
 assert.ok(appLive.indexOf('Tap Yes once more to talk with it.') !== -1, 'one mind says there is a second Yes');
 assert.ok(appLive.indexOf('Not connected. Open Chat and tap \\uD83C\\uDF3F Connect') !== -1, 'Settings names the Chat door');
@@ -94,5 +97,90 @@ const quiet = boot(true);
 quiet.FLChatWait.hold('hello', { document: quiet.document, chat: quiet.chat, state: quiet.state, storage: quiet.localStorage, input: quiet.input, nowatch: true });
 assert.strictEqual(quiet.scrolls[0].block, 'center');
 assert.strictEqual(quiet.scrolls[0].behavior, 'auto');
+
+function extractBalanced(src, signature) {
+  const a = src.indexOf(signature);
+  assert.ok(a !== -1, 'missing ' + signature);
+  let i = src.indexOf('{', a);
+  let depth = 0;
+  let quote = null;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') { i++; continue; }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '/' && src[i + 1] === '/') { const nl = src.indexOf('\n', i); i = nl === -1 ? src.length : nl; continue; }
+    if (c === '/' && src[i + 1] === '*') { const end = src.indexOf('*/', i + 2); i = end === -1 ? src.length : end + 1; continue; }
+    if (c === '{') depth++;
+    else if (c === '}') {
+      depth--;
+      if (depth === 0) return src.slice(a, i + 1);
+    }
+  }
+  assert.fail('unbalanced ' + signature);
+}
+
+function classBag(on) {
+  const bag = {};
+  (on || []).forEach(function (c) { bag[c] = true; });
+  return {
+    add: function (c) { bag[c] = true; },
+    remove: function (c) { delete bag[c]; },
+    contains: function (c) { return !!bag[c]; }
+  };
+}
+
+function openDoor() {
+  const writes = [];
+  const toast = { id: 'flOllamaToast', classList: classBag(['fl-toast-show']) };
+  const panel = { id: 'fl-connect-play-panel', scrollIntoView: function () {} };
+  const root = { id: 'fl-connect-play', getAttribute: function () { return '0'; } };
+  const ctx = {
+    document: {
+      getElementById: function (id) {
+        if (id === 'flOllamaToast') return toast;
+        if (id === 'fl-connect-play-panel') return panel;
+        if (id === 'fl-connect-play') return root;
+        return null;
+      }
+    },
+    localStorage: {
+      getItem: function () { return null; },
+      setItem: function (k) { writes.push(k); }
+    },
+    window: {},
+    toastDismissed: false,
+    toast: toast,
+    writes: writes,
+    switchTab: function () {},
+    flPlaySetOpen: function () {},
+    flPlayShow: function () {},
+    flHasOneMindConnected: function () { return false; },
+    FlOnboarding: {}
+  };
+  vm.createContext(ctx);
+  vm.runInContext(extractBalanced(app, 'function hideToastForVisit()'), ctx);
+  vm.runInContext(extractBalanced(app, 'function dismissToast()'), ctx);
+  ctx.FlOnboarding.hideToastForVisit = ctx.hideToastForVisit;
+  ctx.FlOnboarding.dismissToast = ctx.dismissToast;
+  vm.runInContext(extractBalanced(app, 'function flOpenConnectPlay(source)'), ctx);
+  ctx.flOpenConnectPlay('door');
+  return ctx;
+}
+
+const door = openDoor();
+assert.strictEqual(door.toast.classList.contains('fl-toast-show'), false, 'opening the door hides the toast');
+assert.ok(door.writes.indexOf('fl_ollama_toast_dismissed') === -1, 'opening the door does not remember the toast');
+door.toast.classList.add('fl-toast-show');
+door.FlOnboarding.hideToastForVisit();
+assert.strictEqual(door.toast.classList.contains('fl-toast-show'), false, 'a visit hide leaves the toast');
+assert.ok(door.writes.indexOf('fl_ollama_toast_dismissed') === -1, 'a visit hide does not save the flag');
+door.toast.classList.add('fl-toast-show');
+door.FlOnboarding.dismissToast();
+assert.strictEqual(door.toast.classList.contains('fl-toast-show'), false, 'the close button hides the toast');
+assert.ok(door.writes.indexOf('fl_ollama_toast_dismissed') !== -1, 'only the close button remembers the toast');
 
 console.log('SMOKE_OK chat-door-seen v0.1');

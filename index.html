@@ -11929,9 +11929,15 @@ input:checked + .sf-slider:before { transform: translateX(16px); }
 }
 @media (max-width: 480px) {
   /* before (d4e28ded): .fl-ollama-toast.fl-toast-show { bottom: 168px; } */
+  /* before (eaddc2b7): .fl-ollama-toast.fl-toast-show { top: 12px; bottom: auto; } */
   .fl-ollama-toast.fl-toast-show {
     top: 12px;
+    right: 8px;
+    left: auto;
     bottom: auto;
+    transform: none;
+    max-width: 9.5rem;
+    padding: 8px 10px;
   }
 }
 .fl-ollama-toast .fl-toast-icon { font-size: 1.2rem; }
@@ -29303,7 +29309,8 @@ const FlOnboarding = (function() {
       if (laterDoor && (laterDoor.classList.contains('fl-welcome-visible') || (laterDoor.style.display && laterDoor.style.display !== 'none'))) return;
       toast.classList.add('fl-toast-show');
       setTimeout(function () {
-        if (toast.classList.contains('fl-toast-show')) dismissToast();
+        // before (eaddc2b7): if (toast.classList.contains('fl-toast-show')) dismissToast();
+        if (toast.classList.contains('fl-toast-show')) hideToastForVisit();
       }, 8000);
     }, 2000);
   }
@@ -29318,10 +29325,17 @@ const FlOnboarding = (function() {
     if (typeof showToast === 'function') showToast('Tap the mind you want in Connect.');
   }
 
-  function dismissToast() {
+  function hideToastForVisit() {
     var toast = document.getElementById('flOllamaToast');
     if (toast) toast.classList.remove('fl-toast-show');
     toastDismissed = true;
+  }
+
+  function dismissToast() {
+    // before (eaddc2b7): var toast = document.getElementById('flOllamaToast');
+    // before (eaddc2b7): if (toast) toast.classList.remove('fl-toast-show');
+    // before (eaddc2b7): toastDismissed = true;
+    hideToastForVisit();
     localStorage.setItem('fl_ollama_toast_dismissed', 'true');
   }
 
@@ -29350,7 +29364,8 @@ const FlOnboarding = (function() {
     detectForWelcome: detectForWelcome,
     recheckOllama: recheckOllama,
     acceptToast: acceptToast,
-    dismissToast: dismissToast
+    dismissToast: dismissToast,
+    hideToastForVisit: hideToastForVisit
   };
 })();
 
@@ -32768,7 +32783,8 @@ function flOpenConnectPlay(source) {
   }
   if (source !== 'auto') {
     try {
-      if (window.FlOnboarding && typeof FlOnboarding.dismissToast === 'function') FlOnboarding.dismissToast();
+      // before (eaddc2b7): if (window.FlOnboarding && typeof FlOnboarding.dismissToast === 'function') FlOnboarding.dismissToast();
+      if (typeof FlOnboarding !== 'undefined' && FlOnboarding && typeof FlOnboarding.hideToastForVisit === 'function') FlOnboarding.hideToastForVisit();
     } catch (eToast) {}
   }
 }
@@ -33085,6 +33101,14 @@ function flPlayShowLookAgain() {
   flPlayShow('empty');
 }
 
+async function flPlayPermNow() {
+  var perm = 'unsupported';
+  try {
+    if (typeof flPermissionState === 'function') perm = await flPermissionState('http://127.0.0.1:11434');
+  } catch (ePermNow) { perm = 'unsupported'; }
+  return perm;
+}
+
 function flPlayShowBrowser() {
   var can = flPlayCanBrowser();
   if (!can.gpu || can.already) return false;
@@ -33121,12 +33145,22 @@ function flPlayFail(question, next, err) {
   flPlaySetDetails(flPlayDetailLine(err));
 }
 
+function flPlayBrowserFailLine(err) {
+  var gpu = false;
+  try { gpu = !!(typeof navigator !== 'undefined' && navigator && navigator.gpu); } catch (eGpu) { gpu = false; }
+  var message = (err && err.message) ? String(err.message) : '';
+  var cause = 'The download did not finish.';
+  if (!gpu || message.indexOf('WebGPU') !== -1) cause = 'There is no WebGPU here.';
+  return 'The mind inside this browser could not start here. ' + cause + ' You can connect a mind on this computer or bring a key.';
+}
+
 function flPlayStartBrowser() {
   var progId = _flPlayStep === 'wake' ? 'fl-play-wake-progress' : 'fl-play-browser-progress';
   var prog = document.getElementById(progId);
   if (!window.BrowserAI || typeof BrowserAI.init !== 'function') {
     // before (d4e28ded): flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', { name: 'Error', message: 'BrowserAI is not on this page.' });
-    flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    // before (eaddc2b7): flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', { name: 'Error', message: 'BrowserAI is not on this page.' });
+    flPlayFail(flPlayBrowserFailLine({ name: 'Error', message: 'BrowserAI is not on this page.' }), 'cloud', { name: 'Error', message: 'BrowserAI is not on this page.' });
     return;
   }
   var pending = BrowserAI.init(function (report) {
@@ -33144,7 +33178,8 @@ function flPlayStartBrowser() {
     flPlayShowReceipt();
   }).catch(function (err) {
     // before (d4e28ded): flPlayFail('That did not take. Try a mind on your computer instead?', 'welcome', err);
-    flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', err);
+    // before (eaddc2b7): flPlayFail('The mind inside this browser could not start here. This browser may not support it yet. You can connect a mind on this computer or bring a key.', 'cloud', err);
+    flPlayFail(flPlayBrowserFailLine(err), 'cloud', err);
   });
 }
 
@@ -33187,6 +33222,14 @@ async function flPlayProbe() {
     if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld('')) {
       if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
     }
+    // before (eaddc2b7): flPlayShowEmpty();
+    if (typeof flPlayShowLookAgain === 'function' && typeof flPlayPermNow === 'function') {
+      var mainPerm = await flPlayPermNow();
+      if (mainPerm !== 'denied') {
+        flPlayShowLookAgain();
+        return;
+      }
+    }
     flPlayShowEmpty();
     return;
   }
@@ -33218,11 +33261,13 @@ async function flPlayProbe() {
   }
   // before (d4e28ded): flPlayShowEmpty();
   if (stateName === '2c' && typeof flPlayShowLookAgain === 'function') {
-    var againPerm = 'unsupported';
-    try {
-      if (typeof flPermissionState === 'function') againPerm = await flPermissionState('http://127.0.0.1:11434');
-    } catch (eAgain) { againPerm = 'unsupported'; }
-    if (againPerm !== 'denied' && againPerm !== 'prompt' && againPerm !== 'granted') {
+    // before (eaddc2b7): var againPerm = 'unsupported';
+    // before (eaddc2b7): try {
+    // before (eaddc2b7): if (typeof flPermissionState === 'function') againPerm = await flPermissionState('http://127.0.0.1:11434');
+    // before (eaddc2b7): } catch (eAgain) { againPerm = 'unsupported'; }
+    // before (eaddc2b7): if (againPerm !== 'denied' && againPerm !== 'prompt' && againPerm !== 'granted') {
+    var againPerm = (typeof flPlayPermNow === 'function') ? await flPlayPermNow() : 'unsupported';
+    if (againPerm !== 'denied') {
       flPlayShowLookAgain();
       return;
     }
