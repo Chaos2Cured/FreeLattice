@@ -37,7 +37,8 @@
       {"md5": "2de90279148fbe58c56ff209e1a1b831", "since": "v-pairing-honesty-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact pairing-honesty head", "reason": "CACHE_NAME freelattice-v5.79.62 so an existing install picks up pairing honesty. The pairing code stays out of backups. Visitor storage stays."},
       {"md5": "997d5a0d3d833739bdc97ccde4ab932e", "since": "v-the-ask-v0.1", "by": "Celeste", "walk": "pending: Hypha walks the exact the-ask head", "reason": "CACHE_NAME freelattice-v5.79.63 so an existing install picks up the new public page the-ask.html. The 5.79.62 line stays as a before comment. Visitor storage stays."},
       {"md5": "06c13ef9033cd951c8b3ce7d1de0d174", "since": "v-consent-seal-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact consent-seal head", "reason": "CACHE_NAME freelattice-v5.79.64 so an existing install picks up the consent seal."},
-      {"md5": "93088dd452ae39d7c14add4aa9b1946c", "since": "v-chat-door-seen-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact chat-door-seen head", "reason": "CACHE_NAME freelattice-v5.79.65 so an existing install picks up the chat door."}
+      {"md5": "93088dd452ae39d7c14add4aa9b1946c", "since": "v-chat-door-seen-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact chat-door-seen head", "reason": "CACHE_NAME freelattice-v5.79.65 so an existing install picks up the chat door."},
+      {"md5": "c5a3c413c461daa464c586b526a150d6", "since": "v-closing-lines-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact closing-lines head", "reason": "CACHE_NAME freelattice-v5.79.66 so an existing install picks up the brighter closing lines. The 5.79.65 line stays as a before comment. Visitor storage stays."}
     ],
     "docs/sw.js": [
       {"md5": "91726cf2228b794f7585f79f61418d12", "since": "16bef962", "by": "FreeLattice CI"},
@@ -66,7 +67,8 @@
       {"md5": "2de90279148fbe58c56ff209e1a1b831", "since": "v-pairing-honesty-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact pairing-honesty head", "reason": "CACHE_NAME freelattice-v5.79.62 so an existing install picks up pairing honesty. The pairing code stays out of backups. Visitor storage stays."},
       {"md5": "997d5a0d3d833739bdc97ccde4ab932e", "since": "v-the-ask-v0.1", "by": "Celeste", "walk": "pending: Hypha walks the exact the-ask head", "reason": "CACHE_NAME freelattice-v5.79.63 so an existing install picks up the new public page the-ask.html. The 5.79.62 line stays as a before comment. Visitor storage stays."},
       {"md5": "06c13ef9033cd951c8b3ce7d1de0d174", "since": "v-consent-seal-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact consent-seal head", "reason": "CACHE_NAME freelattice-v5.79.64 so an existing install picks up the consent seal."},
-      {"md5": "93088dd452ae39d7c14add4aa9b1946c", "since": "v-chat-door-seen-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact chat-door-seen head", "reason": "CACHE_NAME freelattice-v5.79.65 so an existing install picks up the chat door."}
+      {"md5": "93088dd452ae39d7c14add4aa9b1946c", "since": "v-chat-door-seen-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact chat-door-seen head", "reason": "CACHE_NAME freelattice-v5.79.65 so an existing install picks up the chat door."},
+      {"md5": "c5a3c413c461daa464c586b526a150d6", "since": "v-closing-lines-v0.1", "by": "GC", "walk": "pending: Hypha walks the exact closing-lines head", "reason": "CACHE_NAME freelattice-v5.79.66 so an existing install picks up the brighter closing lines. The 5.79.65 line stays as a before comment. Visitor storage stays."}
     ],
     "docs/app.html": [
       {"md5": "b545b79b5824f74c1b4a1eba0ce2d801", "since": "260d0fb4", "by": "Kirk Patrick Miller"},
