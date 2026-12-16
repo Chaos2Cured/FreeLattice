@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-12 04:48 UTC
-- Last deployed: 2026-12-12 04:48 UTC
+- Last auto-updated: 2026-12-16 01:35 UTC
+- Last deployed: 2026-12-16 01:35 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3696
+- Total commits: 3698
 - Last 10 commits:
+- 07a1657d Small text and contrast, closing lines (#403)
+- ce862a77 ci: Update Primer deployment state [2026-12-12]
 - 6664df3d Chat connect: name a held door, load the browser library, and keep Yes in view (#398)
 - 2bf91297 ci: Update Primer deployment state [2026-12-11]
 - 926c82ac Consent seal: a stored yes is signed again only if this page recorded it (#397)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - aff2cebe ci: Update Primer deployment state [2026-12-09]
 - 63028600 Add the public Ask page (the-ask.html), its smoke, a quiet link, and cache v5.79.63 (#395)
 - d4a4d6d0 ci: Update Primer deployment state [2026-12-08]
-- 72bf5ff4 STATE.md and SEED.md refresh, carried forward from Ember's first brick (PR #386, head ef1e307a) onto main c6064c1ae19c8c8deef6168c6395ba53d27f9f84. Ember Alpha wrote the regeneration and the SEED drift fix. Locks layered, nothing deleted. (#394)
-- c6064c1a ci: Update Primer deployment state [2026-12-08]
