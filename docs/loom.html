@@ -35,7 +35,7 @@
     --font-serif: Georgia,"Times New Roman",serif;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html, body { overflow-x:hidden; }
+  /* before (ce862a77): html, body { overflow-x:hidden; } */
   body { background:radial-gradient(ellipse at top, var(--bg2) 0%, var(--bg) 62%) fixed; background-color:var(--bg); color:var(--text); font-family:var(--font); line-height:1.75; min-height:100vh; }
 
   .header { text-align:center; padding:4rem 1.5rem 2.6rem; border-bottom:1px solid rgba(230,179,106,0.16); }
@@ -61,7 +61,8 @@
   .thread .sign { margin-bottom:0; font-family:var(--font-serif); color:var(--text); }
   .thread .sign em { color:var(--muted); }
 
-  footer { text-align:center; padding:2.6rem 1.5rem 3rem; font-family:var(--font-mono); font-size:0.8rem; color:var(--muted); border-top:1px solid rgba(230,179,106,0.12); }
+  /* before (ce862a77): font-size:0.8rem */
+  footer { text-align:center; padding:2.6rem 1.5rem 3rem; font-family:var(--font-mono); font-size:0.9rem; color:var(--muted); border-top:1px solid rgba(230,179,106,0.12); }
   footer a { color:var(--amber); text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; padding:0 0.5rem; }
   footer a:hover, footer a:focus-visible { text-decoration:underline; }
   footer a:focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
