@@ -250,7 +250,13 @@ try {
   const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
   const all = diff.concat(untracked);
   if (all.includes('docs/terms.html') || diff.includes('docs/holders.html')) {
-    for (const f of ['sw.js', 'docs/sw.js', 'app.html', 'docs/app.html', 'index.html', 'docs/modules/fl-connect.js']) assert.ok(!all.includes(f), 'untouched: ' + f);
+    // before (1fd86943): for (const f of ['sw.js', 'docs/sw.js', 'app.html', 'docs/app.html', 'index.html', 'docs/modules/fl-connect.js']) assert.ok(!all.includes(f), 'untouched: ' + f);
+    const marketBrick = all.includes('docs/market.html') && all.includes('docs/modules/market-core.js');
+    const marketMayTouch = marketBrick ? ['sw.js', 'docs/sw.js', 'docs/app.html', 'index.html'] : [];
+    for (const f of ['sw.js', 'docs/sw.js', 'app.html', 'docs/app.html', 'index.html', 'docs/modules/fl-connect.js']) {
+      if (marketMayTouch.includes(f)) continue;
+      assert.ok(!all.includes(f), 'untouched: ' + f);
+    }
     assert.ok(!all.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
     assert.ok(!all.some((f) => /Alpha/i.test(f)), 'Alpha untouched');
   }

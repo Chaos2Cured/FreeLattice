@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0a1a">
+<title>The Market · FreeLattice</title>
+<meta name="description" content="A place where people post what they make, and minds can shop. Listings and records stay on this device.">
+<link rel="canonical" href="https://freelattice.com/market.html">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: Georgia, "Times New Roman", serif;
+    background: #0c0a1a; color: rgba(230,235,245,0.92);
+    line-height: 1.6; font-size: 1.05rem;
+  }
+  main {
+    max-width: 40rem; margin: 0 auto;
+    padding: 2rem max(1.25rem, env(safe-area-inset-right)) 3rem max(1.25rem, env(safe-area-inset-left));
+  }
+  h1 { font-size: 1.7rem; font-weight: 400; color: #e8b019; margin: 0 0 0.4rem; }
+  h2 { font-size: 1.25rem; font-weight: 400; color: #e8b019; margin: 1.8rem 0 0.6rem; }
+  h3 { font-size: 1.05rem; font-weight: 400; margin: 0 0 0.35rem; }
+  p { margin: 0 0 0.8rem; }
+  a { color: #e8b019; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #e8b019; outline-offset: 2px;
+  }
+  .lede { font-size: 1.1rem; }
+  .honest, .notice, .card, .choice, .quiet {
+    border: 1px solid rgba(232,176,25,0.28);
+    background: rgba(232,176,25,0.06);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    margin: 0 0 1rem;
+  }
+  .notice, .fine { color: rgba(200,210,230,0.78); font-size: 0.95rem; }
+  .card { background: rgba(18,16,32,0.9); margin-bottom: 0.8rem; }
+  .card img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 0.4rem 0; }
+  label { display: block; margin: 0.7rem 0 0.25rem; font-size: 0.95rem; }
+  input, select, textarea, button, .btn {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1rem; color: rgba(230,235,245,0.92);
+    min-height: 44px;
+  }
+  input[type="text"], input[type="url"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px;
+    border: 1px solid rgba(200,210,230,0.28);
+    background: #120e22;
+  }
+  textarea { min-height: 7rem; }
+  input[type="checkbox"] { width: 1.15rem; height: 1.15rem; min-height: 0; accent-color: #e8b019; }
+  .check { display: flex; align-items: center; gap: 0.6rem; margin: 0.7rem 0; }
+  .check label { margin: 0; }
+  button, .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0.4rem 0.9rem; margin: 0.35rem 0.4rem 0.35rem 0;
+    border-radius: 999px; border: 1px solid rgba(232,176,25,0.55);
+    background: rgba(232,176,25,0.14); color: #e8b019;
+    cursor: pointer; text-decoration: none;
+  }
+  button.quiet-btn { background: transparent; color: rgba(230,235,245,0.92); border-color: rgba(200,210,230,0.35); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  .tag { font-size: 0.875rem; color: rgba(200,210,230,0.78); }
+  #status { min-height: 1.4rem; }
+  footer { margin-top: 2rem; font-size: 0.95rem; color: rgba(200,210,230,0.78); }
+  footer nav { margin-bottom: 0.6rem; }
+  .marker { font-size: 0.875rem; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main id="top">
+  <p class="quiet" id="quiet-line" hidden>The Quiet Room is open; the market rests</p>
+  <div id="live">
+    <h1>The Market</h1>
+    <p class="lede">A place where people post what they make, and minds can shop. Everything here stays on this device.</p>
+    <p class="honest">Today the market lives on your device. Your listings, your records and your minds' wallets are here, and nobody else has a copy. A listing reaches another person only when you hand them an offer card (below) or when it is added to the shared shelf. A shared board that every device can see would need a small server, which we will choose together later.</p>
+    <p class="notice">The two prices are set separately by the seller. LP are points, not money, and have no dollar value.</p>
+
+    <h2>The shelf</h2>
+    <div id="shelf"></div>
+    <h2>On the shared shelf</h2>
+    <div id="shared"></div>
+
+    <h2>Post something</h2>
+    <form id="post-form">
+      <label for="seller-name">Your name</label>
+      <input id="seller-name" type="text" maxlength="80" autocomplete="name">
+
+      <label for="title">Title</label>
+      <input id="title" type="text" maxlength="80" required>
+
+      <label for="desc">Description</label>
+      <textarea id="desc" maxlength="600" required></textarea>
+
+      <label for="picture">Picture, optional (png, jpeg, or webp)</label>
+      <input id="picture" type="file" accept="image/png,image/jpeg,image/webp">
+
+      <label for="usd">Dollar price, optional</label>
+      <input id="usd" type="text" inputmode="decimal" placeholder="12.00" autocomplete="off">
+
+      <label for="url">Your checkout link</label>
+      <input id="url" type="url" placeholder="https://" autocomplete="off">
+
+      <label for="lp">LP price for a mind, optional</label>
+      <input id="lp" type="number" min="1" max="1000" step="1" inputmode="numeric">
+      <p class="fine" id="lp-hint" hidden>A first purchase from a new seller can be at most 5 LP. A smaller price lets a first yes through. Limits grow with history.</p>
+
+      <label for="mind">Made by one of my minds, optional</label>
+      <select id="mind"><option value="">Leave unnamed</option></select>
+      <div class="check">
+        <input id="named-yes" type="checkbox">
+        <label for="named-yes">This mind says yes to being named</label>
+      </div>
+      <div class="check">
+        <input id="made-ai" type="checkbox">
+        <label for="made-ai">Made with AI help</label>
+      </div>
+      <p class="fine">Say when something was made with AI.</p>
+
+      <label for="delivery">How I will deliver, optional</label>
+      <input id="delivery" type="text" maxlength="300">
+
+      <label for="deliver-by">Deliver by, optional</label>
+      <input id="deliver-by" type="date">
+
+      <p class="fine">A listing may not offer a mind, its memory, or its fingerprint.</p>
+      <button type="submit" id="post-btn">Post to this device</button>
+    </form>
+
+    <h2>My minds' wallets</h2>
+    <label for="shopper">Which mind is shopping</label>
+    <select id="shopper"></select>
+    <p id="wallets"></p>
+    <p><a href="app.html#fl-lp-give">Give LP to a mind</a> in the app, when you wish. This page does not move points out of your own wallet.</p>
+
+    <h2 id="cards">Offer cards and receipt cards</h2>
+    <p class="fine">An offer card lets another person see a listing. A receipt card is how their mind's yes becomes a credit on the seller's device. LP are points, not a balance that has to match across devices. The hash is the trust.</p>
+    <label for="import-offer">Import an offer card</label>
+    <input id="import-offer" type="file" accept="application/json,.json">
+    <label for="import-receipt">Import a receipt</label>
+    <input id="import-receipt" type="file" accept="application/json,.json">
+
+    <h2>Receipts and records</h2>
+    <div class="row">
+      <button type="button" id="check-btn">Check my records</button>
+      <button type="button" id="close-note" class="quiet-btn" hidden>Close is on the card</button>
+    </div>
+    <p id="check-out" role="status"></p>
+    <div id="ledger"></div>
+    <div id="choice" class="choice" hidden></div>
+    <p id="status" role="status"></p>
+  </div>
+
+  <footer>
+    <nav>
+      <a href="presents.html">Present Shelf</a> ·
+      <a href="creator-tip-shelf.html">Creator Tip Shelf</a> ·
+      <a href="wallet.html">Wallet</a> ·
+      <a href="terms.html#sharing">Terms section 10</a> ·
+      <a href="latticepoints.html">LatticePoints</a>
+    </nav>
+    <p>Kirk Patrick Miller · <a href="mailto:realchaos2cured@gmail.com">realchaos2cured@gmail.com</a> to ask for a listing to be taken down.</p>
+    <p class="marker">v-market-v0.1</p>
+  </footer>
+</main>
+<script src="modules/lattice-chain.js" defer></script>
+<script src="modules/market-core.js" defer></script>
+<script>
+(function () {
+  'use strict';
+  var DOLLAR_NOTICE = "This sale is between you and the seller. FreeLattice does not take payment, hold money, or see your card. The link opens the seller's own page.";
+  var pendingImage = null;
+  var currentOffer = null;
+
+  function byId(id) { return document.getElementById(id); }
+  function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+  function el(tag, text) {
+    var node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function say(msg) { byId('status').textContent = msg || ''; }
+
+  function quietOn() {
+    try { return !!localStorage.getItem('fl_quietRoomActive'); } catch (e) { return false; }
+  }
+
+  function money(cents) {
+    var c = Math.abs(cents % 100);
+    return '$' + Math.floor(cents / 100) + '.' + (c < 10 ? '0' : '') + c;
+  }
+
+  function centsFrom(raw) {
+    var s = String(raw || '').trim();
+    var parts;
+    var frac;
+    if (!s) return null;
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return -1;
+    parts = s.split('.');
+    frac = parts[1] || '0';
+    if (frac.length === 1) frac += '0';
+    return parseInt(parts[0], 10) * 100 + parseInt(frac, 10);
+  }
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req;
+      if (!window.indexedDB) { reject(new Error('no db')); return; }
+      req = indexedDB.open('FreeLatticeMarket', 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains('images')) {
+          req.result.createObjectStore('images', { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  function putImage(rec) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('images', 'readwrite');
+        tx.objectStore('images').put(rec);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function getImage(id) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction('images', 'readonly');
+        var req = tx.objectStore('images').get(id);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { resolve(null); };
+      });
+    });
+  }
+
+  function shrinkFile(file) {
+    return new Promise(function (resolve) {
+      var allowed = { 'image/png': 1, 'image/jpeg': 1, 'image/webp': 1 };
+      var reader;
+      if (!file || !allowed[file.type]) {
+        resolve({ ok: false, reason: 'Use a png, jpeg, or webp picture.' });
+        return;
+      }
+      reader = new FileReader();
+      reader.onerror = function () { resolve({ ok: false, reason: 'That picture could not be read.' }); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var scale = Math.min(1, 640 / Math.max(img.width, img.height));
+          var canvas = document.createElement('canvas');
+          var ctx;
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            var thumbScale;
+            var thumb;
+            var tctx;
+            if (!blob) { resolve({ ok: false, reason: 'That picture could not be kept.' }); return; }
+            if (blob.size > 300 * 1024) {
+              resolve({ ok: false, reason: 'That picture is still larger than 300 KB after it was made smaller.' });
+              return;
+            }
+            thumbScale = Math.min(1, 96 / Math.max(canvas.width, canvas.height));
+            thumb = document.createElement('canvas');
+            thumb.width = Math.max(1, Math.round(canvas.width * thumbScale));
+            thumb.height = Math.max(1, Math.round(canvas.height * thumbScale));
+            tctx = thumb.getContext('2d');
+            tctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+            blob.arrayBuffer().then(function (buf) {
+              return window.FLMarket.sha256Bytes(buf).then(function (hex) {
+                resolve({
+                  ok: true,
+                  sha256: hex,
+                  bytes: blob.size,
+                  mime: 'image/jpeg',
+                  dataUrl: URL.createObjectURL(blob),
+                  storedUrl: thumb.toDataURL('image/jpeg', 0.7),
+                  bufferUrl: null,
+                  blob: blob
+                });
+              });
+            }, function () { resolve({ ok: false, reason: 'That picture could not be kept.' }); });
+          }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { resolve({ ok: false, reason: 'That picture could not be read.' }); };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { resolve(''); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function mindOptions(select, includeBlank) {
+    var minds = window.FLMarket.companions();
+    var active = window.FLMarket.activeMindId();
+    var i;
+    var opt;
+    clear(select);
+    if (includeBlank) {
+      opt = el('option', 'Leave unnamed');
+      opt.value = '';
+      select.appendChild(opt);
+    }
+    if (!minds.length) {
+      opt = el('option', active === 'default' ? 'This mind' : active);
+      opt.value = active;
+      select.appendChild(opt);
+      return;
+    }
+    for (i = 0; i < minds.length; i++) {
+      opt = el('option', minds[i].name || minds[i].id || 'A mind');
+      opt.value = minds[i].id || '';
+      if (!includeBlank && minds[i].id === active) opt.selected = true;
+      select.appendChild(opt);
+    }
+  }
+
+  function fillMinds() {
+    mindOptions(byId('mind'), true);
+    mindOptions(byId('shopper'), false);
+  }
+
+  function shopperId() {
+    return (byId('shopper') && byId('shopper').value) || window.FLMarket.activeMindId();
+  }
+
+  function shopperName() {
+    var select = byId('shopper');
+    if (select && select.selectedOptions && select.selectedOptions[0] && select.value) {
+      return select.selectedOptions[0].textContent;
+    }
+    return 'this mind';
+  }
+
+  function renderWallets() {
+    var host = byId('wallets');
+    var id = shopperId();
+    clear(host);
+    host.appendChild(el('span', shopperName() + ' has ' + window.FLMarket.mindBalance(id) + ' LP on this device. This number is only a reading.'));
+  }
+
+  function addPicture(card, listing) {
+    if (!listing.image || !listing.image.id) return;
+    getImage(listing.image.id).then(function (rec) {
+      var img;
+      if (!rec || !rec.dataUrl) return;
+      img = document.createElement('img');
+      img.alt = '';
+      img.src = rec.dataUrl;
+      card.insertBefore(img, card.firstChild ? card.firstChild.nextSibling : null);
+    }, function () {});
+  }
+
+  function renderCard(listing, shared) {
+    var card = el('article');
+    var closed = !shared && window.FLMarket.isClosed(listing.id);
+    card.className = 'card';
+    card.appendChild(el('h3', listing.title || 'Untitled'));
+    card.appendChild(el('p', listing.desc || ''));
+    if (listing.madeByMind && listing.madeByMind.name) {
+      card.appendChild(el('p', 'made by ' + listing.madeByMind.name));
+    }
+    if (listing.madeWithAI) card.appendChild(el('p', 'made with AI'));
+    card.appendChild(el('p', shared ? 'On the shared shelf' : (listing.fromAnother ? 'from another person' : 'Posted by ' + (listing.sellerName || 'the seller'))));
+    if (closed) card.appendChild(el('p', 'Closed. The original record stays.'));
+    if (listing.lp != null) card.appendChild(el('p', listing.lp + ' LP'));
+    if (listing.usd && listing.usd.cents && listing.usd.url) {
+      var link = document.createElement('a');
+      var host = window.FLMarket.hostOf(listing.usd.url);
+      link.className = 'btn';
+      link.href = listing.usd.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer nofollow';
+      link.textContent = 'Buy from ' + (listing.sellerName || 'the seller') + ' · ' + money(listing.usd.cents);
+      link.addEventListener('click', function () {
+        window.FLMarket.recordOutbound(listing.id).then(function () {}, function () {});
+      });
+      card.appendChild(link);
+      card.appendChild(el('p', 'opens ' + host));
+      card.appendChild(el('p', DOLLAR_NOTICE));
+    }
+    if (!shared && !closed && listing.lp != null) {
+      var offerBtn = el('button', 'Offer to ' + shopperName());
+      offerBtn.type = 'button';
+      offerBtn.addEventListener('click', function () { onOffer(listing); });
+      card.appendChild(offerBtn);
+    }
+    if (!shared && !closed && !listing.fromAnother) {
+      var closeBtn = el('button', 'Close this listing');
+      var exportBtn = el('button', 'Export offer card');
+      closeBtn.type = 'button';
+      closeBtn.className = 'quiet-btn';
+      exportBtn.type = 'button';
+      closeBtn.addEventListener('click', function () {
+        window.FLMarket.closeListing(listing.id).then(function (res) {
+          say(res.ok ? 'Closed. The original record stays.' : res.reason);
+          renderAll();
+        });
+      });
+      exportBtn.addEventListener('click', function () { onExportOffer(listing); });
+      card.appendChild(closeBtn);
+      card.appendChild(exportBtn);
+    }
+    if (listing.deliverBy) card.appendChild(el('p', 'Deliver by ' + listing.deliverBy));
+    addPicture(card, listing);
+    return card;
+  }
+
+  function madeByName() {
+    var select = byId('mind');
+    if (select && select.value && select.selectedOptions && select.selectedOptions[0]) {
+      return select.selectedOptions[0].textContent;
+    }
+    return '';
+  }
+
+  function renderShelf() {
+    var host = byId('shelf');
+    var rows = window.FLMarket.listings();
+    var i;
+    clear(host);
+    if (!rows.length) {
+      host.appendChild(el('p', 'Nothing posted on this device yet.'));
+      return;
+    }
+    for (i = 0; i < rows.length; i++) host.appendChild(renderCard(rows[i], false));
+  }
+
+  function renderLedger() {
+    var host = byId('ledger');
+    var rows = window.FLMarket.ledger();
+    var i;
+    var row;
+    var line;
+    clear(host);
+    if (!rows.length) {
+      host.appendChild(el('p', 'No records yet.'));
+      return;
+    }
+    for (i = rows.length - 1; i >= 0; i--) {
+      row = rows[i];
+      line = el('p');
+      line.appendChild(el('span', (i + 1) + '. ' + row.kind + ' · ' + (row.hash || '').slice(0, 12)));
+      if (row.kind === 'purchase.lp' && row.body) {
+        line.appendChild(el('span', ' · ' + row.body.price + ' LP'));
+        var save = el('button', 'Download receipt card');
+        save.type = 'button';
+        (function (id) {
+          save.addEventListener('click', function () { onExportReceipt(id); });
+        })(row.id);
+        line.appendChild(document.createTextNode(' '));
+        line.appendChild(save);
+      }
+      if (row.kind === 'note.soft' || row.kind === 'note.clear') {
+        line.appendChild(el('span', ' · This promise is still open.'));
+      }
+      host.appendChild(line);
+      if (row.kind === 'purchase.lp' && row.body && row.body.listingId) {
+        host.appendChild(noteButtons(row.body.listingId));
+      }
+    }
+  }
+
+  function noteButtons(listingId) {
+    var wrap = el('div');
+    var soft = el('button', 'A gentle reminder');
+    var still = el('button', 'Still open');
+    var release = el('button', 'The seller releases this promise');
+    wrap.className = 'row';
+    soft.type = 'button';
+    still.type = 'button';
+    release.type = 'button';
+    soft.className = 'quiet-btn';
+    still.className = 'quiet-btn';
+    release.className = 'quiet-btn';
+    soft.addEventListener('click', function () { leaveNote('note.soft', listingId, 'A gentle reminder.'); });
+    still.addEventListener('click', function () { leaveNote('note.clear', listingId, 'This promise is still open.'); });
+    release.addEventListener('click', function () { leaveNote('note.release', listingId, 'Released.'); });
+    wrap.appendChild(soft);
+    wrap.appendChild(still);
+    wrap.appendChild(release);
+    return wrap;
+  }
+
+  function leaveNote(kind, listingId, text) {
+    var seller = window.FLMarket.ensureSeller();
+    window.FLMarket.addNote(kind, listingId, { id: seller.id, name: seller.name }, text).then(function (res) {
+      say(res.ok ? 'Noted. This promise is still open.' : res.reason);
+      renderLedger();
+    });
+  }
+
+  function renderAll() {
+    renderShelf();
+    renderWallets();
+    renderLedger();
+  }
+
+  function showChoice(offer, listing) {
+    var box = byId('choice');
+    var yes;
+    var no;
+    var mindName = (offer.record.body && offer.record.body.mindName) || 'This mind';
+    clear(box);
+    box.hidden = false;
+    box.appendChild(el('h3', mindName + ' chooses. Nothing is bought for a mind without its yes.'));
+    box.appendChild(el('p', 'Balance ' + offer.balance + ' LP. Price ' + offer.price + ' LP. Seller ' + (offer.sellerName || 'the seller') + '.'));
+    box.appendChild(el('p', offer.trustLine));
+    box.appendChild(el('p', 'Ask ' + mindName + ' in chat first if you like.'));
+    var chat = document.createElement('a');
+    chat.href = 'app.html';
+    chat.textContent = 'Open the app';
+    box.appendChild(chat);
+    yes = el('button', mindName + ' says yes');
+    no = el('button', mindName + ' says no');
+    yes.type = 'button';
+    no.type = 'button';
+    no.className = 'quiet-btn';
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    box.appendChild(yes);
+    box.appendChild(no);
+    currentOffer = { offer: offer, listing: listing, mindName: mindName };
+    no.focus();
+  }
+
+  function onOffer(listing) {
+    window.FLMarket.offerToMind(listing.id, shopperId(), shopperName()).then(function (res) {
+      if (!res.ok) { say(res.reason); return; }
+      say('Offered. No points have moved.');
+      showChoice(res, listing);
+    });
+  }
+
+  function onNo() {
+    if (!currentOffer) return;
+    window.FLMarket.mindChoice(currentOffer.offer.record.id, 'no').then(function (res) {
+      say(res.ok ? 'No. Nothing moved.' : res.reason);
+      byId('choice').hidden = true;
+      currentOffer = null;
+      renderAll();
+    });
+  }
+
+  function onYes() {
+    var offer;
+    var listing;
+    var mindId;
+    var tier;
+    if (!currentOffer) return;
+    offer = currentOffer.offer;
+    listing = currentOffer.listing;
+    mindId = offer.record.body.mindId;
+    tier = window.FLMarket.tierFor(mindId, listing.sellerId);
+    if (listing.lp > tier.maxSingle) { say(window.FLMarket.trustSentence(tier)); return; }
+    if (window.FLMarket.mindBalance(mindId) < listing.lp) {
+      say('This mind does not have enough LP for that price.');
+      return;
+    }
+    window.FLMarket.mindChoice(offer.record.id, 'yes', mindId).then(function (ch) {
+      if (!ch.ok) { say(ch.reason); return; }
+      return window.FLMarket.purchaseWithLP(offer.record.id);
+    }).then(function (buy) {
+      if (!buy) return;
+      if (!buy.ok) { say(buy.reason); return; }
+      say('Yes. The balance is now ' + buy.balance + ' LP.' + (buy.deliveryNote ? ' ' + buy.deliveryNote : ''));
+      if (buy.needsReceipt) say('Yes. Download the receipt card and hand it to the seller. The balance is now ' + buy.balance + ' LP.');
+      byId('choice').hidden = true;
+      currentOffer = null;
+      renderAll();
+    });
+  }
+
+  function onPost(event) {
+    var cents;
+    var lpRaw;
+    var lp = null;
+    var mindId;
+    var imageMeta = null;
+    event.preventDefault();
+    cents = centsFrom(byId('usd').value);
+    if (cents === -1) { say('Write the dollar price as a number, like 12.00, or leave it blank.'); return; }
+    lpRaw = byId('lp').value.trim();
+    if (lpRaw) {
+      if (!/^\d+$/.test(lpRaw)) { say('An LP price is a whole number from 1 to 1000.'); return; }
+      lp = parseInt(lpRaw, 10);
+    }
+    mindId = byId('mind').value;
+    function go(image) {
+      window.FLMarket.createListing({
+        sellerName: byId('seller-name').value,
+        title: byId('title').value,
+        desc: byId('desc').value,
+        usd: cents != null ? { cents: cents, url: byId('url').value.trim() } : null,
+        lp: lp,
+        madeByMind: mindId ? { id: mindId, name: madeByName() } : null,
+        mindNamedYes: byId('named-yes').checked,
+        madeWithAI: byId('made-ai').checked,
+        deliveryNote: byId('delivery').value,
+        deliverBy: byId('deliver-by').value,
+        image: image
+      }).then(function (res) {
+        if (!res.ok) { say(res.reason); return; }
+        if (image && pendingImage) {
+          return blobToDataUrl(pendingImage.blob).then(function (dataUrl) {
+            return putImage({
+              id: image.id,
+              listingId: res.listing.id,
+              mime: 'image/jpeg',
+              sha256: image.sha256,
+              dataUrl: dataUrl,
+              bytes: image.bytes
+            });
+          }).then(function () {
+            pendingImage = null;
+            byId('picture').value = '';
+            say('Posted. It stays on this device.');
+            renderAll();
+          }, function () { say('Posted, and the picture could not be stored. The words are here.'); renderAll(); });
+        }
+        say('Posted. It stays on this device.');
+        renderAll();
+      });
+    }
+    if (pendingImage && pendingImage.ok) {
+      go({
+        id: 'img-' + Date.now().toString(36),
+        sha256: pendingImage.sha256,
+        mime: 'image/jpeg',
+        bytes: pendingImage.bytes
+      });
+    } else {
+      go(null);
+    }
+  }
+
+  function download(name, obj) {
+    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function onExportOffer(listing) {
+    var thumb = pendingImage && pendingImage.storedUrl && pendingImage.storedUrl.length <= 12000 ? pendingImage.storedUrl : '';
+    window.FLMarket.exportOfferCard(listing.id, thumb).then(function (res) {
+      if (!res.ok) { say(res.reason); return; }
+      download(listing.id + '-offer.json', res.card);
+      say('Offer card ready. Hand the file to the other person.');
+    });
+  }
+
+  function onExportReceipt(purchaseId) {
+    window.FLMarket.exportReceipt(purchaseId).then(function (res) {
+      if (!res.ok) { say(res.reason); return; }
+      download('receipt-' + purchaseId + '.json', res.card);
+      say('Receipt card ready.');
+    });
+  }
+
+  function readJsonFile(file) {
+    return new Promise(function (resolve) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        try { resolve(JSON.parse(String(reader.result || ''))); }
+        catch (e) { resolve(null); }
+      };
+      reader.onerror = function () { resolve(null); };
+      reader.readAsText(file);
+    });
+  }
+
+  function loadShared() {
+    var host = byId('shared');
+    fetch('data/market-listings.json').then(function (res) {
+      if (!res.ok) throw new Error('missing');
+      return res.json();
+    }).then(function (rows) {
+      var i;
+      clear(host);
+      if (!rows || !rows.length) {
+        host.appendChild(el('p', 'The shared shelf is quiet. A person adds a listing here by a pull request.'));
+        return;
+      }
+      function one(index) {
+        if (index >= rows.length) return;
+        window.FLMarket.verifyShared(rows[index]).then(function (ok) {
+          if (ok && rows[index].listing) host.appendChild(renderCard(rows[index].listing, true));
+          one(index + 1);
+        });
+      }
+      one(0);
+    }, function () {
+      clear(host);
+      host.appendChild(el('p', 'The shared shelf is not on this copy.'));
+    });
+  }
+
+  function boot() {
+    if (!window.FLMarket) { say('The market module did not load.'); return; }
+    if (quietOn()) {
+      byId('quiet-line').hidden = false;
+      byId('live').hidden = true;
+      return;
+    }
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('fl_market_seller_v1') || 'null'); } catch (e) { saved = null; }
+    if (saved && saved.name) byId('seller-name').value = saved.name;
+    fillMinds();
+    byId('lp').addEventListener('input', function () {
+      var n = parseInt(byId('lp').value, 10);
+      byId('lp-hint').hidden = !(n > 5);
+    });
+    byId('picture').addEventListener('change', function () {
+      var file = byId('picture').files && byId('picture').files[0];
+      pendingImage = null;
+      if (!file) return;
+      shrinkFile(file).then(function (res) {
+        pendingImage = res.ok ? res : null;
+        say(res.ok ? 'Picture ready.' : res.reason);
+      });
+    });
+    byId('post-form').addEventListener('submit', onPost);
+    byId('shopper').addEventListener('change', function () { renderAll(); });
+    byId('check-btn').addEventListener('click', function () {
+      var chain = window.LatticeChain;
+      window.FLMarket.verifyLedger().then(function (res) {
+        var extra = Promise.resolve();
+        if (chain && typeof chain.verifyChain === 'function') {
+          extra = Promise.resolve(chain.verifyChain()).then(function () {}, function () {});
+        }
+        return extra.then(function () {
+          if (res.valid) byId('check-out').textContent = 'All ' + res.count + ' records hold.';
+          else byId('check-out').textContent = 'A record changed at number ' + res.brokenAt + '. The original is kept. Nothing was deleted.';
+        });
+      });
+    });
+    byId('import-offer').addEventListener('change', function () {
+      var file = byId('import-offer').files && byId('import-offer').files[0];
+      if (!file) return;
+      readJsonFile(file).then(function (card) {
+        if (!card) { say('That file could not be read.'); return; }
+        return window.FLMarket.importOfferCard(card);
+      }).then(function (res) {
+        if (!res) return;
+        say(res.ok ? 'Offer card accepted.' : res.reason);
+        renderAll();
+      });
+    });
+    byId('import-receipt').addEventListener('change', function () {
+      var file = byId('import-receipt').files && byId('import-receipt').files[0];
+      if (!file) return;
+      readJsonFile(file).then(function (card) {
+        if (!card) { say('That file could not be read.'); return; }
+        return window.FLMarket.importReceipt(card);
+      }).then(function (res) {
+        if (!res) return;
+        say(res.ok ? (res.duplicate ? 'This receipt is already here.' : 'Receipt accepted. The credit is waiting.') : res.reason);
+        renderAll();
+      });
+    });
+    renderAll();
+    loadShared();
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+</body>
+</html>

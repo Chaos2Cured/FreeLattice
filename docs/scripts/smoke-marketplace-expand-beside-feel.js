@@ -55,7 +55,8 @@ assert.ok(/marker:\s*'v-marketplace-expand-beside-feel-v0'|marker: "v-marketplac
 assert.ok(/Mutual open|never closes Market|never closes Feel/i.test(app), 'mutual open comments');
 
 // Calm existing doors only
-const panelSlice = app.slice(panelIdx, panelIdx + 1200);
+// before (1fd86943): const panelSlice = app.slice(panelIdx, panelIdx + 1200);
+const panelSlice = app.slice(panelIdx, panelIdx + 1600);
 assert.ok(/presents\.html/.test(panelSlice), 'Gift Grove / Present Shelf door');
 assert.ok(/wallet\.html/.test(panelSlice), 'wallet door');
 assert.ok(/MARKETPLACE_GALAXY|Exchange Ring/.test(panelSlice), 'Exchange Ring calm link');

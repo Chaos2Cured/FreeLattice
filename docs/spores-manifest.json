@@ -235,9 +235,9 @@
      "bytes": 18835
     },
     "modules/lattice-export.js": {
-     "sha256": "8ec451fcfeb316f2b370201a1a2df40b3004515770eef9463c024229a7401686",
-     "sri": "sha256-jsRR/P6zFvKzcCAaGi30CzAEUVdw7vlGPAJCKadAFoY=",
-     "bytes": 34495
+     "sha256": "b96f5709b6bcc494de1a63b164e329b001e2f4091c128689191cc0fb1c93c4e9",
+     "sri": "sha256-uW9XCba8xJTeGmOxZOMpsAHi9AkcEoaJGRzA+xyTxOk=",
+     "bytes": 34651
     },
     "modules/lattice-memory.js": {
      "sha256": "6c9a9f0ef9d422698ffaa5d695257c1ead003be6226b32e1cf79e59030006917",
@@ -273,6 +273,11 @@
      "sha256": "c65d5d0976013ac9c794dfe4071cc4557b224ea975f6d29e39c580354de282bd",
      "sri": "sha256-xl1dCXYBOsnHlN/kBxzEVXsiTql19tKeOcWANU3igr0=",
      "bytes": 13056
+    },
+    "modules/market-core.js": {
+     "sha256": "f45f4a41f1cf84e861866d1d4cece3541e33e49abcf26781c40812392b8b678d",
+     "sri": "sha256-9F9KQfHPhOhhhm0dTOzjVB4z5Jq88meBxAgSOSuLZ40=",
+     "bytes": 34935
     },
     "modules/memory-file.js": {
      "sha256": "3a790f81bec3a162e2deb6430afb0f265d4ebf7a3573574146ee24d54e41f1f1",
