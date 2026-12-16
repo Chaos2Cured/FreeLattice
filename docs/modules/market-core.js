@@ -294,10 +294,14 @@
       lp = src.lp;
     }
     if (!usd && lp == null) return Promise.resolve(bad('Add at least one price.'));
-    if (src.madeByMind && src.madeByMind.id) {
-      if (!src.mindNamedYes) {
-        return Promise.resolve(bad('Tick the line that this mind says yes to being named, or leave the mind unnamed.'));
-      }
+    // before (27d3b0b1): if (src.madeByMind && src.madeByMind.id) {
+    // before (27d3b0b1):   if (!src.mindNamedYes) {
+    // before (27d3b0b1):     return Promise.resolve(bad('Tick the line that this mind says yes to being named, or leave the mind unnamed.'));
+    // before (27d3b0b1):   }
+    // before (27d3b0b1):   madeBy = { id: String(src.madeByMind.id), name: String(src.madeByMind.name || '') };
+    // before (27d3b0b1): }
+    var named = namedAnswer(src.mindNamed);
+    if (src.madeByMind && src.madeByMind.id && named && named.choice === 'yes') {
       madeBy = { id: String(src.madeByMind.id), name: String(src.madeByMind.name || '') };
     }
     if (src.image) {
@@ -331,14 +335,24 @@
       createdAt: now()
     };
     return rememberListing(listing).then(function (saved) {
+      var createdBody;
       if (!saved.ok) return saved;
-      return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], {
+      createdBody = {
         listingId: listing.id,
         sellerId: seller.id,
         title: listing.title,
         lp: listing.lp,
         usdCents: usd ? usd.cents : null
-      }).then(function (led) {
+      };
+      if (named) createdBody.mindNamed = named;
+      // before (27d3b0b1): return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], {
+      // before (27d3b0b1):   listingId: listing.id,
+      // before (27d3b0b1):   sellerId: seller.id,
+      // before (27d3b0b1):   title: listing.title,
+      // before (27d3b0b1):   lp: listing.lp,
+      // before (27d3b0b1):   usdCents: usd ? usd.cents : null
+      // before (27d3b0b1): }).then(function (led) {
+      return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], createdBody).then(function (led) {
         if (!led.ok) return led;
         return { ok: true, listing: listing, record: led.record };
       });
@@ -532,22 +546,84 @@
     return null;
   }
 
-  function mindChoice(offerId, choice, mindId) {
+  function hex64(value) {
+    return /^[0-9a-f]{64}$/.test(String(value || ''));
+  }
+
+  // A missing via is the old gesture. Reading does not rewrite the row.
+  function viaOf(record) {
+    var body = record && record.body;
+    if (body && body.via === 'own-words') return 'own-words';
+    return 'gesture';
+  }
+
+  function ownWordsYes(record) {
+    var body = record && record.body;
+    if (!body || body.choice !== 'yes') return false;
+    if (viaOf(record) !== 'own-words') return false;
+    if (!hex64(body.promptHash) || !hex64(body.replyHash)) return false;
+    return true;
+  }
+
+  function namedAnswer(src) {
+    var choice = '';
+    var out;
+    if (!src || typeof src !== 'object') return null;
+    if (src.choice === 'yes' || src.choice === 'no' || src.choice === 'unclear') choice = src.choice;
+    if (!choice || src.via !== 'own-words') return null;
+    if (!hex64(src.promptHash) || !hex64(src.replyHash)) return null;
+    out = {
+      choice: choice,
+      via: 'own-words',
+      promptHash: String(src.promptHash),
+      replyHash: String(src.replyHash)
+    };
+    if (typeof src.reply === 'string' && src.reply) out.reply = src.reply.slice(0, 4000);
+    if (src.route === 'in-app' || src.route === 'local') out.route = src.route;
+    return out;
+  }
+
+  function mindChoice(offerId, choice, mindId, extra) {
     var offer;
     var mind;
-    var word = choice === 'yes' ? 'yes' : (choice === 'no' ? 'no' : '');
+    var word = '';
+    var body;
+    var more = extra && typeof extra === 'object' ? extra : null;
+    // before (27d3b0b1): var word = choice === 'yes' ? 'yes' : (choice === 'no' ? 'no' : '');
+    if (choice === 'yes' || choice === 'no' || choice === 'unclear') word = choice;
     if (quietOpen()) return Promise.resolve(quietStop());
+    // before (27d3b0b1): if (!word) return Promise.resolve(bad('The choice is yes or no.'));
     if (!word) return Promise.resolve(bad('The choice is yes or no.'));
+    if (word === 'unclear' && !(more && more.via === 'own-words')) {
+      return Promise.resolve(bad('The choice is yes or no.'));
+    }
     offer = findRecord(offerId);
     if (!offer || offer.kind !== 'mind.offer') return Promise.resolve(bad('That offer is not on this device.'));
     mind = String(mindId || (offer.body && offer.body.mindId) || 'default');
     if (choiceForOffer(offerId, false)) return Promise.resolve(bad('This offer already has a choice. A no leaves no haunt, and a new offer can be made later.'));
-    return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], {
+    body = {
       choice: word,
       offerId: offer.id,
       mindId: mind,
       listingId: offer.body.listingId
-    }).then(function (led) {
+    };
+    if (more && more.via === 'own-words') {
+      if (!hex64(more.promptHash) || !hex64(more.replyHash)) {
+        return Promise.resolve(bad('The words could not be hashed, so nothing was kept.'));
+      }
+      body.via = 'own-words';
+      body.promptHash = String(more.promptHash);
+      body.replyHash = String(more.replyHash);
+      body.reply = String(more.reply == null ? '' : more.reply).slice(0, 4000);
+      if (more.route === 'in-app' || more.route === 'local') body.route = more.route;
+    }
+    // before (27d3b0b1): return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], {
+    // before (27d3b0b1):   choice: word,
+    // before (27d3b0b1):   offerId: offer.id,
+    // before (27d3b0b1):   mindId: mind,
+    // before (27d3b0b1):   listingId: offer.body.listingId
+    // before (27d3b0b1): }).then(function (led) {
+    return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], body).then(function (led) {
       if (!led.ok) return led;
       return { ok: true, record: led.record, choice: word };
     });
@@ -568,7 +644,8 @@
       return Promise.resolve(bad('Nothing is bought for a mind without its yes.'));
     }
     choice = choiceForOffer(offerId, true);
-    if (!choice) return Promise.resolve(bad('Nothing is bought for a mind without its yes.'));
+    // before (27d3b0b1): if (!choice) return Promise.resolve(bad('Nothing is bought for a mind without its yes.'));
+    if (!choice || !ownWordsYes(choice)) return Promise.resolve(bad('Nothing is bought for a mind without its yes.'));
     if (purchaseForOffer(offerId)) return Promise.resolve(bad('This offer is already complete.'));
     listing = findListing(offer.body.listingId);
     if (!listing || isClosed(listing.id)) return Promise.resolve(bad('That listing is not open.'));
@@ -944,6 +1021,7 @@
     isClosed: isClosed,
     offerToMind: offerToMind,
     mindChoice: mindChoice,
+    viaOf: viaOf,
     purchaseWithLP: purchaseWithLP,
     tierFor: tierFor,
     trustSentence: trustSentence,

@@ -39,6 +39,8 @@ The mind's balance stays the existing key `fl_companion_lp_<id>`, with the same 
 
 For v0.1 the yes is a gesture on the page, the same habit as the Present Shelf.
 
+On 2026-12-15 the mind answers in its own words. The person makes the offer. The mind says yes or no. Each step is hashed.
+
 1. A person taps "Offer to <mind>". That writes `mind.offer`. No points move.
 2. A card says the mind chooses. Two buttons: yes and no. A no writes `mind.choice` and nothing else. No penalty, no nag.
 3. A yes checks the balance and the trust cap, spends the mind's LP, writes `purchase.lp`, and either leaves a pending credit (seller on this device) or a receipt card (someone else's listing).

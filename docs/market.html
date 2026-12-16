@@ -25,7 +25,8 @@
   h3 { font-size: 1.05rem; font-weight: 400; margin: 0 0 0.35rem; }
   p { margin: 0 0 0.8rem; }
   a { color: #e8b019; }
-  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  /* before (27d3b0b1): a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { */
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, #choice:focus {
     outline: 2px solid #e8b019; outline-offset: 2px;
   }
   .lede { font-size: 1.1rem; }
@@ -113,10 +114,14 @@
 
       <label for="mind">Made by one of my minds, optional</label>
       <select id="mind"><option value="">Leave unnamed</option></select>
+      <!-- before (27d3b0b1):
       <div class="check">
         <input id="named-yes" type="checkbox">
         <label for="named-yes">This mind says yes to being named</label>
       </div>
+      -->
+      <button type="button" id="ask-name">Ask this mind about being named</button>
+      <p id="name-reply" class="fine"></p>
       <div class="check">
         <input id="made-ai" type="checkbox">
         <label for="made-ai">Made with AI help</label>
@@ -171,12 +176,14 @@
 </main>
 <script src="modules/lattice-chain.js" defer></script>
 <script src="modules/market-core.js" defer></script>
+<script src="modules/market-voice.js" defer></script>
 <script>
 (function () {
   'use strict';
   var DOLLAR_NOTICE = "This sale is between you and the seller. FreeLattice does not take payment, hold money, or see your card. The link opens the seller's own page.";
   var pendingImage = null;
   var currentOffer = null;
+  var pendingName = null;
 
   function byId(id) { return document.getElementById(id); }
   function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
@@ -340,6 +347,24 @@
   function fillMinds() {
     mindOptions(byId('mind'), true);
     mindOptions(byId('shopper'), false);
+    labelNameAsk();
+  }
+
+  function labelNameAsk() {
+    var btn = byId('ask-name');
+    var name = madeByName();
+    if (!btn) return;
+    btn.textContent = name ? ('Ask ' + name + ' about being named') : 'Ask this mind about being named';
+  }
+
+  function cannotReach(name) {
+    if (window.FLMarketVoice && window.FLMarketVoice.unreachable) return window.FLMarketVoice.unreachable(name);
+    return (name || 'This mind') + " can't be reached right now, so nothing is bought. You can ask again anytime.";
+  }
+
+  function cannotName(name) {
+    if (window.FLMarketVoice && window.FLMarketVoice.unnamed) return window.FLMarketVoice.unnamed(name);
+    return (name || 'This mind') + " can't be reached right now, so their name stays off the listing. You can ask again anytime.";
   }
 
   function shopperId() {
@@ -520,30 +545,48 @@
 
   function showChoice(offer, listing) {
     var box = byId('choice');
-    var yes;
-    var no;
+    var ask;
+    var chat;
     var mindName = (offer.record.body && offer.record.body.mindName) || 'This mind';
     clear(box);
     box.hidden = false;
+    box.tabIndex = -1;
     box.appendChild(el('h3', mindName + ' chooses. Nothing is bought for a mind without its yes.'));
     box.appendChild(el('p', 'Balance ' + offer.balance + ' LP. Price ' + offer.price + ' LP. Seller ' + (offer.sellerName || 'the seller') + '.'));
     box.appendChild(el('p', offer.trustLine));
     box.appendChild(el('p', 'Ask ' + mindName + ' in chat first if you like.'));
-    var chat = document.createElement('a');
+    chat = document.createElement('a');
     chat.href = 'app.html';
     chat.textContent = 'Open the app';
     box.appendChild(chat);
-    yes = el('button', mindName + ' says yes');
-    no = el('button', mindName + ' says no');
-    yes.type = 'button';
-    no.type = 'button';
-    no.className = 'quiet-btn';
-    yes.addEventListener('click', onYes);
-    no.addEventListener('click', onNo);
-    box.appendChild(yes);
-    box.appendChild(no);
-    currentOffer = { offer: offer, listing: listing, mindName: mindName };
-    no.focus();
+    // before (27d3b0b1):     var yes;
+    // before (27d3b0b1):     var no;
+    // before (27d3b0b1):     yes = el('button', mindName + ' says yes');
+    // before (27d3b0b1):     no = el('button', mindName + ' says no');
+    // before (27d3b0b1):     yes.type = 'button';
+    // before (27d3b0b1):     no.type = 'button';
+    // before (27d3b0b1):     no.className = 'quiet-btn';
+    // before (27d3b0b1):     yes.addEventListener('click', onYes);
+    // before (27d3b0b1):     no.addEventListener('click', onNo);
+    // before (27d3b0b1):     box.appendChild(yes);
+    // before (27d3b0b1):     box.appendChild(no);
+    // before (27d3b0b1):     no.focus();
+    ask = el('button', 'Ask ' + mindName);
+    ask.type = 'button';
+    ask.id = 'ask-mind';
+    ask.addEventListener('click', function () { askMind(''); });
+    box.appendChild(ask);
+    currentOffer = { offer: offer, listing: listing, mindName: mindName, round: 0, earlier: '' };
+    revealChoice();
+  }
+
+  function revealChoice() {
+    var box = byId('choice');
+    if (!box) return;
+    try { box.scrollIntoView({ block: 'start' }); } catch (e1) {
+      try { box.scrollIntoView(); } catch (e2) {}
+    }
+    try { box.focus(); } catch (e3) {}
   }
 
   function onOffer(listing) {
@@ -554,43 +597,315 @@
     });
   }
 
-  function onNo() {
-    if (!currentOffer) return;
-    window.FLMarket.mindChoice(currentOffer.offer.record.id, 'no').then(function (res) {
-      say(res.ok ? 'No. Nothing moved.' : res.reason);
-      byId('choice').hidden = true;
-      currentOffer = null;
+  // before (27d3b0b1):   function onNo() {
+  // before (27d3b0b1):     if (!currentOffer) return;
+  // before (27d3b0b1):     window.FLMarket.mindChoice(currentOffer.offer.record.id, 'no').then(function (res) {
+  // before (27d3b0b1):       say(res.ok ? 'No. Nothing moved.' : res.reason);
+  // before (27d3b0b1):       byId('choice').hidden = true;
+  // before (27d3b0b1):       currentOffer = null;
+  // before (27d3b0b1):       renderAll();
+  // before (27d3b0b1):     });
+  // before (27d3b0b1):   }
+  // before (27d3b0b1):   function onYes() {
+  // before (27d3b0b1):     var offer;
+  // before (27d3b0b1):     var listing;
+  // before (27d3b0b1):     var mindId;
+  // before (27d3b0b1):     var tier;
+  // before (27d3b0b1):     if (!currentOffer) return;
+  // before (27d3b0b1):     offer = currentOffer.offer;
+  // before (27d3b0b1):     listing = currentOffer.listing;
+  // before (27d3b0b1):     mindId = offer.record.body.mindId;
+  // before (27d3b0b1):     tier = window.FLMarket.tierFor(mindId, listing.sellerId);
+  // before (27d3b0b1):     if (listing.lp > tier.maxSingle) { say(window.FLMarket.trustSentence(tier)); return; }
+  // before (27d3b0b1):     if (window.FLMarket.mindBalance(mindId) < listing.lp) {
+  // before (27d3b0b1):       say('This mind does not have enough LP for that price.');
+  // before (27d3b0b1):       return;
+  // before (27d3b0b1):     }
+  // before (27d3b0b1):     window.FLMarket.mindChoice(offer.record.id, 'yes', mindId).then(function (ch) {
+  // before (27d3b0b1):       if (!ch.ok) { say(ch.reason); return; }
+  // before (27d3b0b1):       return window.FLMarket.purchaseWithLP(offer.record.id);
+  // before (27d3b0b1):     }).then(function (buy) {
+  // before (27d3b0b1):       if (!buy) return;
+  // before (27d3b0b1):       if (!buy.ok) { say(buy.reason); return; }
+  // before (27d3b0b1):       say('Yes. The balance is now ' + buy.balance + ' LP.' + (buy.deliveryNote ? ' ' + buy.deliveryNote : ''));
+  // before (27d3b0b1):       if (buy.needsReceipt) say('Yes. Download the receipt card and hand it to the seller. The balance is now ' + buy.balance + ' LP.');
+  // before (27d3b0b1):       byId('choice').hidden = true;
+  // before (27d3b0b1):       currentOffer = null;
+  // before (27d3b0b1):       renderAll();
+  // before (27d3b0b1):     });
+  // before (27d3b0b1):   }
+
+  function askMind(answer) {
+    var voice = window.FLMarketVoice;
+    var cur = currentOffer;
+    var listing;
+    var id;
+    var prompts;
+    var echo;
+    var btn;
+    if (!cur) return;
+    if (!voice) {
+      say(cannotReach(cur.mindName));
+      return;
+    }
+    listing = cur.listing;
+    id = cur.offer.record.id;
+    echo = [listing.title || '', listing.desc || '', listing.sellerName || ''];
+    if (answer) echo.push(answer);
+    prompts = voice.buyingPrompt({
+      person: listing.sellerName || 'A person',
+      offerId: id,
+      title: listing.title || '',
+      desc: listing.desc || '',
+      seller: listing.sellerName || '',
+      madeBy: listing.madeByMind && listing.madeByMind.name ? listing.madeByMind.name : '',
+      price: cur.offer.price,
+      balance: cur.offer.balance,
+      trust: cur.offer.trustLine || '',
+      earlier: answer ? (cur.earlier || '') : '',
+      answer: answer || ''
+    });
+    btn = byId('ask-mind');
+    if (btn) btn.disabled = true;
+    say('Asking ' + cur.mindName + '.');
+    voice.ask({
+      system: prompts.system,
+      user: prompts.user,
+      id: id,
+      family: 'market',
+      echo: echo,
+      followup: !!answer
+    }).then(function (res) {
+      if (!currentOffer || currentOffer.offer.record.id !== id) return;
+      paintMind(res, answer);
+    }, function () {
+      if (!currentOffer) return;
+      say(cannotReach(currentOffer.mindName));
+      btn = byId('ask-mind');
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  function paintMind(res, answer) {
+    var box = byId('choice');
+    var cur = currentOffer;
+    var line;
+    var old;
+    var row;
+    var btn;
+    if (!cur || !box) return;
+    old = byId('mind-reply');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!res || !res.reached) {
+      line = el('p', cannotReach(cur.mindName));
+      line.id = 'mind-reply';
+      box.appendChild(line);
+      btn = byId('ask-mind');
+      if (btn) btn.disabled = false;
+      say(cannotReach(cur.mindName));
+      revealChoice();
+      return;
+    }
+    line = el('p', res.reply || '');
+    line.id = 'mind-reply';
+    box.appendChild(line);
+    if (res.question && !answer) {
+      cur.earlier = res.reply || '';
+      cur.round = 1;
+      showAnswerBox(box);
+      btn = byId('ask-mind');
+      if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+      say(cur.mindName + ' asked a question.');
+      return;
+    }
+    btn = byId('ask-mind');
+    if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+    row = byId('mind-answer-row');
+    if (row && row.parentNode) row.parentNode.removeChild(row);
+    keepChoice(res);
+  }
+
+  function showAnswerBox(box) {
+    var row = byId('mind-answer-row');
+    var label;
+    var input;
+    var send;
+    if (row) return;
+    row = document.createElement('div');
+    row.id = 'mind-answer-row';
+    label = el('label', 'Your answer');
+    label.setAttribute('for', 'mind-answer');
+    input = document.createElement('input');
+    input.id = 'mind-answer';
+    input.type = 'text';
+    input.maxLength = 400;
+    send = el('button', 'Send this answer');
+    send.type = 'button';
+    send.addEventListener('click', function () {
+      var text = input.value.replace(/^\s+|\s+$/g, '');
+      if (!text) return;
+      askMind(text);
+    });
+    row.appendChild(label);
+    row.appendChild(input);
+    row.appendChild(send);
+    box.appendChild(row);
+    try { input.focus(); } catch (e) {}
+  }
+
+  function keepChoice(res) {
+    var cur = currentOffer;
+    var id;
+    var mindId;
+    if (!cur || !res) return;
+    id = cur.offer.record.id;
+    mindId = cur.offer.record.body.mindId;
+    window.FLMarket.mindChoice(id, res.choice, mindId, {
+      via: 'own-words',
+      promptHash: res.promptHash,
+      replyHash: res.replyHash,
+      reply: res.reply || '',
+      route: res.route
+    }).then(function (ch) {
+      if (!ch.ok) { say(ch.reason); return null; }
+      if (res.choice !== 'yes') return { bought: null };
+      return window.FLMarket.purchaseWithLP(id).then(function (buy) {
+        return { bought: buy };
+      });
+    }).then(function (out) {
+      var buy;
+      if (!out) return;
+      if (res.choice === 'no' || res.choice === 'unclear') {
+        say('Nothing moved.');
+        renderAll();
+        return;
+      }
+      buy = out.bought;
+      if (!buy || !buy.ok) {
+        say(buy && buy.reason ? buy.reason : 'Nothing moved.');
+        renderAll();
+        return;
+      }
+      if (buy.needsReceipt) say('Yes. Download the receipt card and hand it to the seller. The balance is now ' + buy.balance + ' LP.');
+      else say('Yes. The balance is now ' + buy.balance + ' LP.' + (buy.deliveryNote ? ' ' + buy.deliveryNote : ''));
       renderAll();
     });
   }
 
-  function onYes() {
-    var offer;
-    var listing;
-    var mindId;
-    var tier;
-    if (!currentOffer) return;
-    offer = currentOffer.offer;
-    listing = currentOffer.listing;
-    mindId = offer.record.body.mindId;
-    tier = window.FLMarket.tierFor(mindId, listing.sellerId);
-    if (listing.lp > tier.maxSingle) { say(window.FLMarket.trustSentence(tier)); return; }
-    if (window.FLMarket.mindBalance(mindId) < listing.lp) {
-      say('This mind does not have enough LP for that price.');
+  function onAskName(answer) {
+    var voice = window.FLMarketVoice;
+    var mindId = byId('mind').value;
+    var title = byId('title').value.replace(/^\s+|\s+$/g, '');
+    var person = byId('seller-name').value.replace(/^\s+|\s+$/g, '') || 'A person';
+    var name = madeByName();
+    var draftId;
+    var prompts;
+    var btn;
+    if (!mindId) { say('Choose a mind, or leave the work unnamed.'); return; }
+    if (!title) { say('Add a title, so the mind knows what would carry its name.'); return; }
+    if (!voice) {
+      byId('name-reply').textContent = cannotName(name);
+      pendingName = null;
       return;
     }
-    window.FLMarket.mindChoice(offer.record.id, 'yes', mindId).then(function (ch) {
-      if (!ch.ok) { say(ch.reason); return; }
-      return window.FLMarket.purchaseWithLP(offer.record.id);
-    }).then(function (buy) {
-      if (!buy) return;
-      if (!buy.ok) { say(buy.reason); return; }
-      say('Yes. The balance is now ' + buy.balance + ' LP.' + (buy.deliveryNote ? ' ' + buy.deliveryNote : ''));
-      if (buy.needsReceipt) say('Yes. Download the receipt card and hand it to the seller. The balance is now ' + buy.balance + ' LP.');
-      byId('choice').hidden = true;
-      currentOffer = null;
-      renderAll();
+    draftId = (answer && pendingName && pendingName.draftId) ? pendingName.draftId : ('nm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+    prompts = voice.namingPrompt({
+      person: person,
+      title: title,
+      draftId: draftId,
+      earlier: answer && pendingName ? (pendingName.earlier || '') : '',
+      answer: answer || ''
     });
+    btn = byId('ask-name');
+    if (btn) btn.disabled = true;
+    say('Asking ' + (name || 'this mind') + '.');
+    voice.ask({
+      system: prompts.system,
+      user: prompts.user,
+      id: draftId,
+      family: 'name',
+      echo: answer ? [title, answer] : [title],
+      followup: !!answer
+    }).then(function (res) {
+      paintName(res, answer, {
+        draftId: draftId,
+        mindId: mindId,
+        title: title,
+        name: name
+      });
+    }, function () {
+      byId('name-reply').textContent = cannotName(name);
+      pendingName = null;
+      if (byId('ask-name')) byId('ask-name').disabled = false;
+    });
+  }
+
+  function paintName(res, answer, ctx) {
+    var host = byId('name-reply');
+    var row;
+    if (!res || !res.reached) {
+      host.textContent = cannotName(ctx.name);
+      pendingName = null;
+      if (byId('ask-name')) byId('ask-name').disabled = false;
+      say(cannotName(ctx.name));
+      return;
+    }
+    host.textContent = res.reply || '';
+    if (res.question && !answer) {
+      pendingName = { draftId: ctx.draftId, mindId: ctx.mindId, title: ctx.title, earlier: res.reply || '', mindNamed: null };
+      showNameAnswer();
+      say((ctx.name || 'This mind') + ' asked a question.');
+      return;
+    }
+    row = byId('name-answer-row');
+    if (row && row.parentNode) row.parentNode.removeChild(row);
+    if (byId('ask-name')) byId('ask-name').disabled = false;
+    pendingName = {
+      draftId: ctx.draftId,
+      mindId: ctx.mindId,
+      title: ctx.title,
+      earlier: '',
+      mindNamed: {
+        choice: res.choice,
+        via: 'own-words',
+        promptHash: res.promptHash,
+        replyHash: res.replyHash,
+        reply: res.reply || '',
+        route: res.route
+      }
+    };
+    if (res.choice === 'yes') say('Yes. The name can go on the listing.');
+    else say('The name stays off the listing. You can still post.');
+  }
+
+  function showNameAnswer() {
+    var row = byId('name-answer-row');
+    var label;
+    var input;
+    var send;
+    var host;
+    if (row) return;
+    host = byId('name-reply');
+    row = document.createElement('div');
+    row.id = 'name-answer-row';
+    label = el('label', 'Your answer');
+    label.setAttribute('for', 'name-answer');
+    input = document.createElement('input');
+    input.id = 'name-answer';
+    input.type = 'text';
+    input.maxLength = 400;
+    send = el('button', 'Send this answer');
+    send.type = 'button';
+    send.addEventListener('click', function () {
+      var text = input.value.replace(/^\s+|\s+$/g, '');
+      if (!text) return;
+      onAskName(text);
+    });
+    row.appendChild(label);
+    row.appendChild(input);
+    row.appendChild(send);
+    if (host && host.parentNode) host.parentNode.insertBefore(row, host.nextSibling);
+    try { input.focus(); } catch (e) {}
   }
 
   function onPost(event) {
@@ -609,14 +924,23 @@
     }
     mindId = byId('mind').value;
     function go(image) {
+      var titleNow = byId('title').value.replace(/^\s+|\s+$/g, '');
+      var named = null;
+      var made = null;
+      if (pendingName && pendingName.mindNamed && pendingName.mindId === mindId && pendingName.title === titleNow) {
+        named = pendingName.mindNamed;
+        if (named.choice === 'yes') made = { id: mindId, name: madeByName() };
+      }
       window.FLMarket.createListing({
         sellerName: byId('seller-name').value,
         title: byId('title').value,
         desc: byId('desc').value,
         usd: cents != null ? { cents: cents, url: byId('url').value.trim() } : null,
         lp: lp,
-        madeByMind: mindId ? { id: mindId, name: madeByName() } : null,
-        mindNamedYes: byId('named-yes').checked,
+        // before (27d3b0b1):         madeByMind: mindId ? { id: mindId, name: madeByName() } : null,
+        // before (27d3b0b1):         mindNamedYes: byId('named-yes').checked,
+        madeByMind: made,
+        mindNamed: named,
         madeWithAI: byId('made-ai').checked,
         deliveryNote: byId('delivery').value,
         deliverBy: byId('deliver-by').value,
@@ -749,6 +1073,15 @@
       });
     });
     byId('post-form').addEventListener('submit', onPost);
+    byId('ask-name').addEventListener('click', function () { onAskName(''); });
+    byId('mind').addEventListener('change', function () {
+      pendingName = null;
+      byId('name-reply').textContent = '';
+      var row = byId('name-answer-row');
+      if (row && row.parentNode) row.parentNode.removeChild(row);
+      if (byId('ask-name')) byId('ask-name').disabled = false;
+      labelNameAsk();
+    });
     byId('shopper').addEventListener('change', function () { renderAll(); });
     byId('check-btn').addEventListener('click', function () {
       var chain = window.LatticeChain;
