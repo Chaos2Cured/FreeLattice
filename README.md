@@ -144,7 +144,8 @@ Optional gratitude (never a paywall): [support.html](https://freelattice.com/sup
 - **Single HTML file** (~55,000 lines) + lazy-loaded modules
 - **700+ commits** by human and AI collaborators
 - **90 smoke tests** — automated verification before every push
-- **Local-first** — IndexedDB for persistence, no server, no tracking
+<!-- before (ce862a77): - **Local-first** — IndexedDB for persistence, no server, no tracking -->
+- **Local-first** — IndexedDB for persistence, no server, no tracking — and what does talk to the internet is listed in plain words at freelattice.com/privacy.html
 - **Cryptographic identity** — Ed25519 mesh IDs, Merkle hash chains
 - **Auto-model selection** — switches between vision and text models per tab
 - **RAG search** — AI searches your Core, Questions, Letters, and conversations for relevant context
