@@ -153,4 +153,5 @@ console.log('SMOKE_OK connect under more v0.1');
 // before (77beee8a): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.50');
 // before (3d1025a1): // before (1dbec46b): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.54');
 // before (3d1025a1): console.log('loop calm · sticky Bridge · both ledger lines · sw matches main aside from cache 5.79.56');
-console.log('loop calm · sticky Bridge · both ledger lines · root sw.js byte-identical to origin/main');
+// before (ce862a77): console.log('loop calm · sticky Bridge · both ledger lines · root sw.js byte-identical to origin/main');
+console.log('loop calm · sticky Bridge · both ledger lines · root sw.js matches main aside from the cache name');

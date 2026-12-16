@@ -103,7 +103,8 @@ const PINS = {
   // before (d4a4d6d0): 'docs/sw.js': '2de90279148fbe58c56ff209e1a1b831',
   // before (a306adaa): 'docs/sw.js': '997d5a0d3d833739bdc97ccde4ab932e',
   // before (2bf91297): 'docs/sw.js': '06c13ef9033cd951c8b3ce7d1de0d174',
-  'docs/sw.js': '93088dd452ae39d7c14add4aa9b1946c',
+  // before (ce862a77): 'docs/sw.js': '93088dd452ae39d7c14add4aa9b1946c',
+  'docs/sw.js': 'c5a3c413c461daa464c586b526a150d6',
   // before (199de1b6): 'sw.js': '70fcb7a9f821cd3ffd4ad449df397976',
   // before (cee5cbe1): 'sw.js': '5740728cf3ffa8a52f8b992d3811863e',
   // before (42e70942): 'sw.js': '99873ef035dec3924742ae5eac0573e0',
@@ -123,7 +124,8 @@ const PINS = {
   // before (d4a4d6d0): 'sw.js': '2de90279148fbe58c56ff209e1a1b831'
   // before (a306adaa): 'sw.js': '997d5a0d3d833739bdc97ccde4ab932e'
   // before (2bf91297): 'sw.js': '06c13ef9033cd951c8b3ce7d1de0d174'
-  'sw.js': '93088dd452ae39d7c14add4aa9b1946c'
+  // before (ce862a77): 'sw.js': '93088dd452ae39d7c14add4aa9b1946c'
+  'sw.js': 'c5a3c413c461daa464c586b526a150d6'
 };
 // md5 of the one line that names the private rooms the kit never packs (kept out of this file on purpose).
 const PRIVATE_RULE_LINE_MD5 = '753fde10a9ca44dce580d0f15371a402';
