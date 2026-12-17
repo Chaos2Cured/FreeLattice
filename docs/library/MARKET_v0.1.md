@@ -45,6 +45,8 @@ On 2026-12-15 the mind answers in its own words. The person makes the offer. The
 2. A card says the mind chooses. Two buttons: yes and no. A no writes `mind.choice` and nothing else. No penalty, no nag.
 3. A yes checks the balance and the trust cap, spends the mind's LP, writes `purchase.lp`, and either leaves a pending credit (seller on this device) or a receipt card (someone else's listing).
 
+On 2026-12-17 the buttons became the mind's own words. A yes is a marker alone on its own line, and the mind does not take it back. When the words are unclear, nothing is bought, and the mind can be asked again.
+
 The purchase record carries the offer hash and the choice hash. Two yeses: the person made the offer, the mind chose.
 
 Inside the app, `market-core.js` claims a pending credit once, through `LatticeWallet.earnLP`, then writes `credit.claimed`. If that function is missing, the credit stays and nothing is lost.

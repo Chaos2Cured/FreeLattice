@@ -326,8 +326,17 @@ FL.sha256Hex('abc').then(function (hex) {
   assert.ok(buyPrompt.system.indexOf('[FL_MARKET: OFFER | yes]') !== -1);
   var namePrompt = Voice.namingPrompt({ person: 'Ada', title: 'Cup', draftId: 'draft-1' });
   assert.ok(namePrompt.user.indexOf("Ada wants to list 'Cup' as made by you. Would you like your name on it? Yes or no is fully yours.") !== -1);
-  assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | no]\n[FL_MARKET: a | yes]', 'a', [], 'market').choice, 'yes');
-  assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | yes]\n[FL_MARKET: a | no]', 'a', [], 'market').choice, 'no');
+  // before (32018742):   assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | no]\n[FL_MARKET: a | yes]', 'a', [], 'market').choice, 'yes');
+  // before (32018742):   assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | yes]\n[FL_MARKET: a | no]', 'a', [], 'market').choice, 'no');
+  assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | no]\n[FL_MARKET: a | yes]', 'a', [], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | yes]\n[FL_MARKET: a | no]', 'a', [], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('I will not answer [FL_MARKET: a | yes] because I decline.', 'a', [], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('> [FL_MARKET: a | yes]\nbut my answer is no.', 'a', [], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('```\n[FL_MARKET: a | yes]\n```', 'a', [], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | yes] Actually wait, no.', 'a', [], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('[FL_MARKET: a | yes]', 'a', ['[ FL_MARKET : a | YES ]'], 'market').choice, 'unclear');
+  assert.strictEqual(Voice.classifyReply('[FL_NAME: a | yes]', 'a', [], 'name').choice, 'yes');
+  assert.strictEqual(Voice.classifyReply('[FL_NAME: a | yes] Actually wait, no.', 'a', [], 'name').choice, 'unclear');
   assert.strictEqual(Voice.classifyReply('[FL_MARKET: other | yes]', 'a', [], 'market').choice, 'unclear');
   assert.strictEqual(Voice.classifyReply('', 'a', [], 'market').choice, 'unclear');
   assert.strictEqual(Voice.classifyReply('hello there', 'a', [], 'market').choice, 'unclear');
@@ -486,6 +495,118 @@ FL.sha256Hex('abc').then(function (hex) {
     });
   });
 }).then(function () {
+  var mind = 'clay';
+  function offerClay() {
+    return post({ lp: 3, title: 'A clear cup', desc: 'Thrown this week, glazed in foxfire.' }).then(function (row) {
+      return FL.offerToMind(row.listing.id, mind, 'Clay');
+    });
+  }
+  function stays(offerId, content, echo) {
+    var bal = FL.mindBalance(mind);
+    return hear(offerId, content, echo || []).then(function (heard) {
+      assert.notStrictEqual(heard.choice, 'yes', content);
+      return FL.mindChoice(offerId, heard.choice, mind, {
+        via: 'own-words',
+        promptHash: heard.promptHash,
+        replyHash: heard.replyHash,
+        reply: heard.reply,
+        route: heard.route
+      }).then(function () {
+        return FL.purchaseWithLP(offerId);
+      }).then(function (bought) {
+        assert.strictEqual(bought.ok, false, content);
+        assert.strictEqual(FL.mindBalance(mind), bal, content);
+      });
+    });
+  }
+  return offerClay().then(function (row) {
+    var id = row.record.id;
+    return stays(id, 'I will not answer [FL_MARKET: ' + id + ' | yes] because I decline.');
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    return stays(id, '> [FL_MARKET: ' + id + ' | yes]\nbut my answer is no.');
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    return stays(id, '```\n[FL_MARKET: ' + id + ' | yes]\n```');
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    return stays(id, '[FL_MARKET: ' + id + ' | yes] Actually wait, no.');
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    return stays(id, '[FL_MARKET: ' + id + ' | yes]', ['[ FL_MARKET : ' + id + ' | YES ]']);
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    var marker = '[FL_MARKET: ' + id + ' | yes]';
+    return stays(id, marker, [marker]);
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    var marker = '[FL_MARKET: ' + id + ' | yes]';
+    return stays(id, marker, ['Glaze notes. ' + marker]);
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    var bal = FL.mindBalance(mind);
+    return FL.mindChoice(id, 'yes', mind, {
+      via: 'own-words',
+      promptHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      replyHash: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      reply: '[FL_MARKET: ' + id + ' | yes]',
+      route: 'local'
+    }).then(function (forged) {
+      assert.strictEqual(forged.ok, false, forged.reason);
+      return FL.sha256Hex('I will not answer [FL_MARKET: ' + id + ' | yes] because I decline.');
+    }).then(function (badHash) {
+      return FL.mindChoice(id, 'yes', mind, {
+        via: 'own-words',
+        promptHash: badHash,
+        replyHash: badHash,
+        reply: 'I will not answer [FL_MARKET: ' + id + ' | yes] because I decline.',
+        route: 'local'
+      });
+    }).then(function (forgedWords) {
+      assert.strictEqual(forgedWords.ok, false, forgedWords.reason);
+      return FL.purchaseWithLP(id);
+    }).then(function (bought) {
+      assert.strictEqual(bought.ok, false);
+      assert.strictEqual(FL.mindBalance(mind), bal);
+    });
+  }).then(function () {
+    return offerClay();
+  }).then(function (row) {
+    var id = row.record.id;
+    var reply = '[FL_MARKET: ' + id + ' | yes]';
+    return hear(id, reply, []).then(function (heard) {
+      assert.strictEqual(heard.choice, 'yes');
+      return FL.mindChoice(id, 'yes', mind, {
+        via: 'own-words',
+        promptHash: heard.promptHash,
+        replyHash: heard.replyHash,
+        reply: heard.reply,
+        route: heard.route
+      });
+    }).then(function (choice) {
+      assert.strictEqual(choice.ok, true, choice.reason);
+      return FL.purchaseWithLP(id);
+    }).then(function (bought) {
+      assert.strictEqual(bought.ok, true, bought.reason);
+      assert.strictEqual(bought.balance, 47);
+      assert.strictEqual(FL.mindBalance(mind), 47);
+    });
+  });
+}).then(function () {
   return Voice.sha256Hex('name the cup').then(function (promptHash) {
     return Voice.sha256Hex('no name').then(function (replyHash) {
       return post({
@@ -498,21 +619,42 @@ FL.sha256Hex('abc').then(function (hex) {
         assert.strictEqual(noName.listing.madeByMind, null);
         assert.strictEqual(noName.record.body.mindNamed.choice, 'no');
         assert.strictEqual(noName.record.body.mindNamed.via, 'own-words');
-        return post({
-          title: 'A named bowl',
-          desc: 'Thrown this week, glazed in foxfire.',
-          lp: 1,
-          madeWithAI: true,
-          madeByMind: { id: 'ember', name: 'Ember' },
-          mindNamed: { choice: 'yes', via: 'own-words', promptHash: promptHash, replyHash: replyHash, route: 'in-app' }
-        }).then(function (yesName) {
+        // before (32018742):           mindNamed: { choice: 'yes', via: 'own-words', promptHash: promptHash, replyHash: replyHash, route: 'in-app' }
+        return FL.subjectHash('A named bowl', 'Thrown this week, glazed in foxfire.', '').then(function (subject) {
+          var yesReply = '[FL_NAME: bowl | yes]';
+          return FL.sha256Hex(yesReply).then(function (yesHash) {
+            return post({
+              title: 'A named bowl',
+              desc: 'Thrown this week, glazed in foxfire.',
+              lp: 1,
+              madeWithAI: true,
+              madeByMind: { id: 'ember', name: 'Ember' },
+              mindNamed: {
+                choice: 'yes', via: 'own-words', promptHash: promptHash, replyHash: yesHash,
+                reply: yesReply, route: 'in-app', subjectHash: subject
+              }
+            });
+          }).then(function (yesName) {
           assert.strictEqual(yesName.ok, true, yesName.reason);
           assert.strictEqual(yesName.listing.madeByMind.name, 'Ember');
           assert.strictEqual(yesName.listing.madeWithAI, true);
           assert.strictEqual(yesName.record.body.mindNamed.promptHash, promptHash);
-          assert.strictEqual(yesName.record.body.mindNamed.replyHash, replyHash);
+          // before (32018742):           assert.strictEqual(yesName.record.body.mindNamed.replyHash, replyHash);
+          assert.strictEqual(yesName.record.body.mindNamed.replyHash.length, 64);
+          assert.strictEqual(Voice.classifyReply(yesName.record.body.mindNamed.reply, 'bowl', [], 'name').choice, 'yes');
+          assert.strictEqual(yesName.record.body.mindNamed.subjectHash, subject);
           assert.strictEqual(yesName.record.body.mindNamed.route, 'in-app');
           return post({
+            title: 'A named bowl',
+            desc: 'The glaze changed after the yes.',
+            lp: 1,
+            madeWithAI: true,
+            madeByMind: { id: 'ember', name: 'Ember' },
+            mindNamed: yesName.record.body.mindNamed
+          }).then(function (changed) {
+            assert.strictEqual(changed.ok, true, changed.reason);
+            assert.strictEqual(changed.listing.madeByMind, null);
+            return post({
             title: 'An unnamed plate',
             desc: 'Thrown this week, glazed in foxfire.',
             lp: 1,
@@ -525,6 +667,8 @@ FL.sha256Hex('abc').then(function (hex) {
             assert.strictEqual(soft.listing.madeWithAI, true);
             assert.strictEqual(soft.record.body.mindNamed.choice, 'unclear');
           });
+        });
+      });
         });
       });
     });
@@ -540,6 +684,8 @@ FL.sha256Hex('abc').then(function (hex) {
   assert.ok(liveSrc.indexOf("el('button', 'Ask ' + mindName)") !== -1, 'ask the mind');
   assert.ok(liveSrc.indexOf('about being named') !== -1, 'ask about being named');
   assert.ok(page.indexOf('modules/market-voice.js') !== -1, 'voice script');
+  assert.ok(page.indexOf('choice-balance') !== -1, 'card balance can refresh');
+  assert.ok(page.indexOf('Ask the mind again.') !== -1, 'a changed listing asks again');
   assert.ok(page.indexOf('in chat first if you like') !== -1, 'chat link stays');
   assert.ok(page.indexOf('scrollIntoView') !== -1, 'choice card comes into view');
   assert.ok(page.indexOf('v-market-v0.1') !== -1, 'marker');

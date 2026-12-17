@@ -122,6 +122,33 @@
     return c.subtle.digest('SHA-256', new TextEncoder().encode(String(text))).then(hexOf, function () { return ''; });
   }
 
+  function subjectHash(title, desc, picture) {
+    return sha256Hex(String(title == null ? '' : title) + '\n' + String(desc == null ? '' : desc) + '\n' + String(picture == null ? '' : picture));
+  }
+
+  function marketVoice() {
+    var voice = root && root.FLMarketVoice;
+    if (voice && typeof voice.classifyReply === 'function') return voice;
+    return null;
+  }
+
+  function replyText(value) {
+    return String(value == null ? '' : value).slice(0, 4000);
+  }
+
+  // The stored reply must hash to replyHash, and the same reader must call it a yes for this id.
+  function provenYes(reply, replyHash, offerId) {
+    var voice = marketVoice();
+    var stored = replyText(reply);
+    return sha256Hex(stored).then(function (again) {
+      var judged;
+      if (!again || again !== String(replyHash || '')) return false;
+      if (!voice) return false;
+      judged = voice.classifyReply(stored, offerId, [], 'market');
+      return !!(judged && judged.choice === 'yes');
+    });
+  }
+
   function sha256Bytes(buffer) {
     var c = subtleCrypto();
     var bytes;
@@ -300,10 +327,10 @@
     // before (27d3b0b1):   }
     // before (27d3b0b1):   madeBy = { id: String(src.madeByMind.id), name: String(src.madeByMind.name || '') };
     // before (27d3b0b1): }
-    var named = namedAnswer(src.mindNamed);
-    if (src.madeByMind && src.madeByMind.id && named && named.choice === 'yes') {
-      madeBy = { id: String(src.madeByMind.id), name: String(src.madeByMind.name || '') };
-    }
+    // before (32018742):     var named = namedAnswer(src.mindNamed);
+    // before (32018742):     if (src.madeByMind && src.madeByMind.id && named && named.choice === 'yes') {
+    // before (32018742):       madeBy = { id: String(src.madeByMind.id), name: String(src.madeByMind.name || '') };
+    // before (32018742):     }
     if (src.image) {
       if (!src.image.id || !/^[0-9a-f]{64}$/.test(String(src.image.sha256 || '')) || src.image.mime !== 'image/jpeg') {
         return Promise.resolve(bad('That picture could not be kept. Use a png, jpeg, or webp, and a smaller one if it is still large.'));
@@ -315,46 +342,52 @@
     }
     seller = ensureSeller(typeof src.sellerName === 'string' ? src.sellerName.trim() : '');
     if (!seller.name) return Promise.resolve(bad('Add your name, so a buyer knows who posted this.'));
-    listing = {
-      v: 1,
-      id: 'mk-' + Math.abs(now()).toString(36) + '-' + Math.random().toString(36).slice(2, 8),
-      kind: 'listing',
-      sellerId: seller.id,
-      sellerName: seller.name,
-      title: title,
-      desc: desc,
-      madeByMind: madeBy,
-      madeWithAI: !!src.madeWithAI,
-      usd: usd,
-      lp: lp,
-      deliveryNote: delivery,
-      deliverBy: typeof src.deliverBy === 'string' ? src.deliverBy.slice(0, 32) : '',
-      image: image,
-      fromAnother: false,
-      status: 'active',
-      createdAt: now()
-    };
-    return rememberListing(listing).then(function (saved) {
+    return subjectHash(title, desc, image ? image.sha256 : '').then(function (subject) {
+      var named = namedAnswer(src.mindNamed);
       var createdBody;
-      if (!saved.ok) return saved;
-      createdBody = {
-        listingId: listing.id,
+      if (src.madeByMind && src.madeByMind.id && named && named.choice === 'yes' && named.subjectHash === subject) {
+        madeBy = { id: String(src.madeByMind.id), name: String(src.madeByMind.name || '') };
+      }
+      listing = {
+        v: 1,
+        id: 'mk-' + Math.abs(now()).toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+        kind: 'listing',
         sellerId: seller.id,
-        title: listing.title,
-        lp: listing.lp,
-        usdCents: usd ? usd.cents : null
+        sellerName: seller.name,
+        title: title,
+        desc: desc,
+        madeByMind: madeBy,
+        madeWithAI: !!src.madeWithAI,
+        usd: usd,
+        lp: lp,
+        deliveryNote: delivery,
+        deliverBy: typeof src.deliverBy === 'string' ? src.deliverBy.slice(0, 32) : '',
+        image: image,
+        fromAnother: false,
+        status: 'active',
+        createdAt: now()
       };
-      if (named) createdBody.mindNamed = named;
-      // before (27d3b0b1): return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], {
-      // before (27d3b0b1):   listingId: listing.id,
-      // before (27d3b0b1):   sellerId: seller.id,
-      // before (27d3b0b1):   title: listing.title,
-      // before (27d3b0b1):   lp: listing.lp,
-      // before (27d3b0b1):   usdCents: usd ? usd.cents : null
-      // before (27d3b0b1): }).then(function (led) {
-      return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], createdBody).then(function (led) {
-        if (!led.ok) return led;
-        return { ok: true, listing: listing, record: led.record };
+      return rememberListing(listing).then(function (saved) {
+        if (!saved.ok) return saved;
+        createdBody = {
+          listingId: listing.id,
+          sellerId: seller.id,
+          title: listing.title,
+          lp: listing.lp,
+          usdCents: usd ? usd.cents : null
+        };
+        if (named) createdBody.mindNamed = named;
+        // before (27d3b0b1): return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], {
+        // before (27d3b0b1):   listingId: listing.id,
+        // before (27d3b0b1):   sellerId: seller.id,
+        // before (27d3b0b1):   title: listing.title,
+        // before (27d3b0b1):   lp: listing.lp,
+        // before (27d3b0b1):   usdCents: usd ? usd.cents : null
+        // before (27d3b0b1): }).then(function (led) {
+        return appendLedger('listing.created', { id: seller.id, name: seller.name }, [listing.id], createdBody).then(function (led) {
+          if (!led.ok) return led;
+          return { ok: true, listing: listing, record: led.record };
+        });
       });
     });
   }
@@ -580,9 +613,11 @@
     };
     if (typeof src.reply === 'string' && src.reply) out.reply = src.reply.slice(0, 4000);
     if (src.route === 'in-app' || src.route === 'local') out.route = src.route;
+    if (hex64(src.subjectHash)) out.subjectHash = String(src.subjectHash);
     return out;
   }
 
+  // before (32018742):   function mindChoice(offerId, choice, mindId) {
   function mindChoice(offerId, choice, mindId, extra) {
     var offer;
     var mind;
@@ -607,6 +642,18 @@
       mindId: mind,
       listingId: offer.body.listingId
     };
+    function writeChoice() {
+      // before (27d3b0b1): return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], {
+      // before (27d3b0b1):   choice: word,
+      // before (27d3b0b1):   offerId: offer.id,
+      // before (27d3b0b1):   mindId: mind,
+      // before (27d3b0b1):   listingId: offer.body.listingId
+      // before (27d3b0b1): }).then(function (led) {
+      return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], body).then(function (led) {
+        if (!led.ok) return led;
+        return { ok: true, record: led.record, choice: word };
+      });
+    }
     if (more && more.via === 'own-words') {
       if (!hex64(more.promptHash) || !hex64(more.replyHash)) {
         return Promise.resolve(bad('The words could not be hashed, so nothing was kept.'));
@@ -614,19 +661,20 @@
       body.via = 'own-words';
       body.promptHash = String(more.promptHash);
       body.replyHash = String(more.replyHash);
-      body.reply = String(more.reply == null ? '' : more.reply).slice(0, 4000);
+      body.reply = replyText(more.reply);
       if (more.route === 'in-app' || more.route === 'local') body.route = more.route;
+      return sha256Hex(body.reply).then(function (again) {
+        if (!again || again !== body.replyHash) {
+          return bad('The words could not be hashed, so nothing was kept.');
+        }
+        if (word !== 'yes') return writeChoice();
+        return provenYes(body.reply, body.replyHash, offer.id).then(function (ok) {
+          if (!ok) return bad('Nothing is bought for a mind without its yes.');
+          return writeChoice();
+        });
+      });
     }
-    // before (27d3b0b1): return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], {
-    // before (27d3b0b1):   choice: word,
-    // before (27d3b0b1):   offerId: offer.id,
-    // before (27d3b0b1):   mindId: mind,
-    // before (27d3b0b1):   listingId: offer.body.listingId
-    // before (27d3b0b1): }).then(function (led) {
-    return appendLedger('mind.choice', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash], body).then(function (led) {
-      if (!led.ok) return led;
-      return { ok: true, record: led.record, choice: word };
-    });
+    return writeChoice();
   }
 
   function purchaseWithLP(offerId) {
@@ -659,7 +707,9 @@
     }
     bal = mindBalance(mind);
     if (bal < price) return Promise.resolve(bad('This mind does not have enough LP for that price.'));
-    return appendLedger('purchase.lp', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash, choice.id, choice.hash], {
+    return provenYes(choice.body.reply, choice.body.replyHash, offer.id).then(function (proven) {
+      if (!proven) return bad('Nothing is bought for a mind without its yes.');
+      return appendLedger('purchase.lp', { id: mind, name: (offer.body && offer.body.mindName) || '' }, [offer.id, offer.hash, choice.id, choice.hash], {
       listingId: listing.id,
       offerId: offer.id,
       choiceId: choice.id,
@@ -711,6 +761,7 @@
         deliveryNote: listing.deliveryNote || '',
         listing: listing
       };
+    });
     });
   }
 
@@ -1010,6 +1061,7 @@
     TIERS: TIERS,
     canonical: canonical,
     sha256Hex: sha256Hex,
+    subjectHash: subjectHash,
     sha256Bytes: sha256Bytes,
     makeRecord: makeRecord,
     verifyLedger: verifyLedger,

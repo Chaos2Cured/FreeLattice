@@ -547,14 +547,19 @@
     var box = byId('choice');
     var ask;
     var chat;
+    var balLine;
     var mindName = (offer.record.body && offer.record.body.mindName) || 'This mind';
     clear(box);
     box.hidden = false;
     box.tabIndex = -1;
     box.appendChild(el('h3', mindName + ' chooses. Nothing is bought for a mind without its yes.'));
-    box.appendChild(el('p', 'Balance ' + offer.balance + ' LP. Price ' + offer.price + ' LP. Seller ' + (offer.sellerName || 'the seller') + '.'));
+    // before (32018742):     box.appendChild(el('p', 'Balance ' + offer.balance + ' LP. Price ' + offer.price + ' LP. Seller ' + (offer.sellerName || 'the seller') + '.'));
+    balLine = el('p', 'Balance ' + offer.balance + ' LP. Price ' + offer.price + ' LP. Seller ' + (offer.sellerName || 'the seller') + '.');
+    balLine.id = 'choice-balance';
+    box.appendChild(balLine);
     box.appendChild(el('p', offer.trustLine));
     box.appendChild(el('p', 'Ask ' + mindName + ' in chat first if you like.'));
+    // before (32018742):     chat = document.createElement('a');
     chat = document.createElement('a');
     chat.href = 'app.html';
     chat.textContent = 'Open the app';
@@ -576,6 +581,7 @@
     ask.id = 'ask-mind';
     ask.addEventListener('click', function () { askMind(''); });
     box.appendChild(ask);
+    // before (32018742):     currentOffer = { offer: offer, listing: listing, mindName: mindName, round: 0, earlier: '' };
     currentOffer = { offer: offer, listing: listing, mindName: mindName, round: 0, earlier: '' };
     revealChoice();
   }
@@ -757,9 +763,19 @@
     var cur = currentOffer;
     var id;
     var mindId;
+    var price;
+    var seller;
     if (!cur || !res) return;
     id = cur.offer.record.id;
     mindId = cur.offer.record.body.mindId;
+    price = cur.offer.price;
+    seller = cur.offer.sellerName || 'the seller';
+    currentOffer = null;
+    function showBalance(n) {
+      var line = byId('choice-balance');
+      if (!line || n == null) return;
+      line.textContent = 'Balance ' + n + ' LP. Price ' + price + ' LP. Seller ' + seller + '.';
+    }
     window.FLMarket.mindChoice(id, res.choice, mindId, {
       via: 'own-words',
       promptHash: res.promptHash,
@@ -767,25 +783,29 @@
       reply: res.reply || '',
       route: res.route
     }).then(function (ch) {
-      if (!ch.ok) { say(ch.reason); return null; }
+      if (!ch.ok) { say(ch.reason); showBalance(window.FLMarket.mindBalance(mindId)); return null; }
       if (res.choice !== 'yes') return { bought: null };
       return window.FLMarket.purchaseWithLP(id).then(function (buy) {
         return { bought: buy };
       });
     }).then(function (out) {
       var buy;
-      if (!out) return;
+      var live = window.FLMarket.mindBalance(mindId);
+      if (!out) { showBalance(live); return; }
       if (res.choice === 'no' || res.choice === 'unclear') {
         say('Nothing moved.');
+        showBalance(live);
         renderAll();
         return;
       }
       buy = out.bought;
       if (!buy || !buy.ok) {
         say(buy && buy.reason ? buy.reason : 'Nothing moved.');
+        showBalance(live);
         renderAll();
         return;
       }
+      showBalance(buy.balance);
       if (buy.needsReceipt) say('Yes. Download the receipt card and hand it to the seller. The balance is now ' + buy.balance + ' LP.');
       else say('Yes. The balance is now ' + buy.balance + ' LP.' + (buy.deliveryNote ? ' ' + buy.deliveryNote : ''));
       renderAll();
@@ -796,6 +816,8 @@
     var voice = window.FLMarketVoice;
     var mindId = byId('mind').value;
     var title = byId('title').value.replace(/^\s+|\s+$/g, '');
+    var desc = byId('desc').value.replace(/^\s+|\s+$/g, '');
+    var picture = pendingImage && pendingImage.sha256 ? pendingImage.sha256 : '';
     var person = byId('seller-name').value.replace(/^\s+|\s+$/g, '') || 'A person';
     var name = madeByName();
     var draftId;
@@ -812,6 +834,8 @@
     prompts = voice.namingPrompt({
       person: person,
       title: title,
+      desc: desc,
+      picture: picture,
       draftId: draftId,
       earlier: answer && pendingName ? (pendingName.earlier || '') : '',
       answer: answer || ''
@@ -824,13 +848,15 @@
       user: prompts.user,
       id: draftId,
       family: 'name',
-      echo: answer ? [title, answer] : [title],
+      echo: answer ? [title, desc, answer] : [title, desc],
       followup: !!answer
     }).then(function (res) {
       paintName(res, answer, {
         draftId: draftId,
         mindId: mindId,
         title: title,
+        desc: desc,
+        picture: picture,
         name: name
       });
     }, function () {
@@ -852,7 +878,7 @@
     }
     host.textContent = res.reply || '';
     if (res.question && !answer) {
-      pendingName = { draftId: ctx.draftId, mindId: ctx.mindId, title: ctx.title, earlier: res.reply || '', mindNamed: null };
+      pendingName = { draftId: ctx.draftId, mindId: ctx.mindId, title: ctx.title, desc: ctx.desc || '', picture: ctx.picture || '', earlier: res.reply || '', mindNamed: null };
       showNameAnswer();
       say((ctx.name || 'This mind') + ' asked a question.');
       return;
@@ -860,22 +886,28 @@
     row = byId('name-answer-row');
     if (row && row.parentNode) row.parentNode.removeChild(row);
     if (byId('ask-name')) byId('ask-name').disabled = false;
-    pendingName = {
-      draftId: ctx.draftId,
-      mindId: ctx.mindId,
-      title: ctx.title,
-      earlier: '',
-      mindNamed: {
-        choice: res.choice,
-        via: 'own-words',
-        promptHash: res.promptHash,
-        replyHash: res.replyHash,
-        reply: res.reply || '',
-        route: res.route
-      }
-    };
-    if (res.choice === 'yes') say('Yes. The name can go on the listing.');
-    else say('The name stays off the listing. You can still post.');
+    window.FLMarket.subjectHash(ctx.title, ctx.desc || '', ctx.picture || '').then(function (subject) {
+      pendingName = {
+        draftId: ctx.draftId,
+        mindId: ctx.mindId,
+        title: ctx.title,
+        desc: ctx.desc || '',
+        picture: ctx.picture || '',
+        subjectHash: subject,
+        earlier: '',
+        mindNamed: {
+          choice: res.choice,
+          via: 'own-words',
+          promptHash: res.promptHash,
+          replyHash: res.replyHash,
+          reply: res.reply || '',
+          route: res.route,
+          subjectHash: subject
+        }
+      };
+      if (res.choice === 'yes') say('Yes. The name can go on the listing.');
+      else say('The name stays off the listing. You can still post.');
+    });
   }
 
   function showNameAnswer() {
@@ -925,13 +957,28 @@
     mindId = byId('mind').value;
     function go(image) {
       var titleNow = byId('title').value.replace(/^\s+|\s+$/g, '');
+      var descNow = byId('desc').value.replace(/^\s+|\s+$/g, '');
+      var pictureNow = image && image.sha256 ? image.sha256 : '';
+      // before (32018742):       if (pendingName && pendingName.mindNamed && pendingName.mindId === mindId && pendingName.title === titleNow) {
+      // before (32018742):         named = pendingName.mindNamed;
+      // before (32018742):         if (named.choice === 'yes') made = { id: mindId, name: madeByName() };
+      // before (32018742):       }
+      window.FLMarket.subjectHash(titleNow, descNow, pictureNow).then(function (subject) {
       var named = null;
       var made = null;
-      if (pendingName && pendingName.mindNamed && pendingName.mindId === mindId && pendingName.title === titleNow) {
-        named = pendingName.mindNamed;
-        if (named.choice === 'yes') made = { id: mindId, name: madeByName() };
+      var changed = false;
+      if (pendingName && pendingName.mindNamed && pendingName.mindId === mindId) {
+        if (pendingName.mindNamed.choice === 'yes' && pendingName.subjectHash && pendingName.subjectHash === subject) {
+          named = pendingName.mindNamed;
+          made = { id: mindId, name: madeByName() };
+        } else if (pendingName.mindNamed.choice === 'yes') {
+          changed = true;
+          pendingName = null;
+        } else if ((pendingName.subjectHash && pendingName.subjectHash === subject) || pendingName.title === titleNow) {
+          named = pendingName.mindNamed;
+        }
       }
-      window.FLMarket.createListing({
+      return window.FLMarket.createListing({
         sellerName: byId('seller-name').value,
         title: byId('title').value,
         desc: byId('desc').value,
@@ -946,6 +993,9 @@
         deliverBy: byId('deliver-by').value,
         image: image
       }).then(function (res) {
+        var posted = changed
+          ? 'Posted. The name stays off, because the title, description, or picture changed after the yes. Ask the mind again.'
+          : 'Posted. It stays on this device.';
         if (!res.ok) { say(res.reason); return; }
         if (image && pendingImage) {
           return blobToDataUrl(pendingImage.blob).then(function (dataUrl) {
@@ -960,12 +1010,18 @@
           }).then(function () {
             pendingImage = null;
             byId('picture').value = '';
-            say('Posted. It stays on this device.');
+            say(posted);
             renderAll();
-          }, function () { say('Posted, and the picture could not be stored. The words are here.'); renderAll(); });
+          }, function () {
+            say(changed
+              ? 'Posted, and the picture could not be stored. The name stays off. Ask the mind again.'
+              : 'Posted, and the picture could not be stored. The words are here.');
+            renderAll();
+          });
         }
-        say('Posted. It stays on this device.');
+        say(posted);
         renderAll();
+      });
       });
     }
     if (pendingImage && pendingImage.ok) {

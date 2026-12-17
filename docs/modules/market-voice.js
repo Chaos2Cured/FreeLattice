@@ -3,8 +3,8 @@
  * Marker: v-market-v0.1
  *
  * The person makes the offer. The mind answers in its own words.
- * A marker yes is the only yes. Silence, a wrong id, an echo of the
- * person's words, and an error are not a yes.
+ * A marker yes is the only yes. It stands alone on its own line.
+ * Silence, a wrong id, an echo, a take-back, and an error are not a yes.
  *
  * Reach, in order, and only read:
  * 1. FreeLattice.callAI when this page is inside the app.
@@ -52,6 +52,8 @@
     var lines = [];
     lines.push(person + " wants to list '" + title + "' as made by you. Would you like your name on it? Yes or no is fully yours.");
     lines.push('Draft id: ' + oneLine(src.draftId, 80));
+    if (src.desc) lines.push('Description: ' + oneLine(src.desc, 600));
+    if (src.picture) lines.push('A picture is attached.');
     if (src.earlier) {
       lines.push('You asked:');
       lines.push(oneLine(src.earlier, 1000));
@@ -99,27 +101,122 @@
     return false;
   }
 
+  function markerKey(family, id, yn) {
+    var fam = String(family || '').toLowerCase().replace(/^fl_/, '');
+    return fam + ':' + String(id || '').toLowerCase().replace(/\s+/g, '') + '|' + String(yn || '').toLowerCase();
+  }
+
+  // Lowercase, collapse whitespace, then drop spaces inside the brackets.
+  function echoKeys(echo) {
+    var list = echoList(echo);
+    var set = {};
+    var re = /\[\s*fl_(market|name)\s*:\s*([^|\]]+?)\s*\|\s*(yes|no)\s*\]/gi;
+    var i;
+    var m;
+    var flat;
+    for (i = 0; i < list.length; i++) {
+      flat = String(list[i] || '').toLowerCase().replace(/\s+/g, ' ');
+      flat = flat.replace(/\[[^\]]*\]/g, function (block) { return block.replace(/\s+/g, ''); });
+      re.lastIndex = 0;
+      while ((m = re.exec(flat))) set[markerKey(m[1], m[2], m[3])] = 1;
+    }
+    return set;
+  }
+
+  function takesBack(text) {
+    return /\b(no|wait|actually|decline|not)\b/i.test(String(text || ''));
+  }
+
   function classifyReply(raw, id, echo, family) {
     var text = visibleReply(raw);
     var tag = family === 'name' ? 'FL_NAME' : 'FL_MARKET';
-    var re = new RegExp('\\[' + tag + ':\\s*([^|\\]]+?)\\s*\\|\\s*(yes|no)\\s*\\]', 'gi');
     var want = String(id == null ? '' : id).replace(/^\s+|\s+$/g, '');
+    var keys = echoKeys(echo);
+    var lines = text.split('\n');
+    var fence = false;
     var found = [];
     var echoed = 0;
+    var pulled = false;
+    var lone = new RegExp('^\\[\\s*' + tag + '\\s*:\\s*([^|\\]]+?)\\s*\\|\\s*(yes|no)\\s*\\]\\s*$', 'i');
+    var buried = new RegExp('\\[\\s*' + tag + '\\s*:\\s*([^|\\]]+?)\\s*\\|\\s*(yes|no)\\s*\\]', 'ig');
+    var strip = new RegExp('\\[\\s*' + tag + '\\s*:[^\\]]*\\]', 'ig');
+    var i;
+    var trimmed;
     var m;
     var mid;
+    var yn;
+    var key;
+    var lineYes;
+    var lineNo;
+    var sawYes = false;
+    var sawNo = false;
     var last;
-    while ((m = re.exec(text))) {
-      mid = String(m[1] || '').replace(/^\s+|\s+$/g, '');
-      if (mid !== want) continue;
-      if (echoHolds(echo, m[0])) {
-        echoed += 1;
+    var after;
+    // before (32018742):     var re = new RegExp('\\[' + tag + ':\\s*([^|\\]]+?)\\s*\\|\\s*(yes|no)\\s*\\]', 'gi');
+    // before (32018742):     var found = [];
+    // before (32018742):     var echoed = 0;
+    // before (32018742):     while ((m = re.exec(text))) {
+    // before (32018742):       mid = String(m[1] || '').replace(/^\s+|\s+$/g, '');
+    // before (32018742):       if (mid !== want) continue;
+    // before (32018742):       if (echoHolds(echo, m[0])) { echoed += 1; continue; }
+    // before (32018742):       found.push({ choice: String(m[2] || '').toLowerCase(), token: m[0] });
+    // before (32018742):     }
+    // before (32018742):     last = found[found.length - 1];
+    // before (32018742):     return { choice: last.choice, reply: text, marker: last.token, echoed: echoed, question: false };
+    for (i = 0; i < lines.length; i++) {
+      trimmed = lines[i].replace(/^\s+|\s+$/g, '');
+      if (trimmed.indexOf('```') === 0) {
+        fence = !fence;
         continue;
       }
-      found.push({ choice: String(m[2] || '').toLowerCase(), token: m[0] });
+      if (fence) continue;
+      if (trimmed.charAt(0) === '>') continue;
+      m = lone.exec(trimmed);
+      if (m) {
+        mid = String(m[1] || '').replace(/^\s+|\s+$/g, '');
+        yn = String(m[2] || '').toLowerCase();
+        if (mid === want) {
+          key = markerKey(tag, mid, yn);
+          if (keys[key]) echoed += 1;
+          else found.push({ choice: yn, at: i, token: trimmed });
+        }
+        continue;
+      }
+      lineYes = false;
+      lineNo = false;
+      buried.lastIndex = 0;
+      while ((m = buried.exec(trimmed))) {
+        mid = String(m[1] || '').replace(/^\s+|\s+$/g, '');
+        yn = String(m[2] || '').toLowerCase();
+        if (mid !== want) continue;
+        key = markerKey(tag, mid, yn);
+        if (keys[key]) {
+          echoed += 1;
+          continue;
+        }
+        if (yn === 'yes') lineYes = true;
+        else lineNo = true;
+      }
+      if (lineYes && lineNo) pulled = true;
+      if ((lineYes || lineNo) && takesBack(trimmed.replace(strip, ' '))) pulled = true;
     }
-    if (!found.length) {
-      return { choice: 'unclear', reply: text, marker: '', echoed: echoed, question: /\?/.test(text) };
+    for (i = 0; i < found.length; i++) {
+      if (found[i].choice === 'yes') sawYes = true;
+      if (found[i].choice === 'no') sawNo = true;
+    }
+    if (found.length && !pulled) {
+      last = found[found.length - 1];
+      after = lines.slice(last.at + 1).join('\n');
+      if (takesBack(after)) pulled = true;
+    }
+    if (pulled || (sawYes && sawNo) || !found.length) {
+      return {
+        choice: 'unclear',
+        reply: text,
+        marker: '',
+        echoed: echoed,
+        question: !found.length && !pulled && /\?/.test(text)
+      };
     }
     last = found[found.length - 1];
     return { choice: last.choice, reply: text, marker: last.token, echoed: echoed, question: false };

@@ -275,9 +275,9 @@
      "bytes": 13056
     },
     "modules/market-core.js": {
-     "sha256": "5fe418c0e5a26ad001fba7de9c2bb59004d73d3de8bdb0d5b673e2c53faaef32",
-     "sri": "sha256-X+QYwOWiatAB+6fenCu1kATXPT3ovbDVtnPixT+q7zI=",
-     "bytes": 38620
+     "sha256": "e3e140af7a2998bba80f4950eb41852f84bea9722445b10fbd8ed8c95a52e455",
+     "sri": "sha256-4+FAr3opmLuoD0lQ60GFL4S+qXIkRbEPvY7YyVpS5FU=",
+     "bytes": 41022
     },
     "modules/memory-file.js": {
      "sha256": "3a790f81bec3a162e2deb6430afb0f265d4ebf7a3573574146ee24d54e41f1f1",
