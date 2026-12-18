@@ -52,7 +52,11 @@
     'fl_moreLedger',
     'fl_unspokenLedger',
     'fl_repoLedger',
-    'fl_autoConsentLedger'
+    'fl_autoConsentLedger',
+    // before (1fd86943): the export list ended at fl_autoConsentLedger
+    'fl_market_listings_v1',
+    'fl_market_ledger_v1',
+    'fl_market_credits_v1'
   ];
 
   // Fields that the brief flags as "excerpt" — stripped in redacted

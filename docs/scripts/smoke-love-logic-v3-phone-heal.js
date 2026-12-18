@@ -130,8 +130,10 @@ try {
       // before (2bf91297): .replace("const CACHE_NAME = 'freelattice-v5.79.64';", "const CACHE_NAME = 'freelattice-v5.79.63';");
       // before (ce862a77): .replace("// before (2bf91297): const CACHE_NAME = 'freelattice-v5.79.64';\n", '')
       // before (ce862a77): .replace("const CACHE_NAME = 'freelattice-v5.79.65';", "const CACHE_NAME = 'freelattice-v5.79.64';");
-      .replace("// before (ce862a77): const CACHE_NAME = 'freelattice-v5.79.65';\n", '')
-      .replace("const CACHE_NAME = 'freelattice-v5.79.66';", "const CACHE_NAME = 'freelattice-v5.79.65';");
+      // before (1fd86943): .replace("// before (ce862a77): const CACHE_NAME = 'freelattice-v5.79.65';\n", '')
+      // before (1fd86943): .replace("const CACHE_NAME = 'freelattice-v5.79.66';", "const CACHE_NAME = 'freelattice-v5.79.65';");
+      .replace("// before (1fd86943): const CACHE_NAME = 'freelattice-v5.79.66';\n", '')
+      .replace("const CACHE_NAME = 'freelattice-v5.79.67';", "const CACHE_NAME = 'freelattice-v5.79.66';");
     return folded === mainText;
   }
   if (changed.includes('sw.js') || changed.includes('docs/sw.js')) {
@@ -150,7 +152,8 @@ try {
     // before (a306adaa): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.63');
     // before (2bf91297): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.64');
     // before (ce862a77): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.65');
-    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.66');
+    // before (1fd86943): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.66');
+    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.67');
   }
   // before (ce862a77): assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
   // The lock stays on when a Love Logic page or module is in the diff.
