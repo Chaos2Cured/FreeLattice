@@ -55,7 +55,8 @@ const PINS = {
   // before (eaddc2b7): 'docs/app.html': '340df993177b435b55b80449812a642a',
   // before (00820b30): 'docs/app.html': '8c802390660e831eb308f2563823733e',
   // before (1fd86943): 'docs/app.html': '137d5a0d7c8325a86d423afbd3b9dbd3',
-  'docs/app.html': '8fa79520fc250757cac1e24c0fecebd2',
+  // before (047904ac): 'docs/app.html': '8fa79520fc250757cac1e24c0fecebd2',
+  'docs/app.html': 'cf2993e90641b594ad51b718de26ae2f',
   // before (199de1b6): 'index.html': 'ab8589557950e7074b4e0b97dcccd23d',
   // before (472de215): 'index.html': '5fcc913fc6b5ff3a20f828c1026ff2a0',
   // before (cee5cbe1): 'index.html': '724394925650cb0abb8aead5ced1f5b7',
@@ -83,7 +84,8 @@ const PINS = {
   // before (eaddc2b7): 'index.html': '340df993177b435b55b80449812a642a',
   // before (00820b30): 'index.html': '8c802390660e831eb308f2563823733e',
   // before (1fd86943): 'index.html': '137d5a0d7c8325a86d423afbd3b9dbd3',
-  'index.html': '8fa79520fc250757cac1e24c0fecebd2',
+  // before (047904ac): 'index.html': '8fa79520fc250757cac1e24c0fecebd2',
+  'index.html': 'cf2993e90641b594ad51b718de26ae2f',
   // before (1fd86943): 'docs/modules/lattice-export.js': 'f6db3ad97e271c3a8992bd111ce030fc',
   'docs/modules/lattice-export.js': 'a47489b819fe8cab8291fa1e47f7816e',
   'docs/modules/fractal-safety.js': 'c1b7acb9d2e2cee94e52fffba5aec758',
@@ -108,7 +110,8 @@ const PINS = {
   // before (2bf91297): 'docs/sw.js': '06c13ef9033cd951c8b3ce7d1de0d174',
   // before (ce862a77): 'docs/sw.js': '93088dd452ae39d7c14add4aa9b1946c',
   // before (1fd86943): 'docs/sw.js': 'c5a3c413c461daa464c586b526a150d6',
-  'docs/sw.js': 'f6b5f619ea628ae4bc951d7d4fdd4a0e',
+  // before (047904ac): 'docs/sw.js': 'f6b5f619ea628ae4bc951d7d4fdd4a0e',
+  'docs/sw.js': '40da837f958c5e6ea163fdc1f1511985',
   // before (199de1b6): 'sw.js': '70fcb7a9f821cd3ffd4ad449df397976',
   // before (cee5cbe1): 'sw.js': '5740728cf3ffa8a52f8b992d3811863e',
   // before (42e70942): 'sw.js': '99873ef035dec3924742ae5eac0573e0',
@@ -130,7 +133,8 @@ const PINS = {
   // before (2bf91297): 'sw.js': '06c13ef9033cd951c8b3ce7d1de0d174'
   // before (ce862a77): 'sw.js': '93088dd452ae39d7c14add4aa9b1946c'
   // before (1fd86943): 'sw.js': 'c5a3c413c461daa464c586b526a150d6'
-  'sw.js': 'f6b5f619ea628ae4bc951d7d4fdd4a0e'
+  // before (047904ac): 'sw.js': 'f6b5f619ea628ae4bc951d7d4fdd4a0e'
+  'sw.js': '40da837f958c5e6ea163fdc1f1511985'
 };
 // md5 of the one line that names the private rooms the kit never packs (kept out of this file on purpose).
 const PRIVATE_RULE_LINE_MD5 = '753fde10a9ca44dce580d0f15371a402';
