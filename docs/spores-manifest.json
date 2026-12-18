@@ -59,6 +59,11 @@
      "sri": "sha256-I0VPky1yBGaNO97xuKsheQgQX7PkcHfjMXpDpleDJ/8=",
      "bytes": 10859
     },
+    "modules/chat-reply-heal.js": {
+     "sha256": "a83883fb09f727915db2f67790789137d229974c2328dad5971efdf50e43f47d",
+     "sri": "sha256-qDiD+wn3J5FdsvZ3kHiRN9Ipl0wjKNrVlx799Q5D9H0=",
+     "bytes": 11614
+    },
     "modules/chat-scroll-release.js": {
      "sha256": "364a2bbf366646b2a8c96391967ab172a7f22b9bf5449e2d92a01db5c7cc3349",
      "sri": "sha256-NkorvzZmRrKoyWORlnqxcqfyK5v1RJ4tkqAdtcfMM0k=",
@@ -295,9 +300,9 @@
      "bytes": 24667
     },
     "modules/mind-make.js": {
-     "sha256": "1fb2104dee80aa74fb5d15350305e440e709a01b11d0e941017fbdc835c5e80a",
-     "sri": "sha256-H7IQTe6AqnT7XRU1AwXkQOcJoBsR0OlBAX+9yDXF6Ao=",
-     "bytes": 27805
+     "sha256": "7130259bab8e54b29b750e63eb79bf53846e683d6116c420fa7fa28405a74c6b",
+     "sri": "sha256-cTAlm6uOVLKbdQ5j63m/U4RuaD1hFsQg+n+ihAWnTGs=",
+     "bytes": 29700
     },
     "modules/mind-voice.js": {
      "sha256": "4222f426312b872f11c0935ad45644099ce669113a31658b52dd1c3da57351f1",
@@ -305,9 +310,9 @@
      "bytes": 11726
     },
     "modules/mind-workspace.js": {
-     "sha256": "fa0cd3bacec7f16ef846fa584ada4d9eb6fda624ad791b0bb9357d2a16d091af",
-     "sri": "sha256-+gzTus7H8W74RvpYStpNnrb9piSteRsLuTV9KhbQka8=",
-     "bytes": 182776
+     "sha256": "5e30e30a0a2c74ae8a5ca2bf5a7753f6ae0ec3b92c56b0c3b9475062efb29de5",
+     "sri": "sha256-XjDjCgosdK6KXKK/WndT9q4Ow7ksVrDDuUdQYu+yneU=",
+     "bytes": 186173
     },
     "modules/more-cards-groups.js": {
      "sha256": "6b4b8880c66a3c8657e8ad7eb8024f493f05822a153bdb3b81a5f2b761e3e62c",

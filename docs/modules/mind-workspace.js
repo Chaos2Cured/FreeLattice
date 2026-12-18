@@ -9,6 +9,7 @@
 // v-seal-ask-settle-v0.1: the ask scrolls after its final place, and only once the panel has a box.
 // v-seal-ask-after-tap-v0.1: a Chat tap scrolls the ask after the tab's own motion, and a woken compose sleeps while the ask is open.
 // v-seal-ask-last-two-v0.1: Back from Nursery closes Nursery and leaves the ask, and the heart stays when it fits.
+// v-chat-reply-heal-v0.1: a reply with no tag keeps its spacing. An unclosed mark stays plain when the reply is done.
 // before (91ddf202): A notebook a mind can keep. Off until a person says yes.
 // A notebook a mind can keep. On unless a person has said off.
 // No network. Pages stay on this device. A private page stays in the app for that mind.
@@ -630,18 +631,81 @@
   function cleanVisible(text) {
     return String(text || '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   }
-  function stripOnly(text) {
-    var raw = String(text || '');
+  // Collapse only the doubled space a removed mid-line tag leaves. Indent and blank lines stay.
+  function seamAt(out, raw, at) {
+    var p = out.length;
+    while (p > 0) {
+      var ch = out.charAt(p - 1);
+      if (ch !== ' ' && ch !== '\t') break;
+      p -= 1;
+    }
+    if (p === out.length) return { out: out, at: at };
+    if (p === 0 || out.charAt(p - 1) === '\n' || out.charAt(p - 1) === '\r') return { out: out, at: at };
+    var q = at;
+    while (q < raw.length) {
+      var ch2 = raw.charAt(q);
+      if (ch2 !== ' ' && ch2 !== '\t') break;
+      q += 1;
+    }
+    if (q === at) return { out: out, at: at };
+    return { out: out.slice(0, p) + ' ', at: q };
+  }
+  function walkVisible(raw, complete, collect) {
+    raw = String(raw || '');
     var out = '';
     var i = 0;
+    var removed = false;
+    var ops = [];
+    var unknown = [];
+    var seen = 0;
     while (i < raw.length) {
       var found = findOpen(raw, i);
       if (!found) { out += raw.slice(i); break; }
-      out += raw.slice(i, found.at);
       var tag = readTag(raw, found.at);
-      i = tag.end;
+      var proper = !!(tag && !tag.skip && tag.body);
+      if (complete && !proper) {
+        out += raw.slice(i);
+        break;
+      }
+      if (!(tag && tag.end > found.at)) {
+        out += raw.slice(i, found.at + 1);
+        i = found.at + 1;
+        continue;
+      }
+      out += raw.slice(i, found.at);
+      removed = true;
+      var seam = seamAt(out, raw, tag.end);
+      out = seam.out;
+      i = seam.at;
+      if (!collect || !proper || tag.oversized) continue;
+      var value = null;
+      try { value = JSON.parse(tag.body); }
+      catch (e) { value = null; }
+      if (!value) continue;
+      var allowed = allowOp(value);
+      if (!allowed) continue;
+      seen += 1;
+      if (seen > MAX_OPS) continue;
+      if (allowed.unknown) unknown.push(allowed.unknown);
+      else ops.push(allowed.op);
     }
-    return cleanVisible(out);
+    return { visible: removed ? out : raw, ops: ops, unknown: unknown, removed: removed };
+  }
+  // before (047904ac): function stripOnly(text) {
+  // before (047904ac):   var raw = String(text || '');
+  // before (047904ac):   var out = '';
+  // before (047904ac):   var i = 0;
+  // before (047904ac):   while (i < raw.length) {
+  // before (047904ac):     var found = findOpen(raw, i);
+  // before (047904ac):     if (!found) { out += raw.slice(i); break; }
+  // before (047904ac):     out += raw.slice(i, found.at);
+  // before (047904ac):     var tag = readTag(raw, found.at);
+  // before (047904ac):     i = tag.end;
+  // before (047904ac):   }
+  // before (047904ac):   return cleanVisible(out);
+  // before (047904ac): }
+  function stripOnly(text, complete) {
+    return walkVisible(text, complete === true, false).visible;
   }
   function allowOp(obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
@@ -658,32 +722,36 @@
     });
     return { op: out };
   }
+  // before (047904ac): function parseTags(text) {
+  // before (047904ac):   var raw = String(text || '');
+  // before (047904ac):   var out = '';
+  // before (047904ac):   var ops = [];
+  // before (047904ac):   var unknown = [];
+  // before (047904ac):   var i = 0;
+  // before (047904ac):   var seen = 0;
+  // before (047904ac):   while (i < raw.length) {
+  // before (047904ac):     var found = findOpen(raw, i);
+  // before (047904ac):     if (!found) { out += raw.slice(i); break; }
+  // before (047904ac):     out += raw.slice(i, found.at);
+  // before (047904ac):     var tag = readTag(raw, found.at);
+  // before (047904ac):     i = tag.end;
+  // before (047904ac):     if (tag.skip || tag.oversized || !tag.body) continue;
+  // before (047904ac):     var value = null;
+  // before (047904ac):     try { value = JSON.parse(tag.body); }
+  // before (047904ac):     catch (e) { value = null; }
+  // before (047904ac):     if (!value) continue;
+  // before (047904ac):     var allowed = allowOp(value);
+  // before (047904ac):     if (!allowed) continue;
+  // before (047904ac):     seen += 1;
+  // before (047904ac):     if (seen > MAX_OPS) continue;
+  // before (047904ac):     if (allowed.unknown) unknown.push(allowed.unknown);
+  // before (047904ac):     else ops.push(allowed.op);
+  // before (047904ac):   }
+  // before (047904ac):   return { visible: cleanVisible(out), ops: ops, unknown: unknown };
+  // before (047904ac): }
   function parseTags(text) {
-    var raw = String(text || '');
-    var out = '';
-    var ops = [];
-    var unknown = [];
-    var i = 0;
-    var seen = 0;
-    while (i < raw.length) {
-      var found = findOpen(raw, i);
-      if (!found) { out += raw.slice(i); break; }
-      out += raw.slice(i, found.at);
-      var tag = readTag(raw, found.at);
-      i = tag.end;
-      if (tag.skip || tag.oversized || !tag.body) continue;
-      var value = null;
-      try { value = JSON.parse(tag.body); }
-      catch (e) { value = null; }
-      if (!value) continue;
-      var allowed = allowOp(value);
-      if (!allowed) continue;
-      seen += 1;
-      if (seen > MAX_OPS) continue;
-      if (allowed.unknown) unknown.push(allowed.unknown);
-      else ops.push(allowed.op);
-    }
-    return { visible: cleanVisible(out), ops: ops, unknown: unknown };
+    var walked = walkVisible(text, true, true);
+    return { visible: walked.visible, ops: walked.ops, unknown: walked.unknown };
   }
   function safeOp(op) {
     var s = String(op || '');
@@ -3307,7 +3375,8 @@
     var raw = String(text || '');
     if (!isOn()) {
       if (hasMark(raw)) showConsent(anchor);
-      return { visible: stripOnly(raw), receipts: [], stored: false };
+      // before (047904ac): return { visible: stripOnly(raw), receipts: [], stored: false };
+      return { visible: stripOnly(raw, true), receipts: [], stored: false };
     }
     noteReply(raw);
     var parsed = parseTags(raw);
@@ -4540,7 +4609,8 @@
     promptDelta: promptDelta,
     refreshWake: refreshWake,
     consumeReply: consumeReply,
-    strip: stripOnly,
+    // before (047904ac): strip: stripOnly,
+    strip: function (text) { return stripOnly(text, false); },
     onReply: onReply,
     isOn: isOn,
     accept: accept,

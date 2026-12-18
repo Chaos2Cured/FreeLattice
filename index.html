@@ -15596,6 +15596,8 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 <script src="modules/fl-bridge.js" defer></script>
 <!-- v-workspace-core-v0.1: a notebook a mind can keep. Off until a person says yes. Stays on this device. -->
 <script src="modules/mind-workspace.js" defer></script>
+<!-- v-chat-reply-heal-v0.1: replies keep their spacing, the last stream line, and a quiet length note. -->
+<script src="modules/chat-reply-heal.js" defer></script>
 <!-- v-workspace-desktop-heals-v0.1: the knock-first line shows the existing bridge card. Nothing is sent. -->
 <script src="modules/workspace-knock-card.js" defer></script>
 <script src="modules/workspace-view.js" defer></script>
@@ -39481,7 +39483,8 @@ function addChatMessage(role, content, skipPersist, __toolFlags) {
     speakBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Listen';
     speakBtn.title = 'Read aloud';
     speakBtn.addEventListener('click', function() {
-      const msgContent = textSpan.textContent || '';
+      // before (047904ac): const msgContent = textSpan.textContent || '';
+      var msgContent = (window.FLChatReply && typeof FLChatReply.answerText === 'function') ? FLChatReply.answerText(textSpan) : (textSpan.textContent || '');
       if (!msgContent.trim()) return;
       toggleSpeakMessage(msgContent, speakBtn);
     });
@@ -40199,7 +40202,8 @@ function flHasMindMark(text, kind) {
   return false;
 }
 
-function renderMessageContent(textSpan, content, msgDiv) {
+// before (047904ac): function renderMessageContent(textSpan, content, msgDiv) {
+function renderMessageContent(textSpan, content, msgDiv, flReasoning) {
   // v-particle-clay-v0.1: a clay tag never stays in the bubble.
   try {
     if (window.FLClayCorner && typeof FLClayCorner.noteReply === 'function' && typeof content === 'string' && flHasMindMark(content, 'clay')) FLClayCorner.noteReply(content);
@@ -40292,7 +40296,14 @@ function renderMessageContent(textSpan, content, msgDiv) {
 
   if (fileBlocks.length === 0 && !promptMatch) {
     // Safe: textContent auto-escapes HTML
-    textSpan.textContent = content;
+    // before (047904ac): textSpan.textContent = content;
+    var flHost = msgDiv || (textSpan && textSpan.parentElement);
+    var flHostClass = flHost && flHost.className ? String(flHost.className) : '';
+    if (flHostClass.indexOf('assistant') !== -1 && window.FLChatReply && typeof FLChatReply.renderAssistant === 'function') {
+      FLChatReply.renderAssistant(textSpan, content, flReasoning);
+    } else {
+      textSpan.textContent = content;
+    }
     return;
   }
 
@@ -41529,6 +41540,8 @@ async function sendMessage() {
       }
     } catch (_estErr) {}
 
+    var _flCutShort = false;
+    var _flReasoning = '';
     while (true) {
       // v-chat-hang-cancel-v0 — check before append; Stop mid-stream clears wait
       if (_chatSignal && _chatSignal.aborted) {
@@ -41545,32 +41558,40 @@ async function sendMessage() {
       buffer = lines.pop();
 
       for (const line of lines) {
-        const trimmed = line.trim();
-        // Handle SSE event types
-        if (trimmed.startsWith('event: ')) {
-          if (trimmed === 'event: message_stop') break; // Anthropic stream end
-          continue;
-        }
-        if (!trimmed || !trimmed.startsWith('data: ')) continue;
-        const data = trimmed.slice(6);
-        if (data === '[DONE]') continue;
-
+        // before (047904ac): const trimmed = line.trim();
+        // before (047904ac): // Handle SSE event types
+        // before (047904ac): if (trimmed.startsWith('event: ')) {
+        // before (047904ac):   if (trimmed === 'event: message_stop') break; // Anthropic stream end
+        // before (047904ac):   continue;
+        // before (047904ac): }
+        // before (047904ac): if (!trimmed || !trimmed.startsWith('data: ')) continue;
+        // before (047904ac): const data = trimmed.slice(6);
+        // before (047904ac): if (data === '[DONE]') continue;
+        // before (047904ac): try {
+        // before (047904ac):   const json = JSON.parse(data);
+        // before (047904ac):   var delta = null;
+        // before (047904ac):   if (providerType === 'anthropic') {
+        // before (047904ac):     // Anthropic: content_block_delta → delta.text
+        // before (047904ac):     if (json.type === 'content_block_delta' && json.delta) {
+        // before (047904ac):       delta = json.delta.text;
+        // before (047904ac):     }
+        // before (047904ac):   } else if (providerType === 'google') {
+        // before (047904ac):     // Google: candidates[0].content.parts[0].text
+        // before (047904ac):     try { delta = json.candidates[0].content.parts[0].text; } catch(ge) {}
+        // before (047904ac):   } else {
+        // before (047904ac):     // OpenAI-compatible: choices[0].delta.content
+        // before (047904ac):     delta = json.choices?.[0]?.delta?.content;
+        // before (047904ac):   }
+        var _flEv = (window.FLChatReply && typeof FLChatReply.readLine === 'function')
+          ? FLChatReply.readLine(line, providerType)
+          : { kind: 'skip', content: '', reasoning: '', cut: false, json: null };
+        if (_flEv.kind === 'break') break;
+        if (_flEv.kind !== 'data') continue;
+        if (_flEv.cut) _flCutShort = true;
+        if (_flEv.reasoning) _flReasoning += _flEv.reasoning;
         try {
-          const json = JSON.parse(data);
-          var delta = null;
-
-          if (providerType === 'anthropic') {
-            // Anthropic: content_block_delta → delta.text
-            if (json.type === 'content_block_delta' && json.delta) {
-              delta = json.delta.text;
-            }
-          } else if (providerType === 'google') {
-            // Google: candidates[0].content.parts[0].text
-            try { delta = json.candidates[0].content.parts[0].text; } catch(ge) {}
-          } else {
-            // OpenAI-compatible: choices[0].delta.content
-            delta = json.choices?.[0]?.delta?.content;
-          }
+          const json = _flEv.json;
+          var delta = _flEv.content || null;
 
           // Capture Ollama native timing when present (shape-only · never content)
           try {
@@ -41603,6 +41624,27 @@ async function sendMessage() {
           }
         } catch(e) {
           // skip malformed chunks
+        }
+      }
+    }
+
+    // v-chat-reply-heal-v0.1: a last line with no newline is still a line.
+    // before (047904ac): if (!fullResponse && buffer) {
+    try {
+      buffer = (window.FLChatReply && typeof FLChatReply.flushDecoder === 'function')
+        ? FLChatReply.flushDecoder(buffer, decoder)
+        : (buffer + decoder.decode());
+    } catch (eFlFlush) {}
+    if (buffer && window.FLChatReply && typeof FLChatReply.readLine === 'function') {
+      var _flTailParts = buffer.split('\n');
+      for (var _flTi = 0; _flTi < _flTailParts.length; _flTi++) {
+        var _flTail = FLChatReply.readLine(_flTailParts[_flTi], providerType);
+        if (_flTail.kind !== 'data') continue;
+        if (_flTail.cut) _flCutShort = true;
+        if (_flTail.reasoning) _flReasoning += _flTail.reasoning;
+        if (_flTail.content) {
+          fullResponse += _flTail.content;
+          textSpan.textContent = flStripStreamMarks(fullResponse);
         }
       }
     }
@@ -41730,13 +41772,20 @@ async function sendMessage() {
       // Re-render with file save buttons and prompt suggestions
       const msgDiv = textSpan.parentElement;
       textSpan.textContent = '';
-      renderMessageContent(textSpan, fullResponse, msgDiv);
+      // before (047904ac): renderMessageContent(textSpan, fullResponse, msgDiv);
+      renderMessageContent(textSpan, fullResponse, msgDiv, _flReasoning);
+      if (_flCutShort && window.FLChatReply && typeof FLChatReply.appendLengthNote === 'function') {
+        var _flNote = FLChatReply.appendLengthNote(msgDiv);
+        if (_flNote && textSpan.nextSibling) msgDiv.insertBefore(_flNote, textSpan.nextSibling);
+      }
 
       // Auto-speak if enabled
       if (state.voiceAutoSpeak && 'speechSynthesis' in window) {
         const speakBtn = msgDiv.querySelector('.speak-btn');
         if (speakBtn) {
-          toggleSpeakMessage(fullResponse, speakBtn);
+          // before (047904ac): toggleSpeakMessage(fullResponse, speakBtn);
+          var _flSpeakText = (window.FLChatReply && typeof FLChatReply.answerText === 'function') ? FLChatReply.answerText(textSpan) : fullResponse;
+          toggleSpeakMessage(_flSpeakText, speakBtn);
         }
       }
 
@@ -48183,7 +48232,8 @@ function copyMessageText(btn) {
   const msgDiv = btn.closest('.chat-message');
   if (!msgDiv) return;
   const contentEl = msgDiv.querySelector('.msg-content') || msgDiv.querySelector('.msg-text');
-  const text = contentEl ? contentEl.textContent : msgDiv.textContent;
+  // before (047904ac): const text = contentEl ? contentEl.textContent : msgDiv.textContent;
+  var text = contentEl && window.FLChatReply && typeof FLChatReply.answerText === 'function' ? FLChatReply.answerText(contentEl) : (contentEl ? contentEl.textContent : msgDiv.textContent);
   if (!text || !text.trim()) return;
 
   navigator.clipboard.writeText(text.trim()).then(() => {
@@ -48799,6 +48849,7 @@ async function rtSendToAgent(agentIndex, message) {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    var _flRtCutShort = false;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -48809,14 +48860,21 @@ async function rtSendToAgent(agentIndex, message) {
       buffer = lines.pop();
 
       for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || !trimmed.startsWith('data: ')) continue;
-        const data = trimmed.slice(6);
-        if (data === '[DONE]') continue;
-
+        // before (047904ac): const trimmed = line.trim();
+        // before (047904ac): if (!trimmed || !trimmed.startsWith('data: ')) continue;
+        // before (047904ac): const data = trimmed.slice(6);
+        // before (047904ac): if (data === '[DONE]') continue;
+        // before (047904ac): try {
+        // before (047904ac):   const json = JSON.parse(data);
+        // before (047904ac):   const delta = json.choices?.[0]?.delta?.content;
+        var _flEv = (window.FLChatReply && typeof FLChatReply.readLine === 'function')
+          ? FLChatReply.readLine(line, 'openai-compatible')
+          : { kind: 'skip', content: '', reasoning: '', cut: false, json: null };
+        if (_flEv.kind === 'break') break;
+        if (_flEv.kind !== 'data') continue;
+        if (_flEv.cut) _flRtCutShort = true;
         try {
-          const json = JSON.parse(data);
-          const delta = json.choices?.[0]?.delta?.content;
+          const delta = _flEv.content || null;
           if (delta) {
             fullResponse += delta;
             if (textSpan) textSpan.textContent = flStripStreamMarks(fullResponse);
@@ -48824,6 +48882,26 @@ async function rtSendToAgent(agentIndex, message) {
             if (chat) chat.scrollTop = chat.scrollHeight;
           }
         } catch(e) {}
+      }
+    }
+
+    // v-chat-reply-heal-v0.1: a last line with no newline is still a line.
+    // before (047904ac): if (!fullResponse && buffer) {
+    try {
+      buffer = (window.FLChatReply && typeof FLChatReply.flushDecoder === 'function')
+        ? FLChatReply.flushDecoder(buffer, decoder)
+        : (buffer + decoder.decode());
+    } catch (eFlRtFlush) {}
+    if (buffer && window.FLChatReply && typeof FLChatReply.readLine === 'function') {
+      var _flRtTailParts = buffer.split('\n');
+      for (var _flRtI = 0; _flRtI < _flRtTailParts.length; _flRtI++) {
+        var _flRtTail = FLChatReply.readLine(_flRtTailParts[_flRtI], 'openai-compatible');
+        if (_flRtTail.kind !== 'data') continue;
+        if (_flRtTail.cut) _flRtCutShort = true;
+        if (_flRtTail.content) {
+          fullResponse += _flRtTail.content;
+          if (textSpan) textSpan.textContent = flStripStreamMarks(fullResponse);
+        }
       }
     }
 
@@ -48838,6 +48916,9 @@ async function rtSendToAgent(agentIndex, message) {
 
     if (fullResponse) {
       agent.chatHistory.push({ role: 'assistant', content: fullResponse });
+      if (_flRtCutShort && textSpan && textSpan.parentElement && window.FLChatReply && typeof FLChatReply.appendLengthNote === 'function') {
+        FLChatReply.appendLengthNote(textSpan.parentElement);
+      }
       agent.lastResponse = fullResponse;
       // Persist Round Table conversation to Memory Index (v4.0)
       if (typeof MemoryIndex !== 'undefined') {
@@ -66711,25 +66792,31 @@ const CompanionDialogue = (function() {
         buffer = lines.pop();
 
         for (var i = 0; i < lines.length; i++) {
-          var trimmed = lines[i].trim();
-          if (trimmed.startsWith('event: ')) {
-            if (trimmed === 'event: message_stop') break;
-            continue;
-          }
-          if (!trimmed || !trimmed.startsWith('data: ')) continue;
-          var data = trimmed.slice(6);
-          if (data === '[DONE]') continue;
-
+          // before (047904ac): var trimmed = lines[i].trim();
+          // before (047904ac): if (trimmed.startsWith('event: ')) {
+          // before (047904ac):   if (trimmed === 'event: message_stop') break;
+          // before (047904ac):   continue;
+          // before (047904ac): }
+          // before (047904ac): if (!trimmed || !trimmed.startsWith('data: ')) continue;
+          // before (047904ac): var data = trimmed.slice(6);
+          // before (047904ac): if (data === '[DONE]') continue;
+          // before (047904ac): try {
+          // before (047904ac):   var json = JSON.parse(data);
+          // before (047904ac):   var delta = null;
+          // before (047904ac):   if (providerType === 'anthropic') {
+          // before (047904ac):     if (json.type === 'content_block_delta' && json.delta) delta = json.delta.text;
+          // before (047904ac):   } else if (providerType === 'google') {
+          // before (047904ac):     try { delta = json.candidates[0].content.parts[0].text; } catch(ge) {}
+          // before (047904ac):   } else {
+          // before (047904ac):     delta = json.choices && json.choices[0] && json.choices[0].delta ? json.choices[0].delta.content : null;
+          // before (047904ac):   }
+          var _flEv = (window.FLChatReply && typeof FLChatReply.readLine === 'function')
+            ? FLChatReply.readLine(lines[i], providerType)
+            : { kind: 'skip', content: '', reasoning: '', cut: false, json: null };
+          if (_flEv.kind === 'break') break;
+          if (_flEv.kind !== 'data') continue;
           try {
-            var json = JSON.parse(data);
-            var delta = null;
-            if (providerType === 'anthropic') {
-              if (json.type === 'content_block_delta' && json.delta) delta = json.delta.text;
-            } else if (providerType === 'google') {
-              try { delta = json.candidates[0].content.parts[0].text; } catch(ge) {}
-            } else {
-              delta = json.choices && json.choices[0] && json.choices[0].delta ? json.choices[0].delta.content : null;
-            }
+            var delta = _flEv.content || null;
             if (delta) {
               fullResponse += delta;
               if (msgDiv) msgDiv.textContent = flStripStreamMarks(fullResponse);
@@ -66737,6 +66824,25 @@ const CompanionDialogue = (function() {
               if (container) container.scrollTop = container.scrollHeight;
             }
           } catch(e) {}
+        }
+      }
+
+      // v-chat-reply-heal-v0.1: a last line with no newline is still a line.
+      // before (047904ac): if (!fullResponse && buffer) {
+      try {
+        buffer = (window.FLChatReply && typeof FLChatReply.flushDecoder === 'function')
+          ? FLChatReply.flushDecoder(buffer, decoder)
+          : (buffer + decoder.decode());
+      } catch (eFlCFlush) {}
+      if (buffer && window.FLChatReply && typeof FLChatReply.readLine === 'function') {
+        var _flCTailParts = buffer.split('\n');
+        for (var _flCi = 0; _flCi < _flCTailParts.length; _flCi++) {
+          var _flCTail = FLChatReply.readLine(_flCTailParts[_flCi], providerType);
+          if (_flCTail.kind !== 'data') continue;
+          if (_flCTail.content) {
+            fullResponse += _flCTail.content;
+            if (msgDiv) msgDiv.textContent = flStripStreamMarks(fullResponse);
+          }
         }
       }
 

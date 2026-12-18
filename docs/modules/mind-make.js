@@ -3,6 +3,7 @@
 // A mind may ask to make something. The person decides. This file makes nothing by itself.
 // The notebook database stays FreeLatticeWorkspace at its own version, so this ledger
 // keeps a module-owned key on this browser. No network.
+// v-chat-reply-heal-v0.1: a reply with no make tag keeps its spacing. An unclosed make tag keeps the words after it.
 (function (root) {
   'use strict';
 
@@ -363,28 +364,70 @@
     }
     return -1;
   }
+  function seamAt(out, raw, at) {
+    var p = out.length;
+    while (p > 0) {
+      var ch = out.charAt(p - 1);
+      if (ch !== ' ' && ch !== '\t') break;
+      p -= 1;
+    }
+    if (p === out.length) return { out: out, at: at };
+    if (p === 0 || out.charAt(p - 1) === '\n' || out.charAt(p - 1) === '\r') return { out: out, at: at };
+    var q = at;
+    while (q < raw.length) {
+      var ch2 = raw.charAt(q);
+      if (ch2 !== ' ' && ch2 !== '\t') break;
+      q += 1;
+    }
+    if (q === at) return { out: out, at: at };
+    return { out: out.slice(0, p) + ' ', at: q };
+  }
+  // before (047904ac): function stripTags(raw, complete) {
+  // before (047904ac):   var kept = '';
+  // before (047904ac):   var offers = [];
+  // before (047904ac):   var i = 0;
+  // before (047904ac):   while (i < raw.length) {
+  // before (047904ac):     var at = raw.indexOf(MARK, i);
+  // before (047904ac):     if (at < 0) { kept += raw.slice(i); break; }
+  // before (047904ac):     kept += raw.slice(i, at);
+  // before (047904ac):     var one = parseAt(raw, at);
+  // before (047904ac):     if (one.end < 0) {
+  // before (047904ac):       if (complete) {
+  // before (047904ac):         var end = closeBeyond(raw, at);
+  // before (047904ac):         i = end > at ? end : Math.min(raw.length, at + CAP);
+  // before (047904ac):         continue;
+  // before (047904ac):       }
+  // before (047904ac):       kept += raw.slice(at);
+  // before (047904ac):       break;
+  // before (047904ac):     }
+  // before (047904ac):     if (one.ok) offers.push(one.value);
+  // before (047904ac):     i = one.end;
+  // before (047904ac):   }
+  // before (047904ac):   return { visible: kept.replace(/[ \t]{2,}/g, ' ').trim(), offers: offers };
+  // before (047904ac): }
   function stripTags(raw, complete) {
+    raw = typeof raw === 'string' ? raw : '';
     var kept = '';
     var offers = [];
     var i = 0;
+    var removed = false;
     while (i < raw.length) {
       var at = raw.indexOf(MARK, i);
       if (at < 0) { kept += raw.slice(i); break; }
-      kept += raw.slice(i, at);
       var one = parseAt(raw, at);
       if (one.end < 0) {
-        if (complete) {
-          var end = closeBeyond(raw, at);
-          i = end > at ? end : Math.min(raw.length, at + CAP);
-          continue;
-        }
-        kept += raw.slice(at);
+        kept += raw.slice(i);
         break;
       }
+      kept += raw.slice(i, at);
       if (one.ok) offers.push(one.value);
-      i = one.end;
+      removed = true;
+      var seam = seamAt(kept, raw, one.end);
+      kept = seam.out;
+      i = seam.at;
     }
-    return { visible: kept.replace(/[ \t]{2,}/g, ' ').trim(), offers: offers };
+    if (!removed) return { visible: raw, offers: offers };
+    return { visible: kept, offers: offers };
   }
 
   function doc() {

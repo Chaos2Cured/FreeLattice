@@ -239,8 +239,14 @@
               .slice(-500);
 
             var ctx = self.buildContext(convText);
+            // before (047904ac): if (ctx) {
+            // before (047904ac):   sysMsg.content = ctx + '\n\n' + sysMsg.content;
+            // before (047904ac): }
             if (ctx) {
               sysMsg.content = ctx + '\n\n' + sysMsg.content;
+              if (window._flIdentityContext !== true && window.FLContextFilter && typeof window.FLContextFilter.filterForChat === 'function') {
+                try { sysMsg.content = window.FLContextFilter.filterForChat(sysMsg.content); } catch (eFilter) {}
+              }
             }
           }
 
@@ -257,8 +263,14 @@
             var sysMsg = messages.find(function(m) { return m.role === 'system'; });
             if (sysMsg) {
               var ctx = self.buildContext(userMessage || '');
+              // before (047904ac): if (ctx) {
+              // before (047904ac):   sysMsg.content = ctx + '\n\n' + sysMsg.content;
+              // before (047904ac): }
               if (ctx) {
                 sysMsg.content = ctx + '\n\n' + sysMsg.content;
+                if (window._flIdentityContext !== true && window.FLContextFilter && typeof window.FLContextFilter.filterForChat === 'function') {
+                  try { sysMsg.content = window.FLContextFilter.filterForChat(sysMsg.content); } catch (eFilter) {}
+                }
               }
             }
             return messages;
