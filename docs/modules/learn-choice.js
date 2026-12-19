@@ -728,7 +728,26 @@
     var d = root.document;
     if (!d || !d.body) return;
     chatSwitch();
-    root.setInterval(chatSwitch, 1500);
+    function flLearnMark() { root._flLearnMoved = Date.now(); }
+    root._flLearnMoved = Date.now();
+    if (root.addEventListener) {
+      root.addEventListener('pointerdown', flLearnMark, true);
+      root.addEventListener('keydown', flLearnMark, true);
+      root.addEventListener('hashchange', flLearnMark);
+      root.addEventListener('resize', flLearnMark);
+    }
+    if (d.addEventListener) d.addEventListener('scroll', flLearnMark, true);
+    // before (95a12517): root.setInterval(chatSwitch, 1500);
+    root.setInterval(function () {
+      if (root.document && root.document.hidden) return;
+      var moved = root._flLearnMoved || 0;
+      var idle = Date.now() - moved > 3000;
+      if (idle) {
+        if (root._flLearnChatNext && Date.now() < root._flLearnChatNext) return;
+        root._flLearnChatNext = Date.now() + 5000;
+      }
+      chatSwitch();
+    }, 1500);
     if (c && typeof c.learnPaused === 'function' && (c.learnPaused() || (typeof c.learnQueue === 'function' && c.learnQueue().length))) pill();
     if (root.addEventListener) root.addEventListener('resize', function () {
       var m = d.querySelector('.fl-learn-moment');
@@ -763,7 +782,17 @@
       wrapped.__flLearnWrapped = true;
       try { root[fn] = wrapped; } catch (e) { /* read-only global: the 1 s re-place still runs */ }
     });
-    root.setInterval(function () { if (!rePlaceTimer) rePlacePill(0); }, 1000);
+    // before (95a12517): root.setInterval(function () { if (!rePlaceTimer) rePlacePill(0); }, 1000);
+    root.setInterval(function () {
+      if (root.document && root.document.hidden) return;
+      var moved = root._flLearnMoved || 0;
+      var idle = Date.now() - moved > 3000;
+      if (idle) {
+        if (root._flLearnPillNext && Date.now() < root._flLearnPillNext) return;
+        root._flLearnPillNext = Date.now() + 5000;
+      }
+      if (!rePlaceTimer) rePlacePill(0);
+    }, 1000);
   }
   if (root.document && root.document.addEventListener) {
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', function () { root.setTimeout(boot, 1200); });
