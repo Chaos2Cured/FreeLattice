@@ -77,6 +77,18 @@
     return { at: lineStart + idx, lang: after.replace(/[ \t]+$/g, '') };
   }
 
+  function oneLineFence(text, lineStart) {
+    if (!atLineStart(text, lineStart)) return null;
+    var end = lineEnd(text, lineStart);
+    var line = text.slice(lineStart, end);
+    if (line.slice(0, 3) !== '```') return null;
+    var close = line.indexOf('```', 3);
+    if (close < 3) return null;
+    var after = line.slice(close + 3);
+    if (!/^[ \t]*$/.test(after)) return null;
+    return { at: lineStart, closeAt: lineStart + close, inner: line.slice(3, close), lineEnd: end };
+  }
+
   function closingFence(text, lineStart) {
     if (!atLineStart(text, lineStart)) return null;
     var end = lineEnd(text, lineStart);
@@ -132,6 +144,13 @@
     while (i < text.length) {
       if (!atLineStart(text, i)) { i++; continue; }
       var end = lineEnd(text, i);
+      var one = oneLineFence(text, i);
+      if (one) {
+        var oneEnd = one.lineEnd < text.length ? one.lineEnd + 1 : text.length;
+        regions.push({ start: one.at, end: oneEnd });
+        i = oneEnd;
+        continue;
+      }
       var open = openingFence(text, i);
       if (!open) {
         addInlineRegions(text, i, end, regions);
@@ -146,6 +165,7 @@
         // before (c29822f2): if (atLineStart(text, j) && /^```[ \t]*$/.test(text.slice(j, lineEnd(text, j)))) {
         var closed = closingFence(text, j);
         if (closed) {
+          // before (c29822f2): closeStart = j;
           closeStart = closed.at;
           break;
         }
@@ -384,6 +404,17 @@
     }
     var i = 0;
     while (i < text.length) {
+      var oneBlock = atLineStart(text, i) ? oneLineFence(text, i) : null;
+      if (oneBlock) {
+        if (oneBlock.inner) {
+          var inlineCode = el(doc, 'code');
+          inlineCode.textContent = oneBlock.inner;
+          parent.appendChild(inlineCode);
+        }
+        i = oneBlock.lineEnd < text.length ? oneBlock.lineEnd + 1 : text.length;
+        if (i < text.length) parent.appendChild(textNode(doc, '\n'));
+        continue;
+      }
       var fence = atLineStart(text, i) ? openingFence(text, i) : null;
       // before (95a12517): if (atLineStart(text, i) && text.slice(i, i + 3) === '```') {
       if (fence) {
@@ -399,6 +430,7 @@
           // before (c29822f2): if (atLineStart(text, j) && /^```[ \t]*$/.test(text.slice(j, lineEnd(text, j)))) {
           var closed = closingFence(text, j);
           if (closed) {
+            // before (c29822f2): closeStart = j;
             closeStart = closed.at;
             break;
           }

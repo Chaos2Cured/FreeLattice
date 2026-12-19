@@ -171,6 +171,17 @@ assert(samePre && samePre.textContent.indexOf('const x = 42;') !== -1, 'a closin
 assert(samePre && samePre.textContent.indexOf('```') === -1, 'a closing fence on the code line is not shown');
 assert(sameLineRaw.indexOf('```') !== -1, 'the saved reply still holds the closing fence');
 assert(tagsOf(sameLine).indexOf('ul') !== -1, 'the list after a same-line closing fence stays a list');
+var oneFenceRaw = '```same line```\n- next\n';
+var oneFence = host();
+R.renderAssistant(oneFence, oneFenceRaw, '');
+assert(oneFence.textContent.indexOf('same line') !== -1, 'a one-line fence keeps the code');
+assert(oneFence.textContent.indexOf('```') === -1, 'a one-line fence does not show its closing backticks');
+assert(oneFenceRaw.indexOf('```') !== -1, 'the saved one-line fence stays exact');
+assert(tagsOf(oneFence).indexOf('ul') !== -1, 'the list after a one-line fence stays a list');
+var onlyFence = host();
+R.renderAssistant(onlyFence, '```\nstill code\n```\n', '');
+assert(onlyFence.querySelector('pre') && onlyFence.querySelector('pre').textContent.indexOf('still code') !== -1, 'a line of only backticks still opens a code block');
+assert(onlyFence.textContent.indexOf('```') === -1, 'a line of only backticks is not shown');
 
 // 4. Bold may hold inline code. Three backticks are not an empty code.
 var bold = host();
@@ -349,6 +360,133 @@ polishBox._flPolishReplyReady = true;
 polishBox.FLChatPolish.revealReply();
 assert(brought, 'the newest reply is brought into view on the phone');
 assert(polishBox._box.scrollTop === 400, 'the phone transcript follows the newest reply');
+
+function rectOf(top, left, bottom, right) {
+  return { top: top, left: left, bottom: bottom, right: right, width: right - left, height: bottom - top };
+}
+function overlapsRect(a, b) {
+  if (!a || !b || a.width <= 0 || b.width <= 0) return false;
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+function matchesSel(el, sel) {
+  if (sel === '#chatMessages .chat-message') return el.cls === 'chat-message';
+  if (sel === '#tab-chat .chat-input-row') return el.cls === 'chat-input-row';
+  if (sel === '#tab-chat .status-bar') return el.cls === 'status-bar';
+  if (sel === '[data-honest-just]') return !!(el._attr && el._attr['data-honest-just']);
+  if (sel === '[data-honest-keep]') return !!(el.hasAttribute && el.hasAttribute('data-honest-keep'));
+  if (sel === '[data-honest-meaning]') return !!(el.hasAttribute && el.hasAttribute('data-honest-meaning'));
+  if (sel === '.fl-honest') return el.cls === 'fl-honest';
+  if (sel === 'header') return el.tag === 'header';
+  if (sel.charAt(0) === '#') return el.id === sel.slice(1);
+  return false;
+}
+function layEl(spec) {
+  var el = {
+    id: spec.id || '',
+    cls: spec.cls || '',
+    tag: spec.tag || '',
+    style: {},
+    _attr: spec.attr || {},
+    _rect: spec.rect,
+    getBoundingClientRect: function () {
+      if (this.style.top !== undefined && this.style.top !== '') {
+        var top = parseFloat(this.style.top);
+        var left = parseFloat(this.style.left);
+        return rectOf(top, left, top + 44, left + 44);
+      }
+      return this._rect;
+    },
+    getAttribute: function (k) { return this._attr[k] || null; },
+    setAttribute: function (k, v) { this._attr[k] = v; },
+    removeAttribute: function (k) { delete this._attr[k]; },
+    hasAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this._attr, k); },
+    classList: { contains: function () { return false; } }
+  };
+  return el;
+}
+function assertFabsClear(name, vw, vh, specs) {
+  var nodes = specs.map(layEl);
+  var buttons = nodes.filter(function (n) { return n.id === 'flRadioFab' || n.id === 'quickHelpBtn' || n.id === 'musicToggle'; });
+  polishBox.innerWidth = vw;
+  polishBox.innerHeight = vh;
+  polishBox.matchMedia = function () { return { matches: vw <= 600 }; };
+  polishBox.document.getElementById = function (id) {
+    var i;
+    for (i = 0; i < nodes.length; i++) if (nodes[i].id === id) return nodes[i];
+    return null;
+  };
+  polishBox.document.querySelector = function (sel) {
+    var found = polishBox.document.querySelectorAll(sel);
+    return found[0] || null;
+  };
+  polishBox.document.querySelectorAll = function (sel) {
+    return nodes.filter(function (n) { return matchesSel(n, sel); });
+  };
+  polishBox.FLChatPolish.placeFabs();
+  var avoid = nodes.filter(function (n) {
+    return n.id === 'sendBtn' || n.id === 'chatInput' || n.cls === 'chat-input-row' || n.id === 'ollamaStatusBadge' || (n._attr && n._attr['data-honest-just']);
+  });
+  var i;
+  var j;
+  for (i = 0; i < buttons.length; i++) {
+    var fab = buttons[i].getBoundingClientRect();
+    assert(fab.width === 44 && fab.height === 44, name + ' floating button stays 44px');
+    for (j = 0; j < avoid.length; j++) {
+      assert(!overlapsRect(fab, avoid[j].getBoundingClientRect()), name + ' ' + buttons[i].id + ' stays off ' + (avoid[j].id || avoid[j].cls));
+    }
+  }
+}
+assertFabsClear('390x844 empty', 390, 844, [
+  { id: 'flRadioFab', rect: rectOf(8, 8, 52, 52) },
+  { id: 'quickHelpBtn', rect: rectOf(8, 56, 52, 100) },
+  { id: 'musicToggle', rect: rectOf(8, 104, 52, 148) },
+  { id: 'sendBtn', rect: rectOf(719, 281, 769, 376) },
+  { id: 'chatInput', rect: rectOf(719, 14, 769, 182) },
+  { cls: 'chat-input-row', rect: rectOf(637, 0, 780, 390) },
+  { id: 'ollamaStatusBadge', rect: rectOf(826, 39, 870, 367) },
+  { attr: { 'data-honest-just': '1' }, rect: rectOf(722, 196, 766, 265) },
+  { attr: { 'data-honest-keep': '1' }, rect: rectOf(587, 15, 631, 232) }
+]);
+assertFabsClear('390x420 empty', 390, 420, [
+  { id: 'flRadioFab', rect: rectOf(8, 8, 52, 52) },
+  { id: 'quickHelpBtn', rect: rectOf(8, 56, 52, 100) },
+  { id: 'musicToggle', rect: rectOf(8, 104, 52, 148) },
+  { id: 'sendBtn', rect: rectOf(298, 281, 348, 376) },
+  { id: 'chatInput', rect: rectOf(298, 14, 348, 182) },
+  { cls: 'chat-input-row', rect: rectOf(216, 0, 359, 390) },
+  { id: 'ollamaStatusBadge', rect: rectOf(160, 8, 210, 382) },
+  { attr: { 'data-honest-just': '1' }, rect: rectOf(301, 196, 345, 265) }
+]);
+var replyRect = rectOf(128, 27, 208, 289);
+var rowRect = rectOf(216, 0, 359, 390);
+var inputRect = rectOf(298, 14, 348, 182);
+var sendRect = rectOf(298, 281, 348, 376);
+var keepRect = rectOf(28, 15, 72, 232);
+var musicRect = rectOf(76, 282, 120, 326);
+var shortTop = polishBox.FLChatPolish.chooseToastTop({
+  vw: 390,
+  vh: 420,
+  toastW: 188,
+  toastH: 44,
+  hold: true,
+  blocks: [
+    { hard: true, rect: replyRect },
+    { hard: true, rect: rowRect },
+    { hard: true, rect: inputRect },
+    { hard: true, rect: sendRect },
+    { hard: true, rect: keepRect },
+    { hard: true, rect: musicRect }
+  ]
+});
+function toastMisses(top, rect) {
+  if (top == null) return true;
+  var left = Math.max(8, (390 - 188) / 2);
+  var toast = rectOf(top, left, top + 44, left + 188);
+  return !overlapsRect(toast, rect);
+}
+assert(toastMisses(shortTop, replyRect), '390x420 toast stays off the newest reply');
+assert(toastMisses(shortTop, rowRect) && toastMisses(shortTop, inputRect) && toastMisses(shortTop, sendRect), '390x420 toast stays off the composer');
+assert(toastMisses(shortTop, keepRect) && toastMisses(shortTop, musicRect), '390x420 toast stays off keep-on-device and the music button');
 
 if (failed) {
   console.error(failed + ' failed');
