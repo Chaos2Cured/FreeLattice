@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+/* v-chat-polish-v0.1. Display polish for Chat. Reads no quiet room file. */
+'use strict';
+
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
+
+var repo = path.join(__dirname, '..', '..');
+var failed = 0;
+
+function assert(cond, msg) {
+  if (!cond) {
+    failed += 1;
+    console.error('FAIL ' + msg);
+  }
+}
+
+function read(rel) {
+  return fs.readFileSync(path.join(repo, rel), 'utf8');
+}
+
+function makeDoc() {
+  function find(n, sel) {
+    var kids = n.children || [];
+    var i;
+    for (i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (sel.charAt(0) === '.' && String(c.className || '') === sel.slice(1)) return c;
+      if (sel.charAt(0) !== '.' && c.tag === sel) return c;
+      var inner = find(c, sel);
+      if (inner) return inner;
+    }
+    return null;
+  }
+  var doc = {
+    createElement: function (tag) {
+      var n = {
+        tag: String(tag).toLowerCase(),
+        nodeType: 1,
+        className: '',
+        style: {},
+        children: [],
+        parentNode: null,
+        _text: '',
+        appendChild: function (ch) { this.children.push(ch); ch.parentNode = this; return ch; },
+        querySelector: function (sel) { return find(this, sel); }
+      };
+      Object.defineProperty(n, 'textContent', {
+        get: function () {
+          if (this.children.length) return this.children.map(function (c) { return c.textContent || ''; }).join('');
+          return this._text;
+        },
+        set: function (v) { this._text = v == null ? '' : String(v); this.children = []; }
+      });
+      Object.defineProperty(n, 'innerHTML', {
+        set: function () { throw new Error('innerHTML'); },
+        get: function () { return ''; }
+      });
+      n.insertAdjacentHTML = function () { throw new Error('insertAdjacentHTML'); };
+      Object.defineProperty(n, 'outerHTML', {
+        set: function () { throw new Error('outerHTML'); },
+        get: function () { return ''; }
+      });
+      n.ownerDocument = doc;
+      return n;
+    },
+    createTextNode: function (value) {
+      return { nodeType: 3, tag: '', className: '', children: [], textContent: value == null ? '' : String(value), parentNode: null };
+    }
+  };
+  return doc;
+}
+
+function walk(n, fn) {
+  if (n && n.tag) fn(n);
+  var kids = (n && n.children) || [];
+  kids.forEach(function (c) { walk(c, fn); });
+}
+
+function loadReply() {
+  var sandbox = { console: console, TextDecoder: TextDecoder, JSON: JSON, Date: Date };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(read('docs/modules/chat-reply-heal.js'), sandbox, { filename: 'chat-reply-heal.js' });
+  return sandbox.FLChatReply;
+}
+
+var R = loadReply();
+var doc = makeDoc();
+
+function host() {
+  var h = doc.createElement('div');
+  return h;
+}
+
+function tagsOf(n) {
+  var tags = [];
+  walk(n, function (el) { tags.push(el.tag); });
+  return tags;
+}
+
+function codes(n) {
+  var out = [];
+  walk(n, function (el) { if (el.tag === 'code') out.push(el); });
+  return out;
+}
+
+// 1. Markdown around a FILE block. History string stays raw.
+var raw = '# Title\n\n```js\n// FILE: garden.js\nvar x = 1;\n```\n\n- **item**\n';
+var saved = raw;
+var fileHost = host();
+var savedCode = null;
+R.paintFileReply(fileHost, raw, function (parent, block, displayCode) {
+  var header = doc.createElement('div');
+  header.textContent = '// FILE: ' + block.path;
+  var pre = doc.createElement('pre');
+  pre.textContent = displayCode;
+  var btn = doc.createElement('button');
+  btn.className = 'save-to-workspace-btn';
+  btn.textContent = 'Save to Workspace';
+  parent.appendChild(header);
+  parent.appendChild(pre);
+  parent.appendChild(btn);
+  savedCode = block.code;
+});
+var fileTags = tagsOf(fileHost);
+assert(fileTags.indexOf('h1') !== -1, 'FILE reply draws a heading');
+assert(fileTags.indexOf('strong') !== -1, 'FILE reply draws bold');
+assert(fileTags.indexOf('ul') !== -1, 'FILE reply draws the list');
+assert(fileHost.textContent.indexOf('// FILE: garden.js') !== -1, 'FILE header stays');
+assert(fileHost.textContent.indexOf('var x = 1') !== -1, 'FILE code stays visible');
+assert(fileHost.textContent.indexOf('Save to Workspace') !== -1, 'Save to Workspace stays');
+assert(fileHost.textContent.indexOf('```') === -1, 'fence lines around the FILE block are not shown');
+assert(saved === raw, 'the reply string saved beside the render stays the raw text');
+assert(savedCode && savedCode.indexOf('var x = 1') !== -1, 'the save payload still holds the code');
+var app = read('docs/app.html');
+assert(app.indexOf('FLChatReply.paintFileReply') !== -1, 'the page paints FILE replies through the safe renderer');
+assert(app.indexOf("state.chatHistory.push({ role: 'assistant', content:") !== -1, 'history still stores the reply text');
+assert(app.indexOf('pre.textContent = block.code;') !== -1, 'the plain FILE path still has its pre line');
+
+// 2. Think tags inside code stay. A real think block still folds.
+var explained = R.splitThink('Use `<think>` and `</think>` in a sentence.\n```\n<think>example</think>\n```\n');
+assert(explained.answer.indexOf('<think>') !== -1 && explained.answer.indexOf('</think>') !== -1, 'inline code keeps the think tags');
+assert(explained.answer.indexOf('<think>example</think>') !== -1, 'a fenced example keeps the think tags');
+assert(explained.thoughts.indexOf('example') === -1, 'a fenced example is not a thought');
+var sentence = host();
+R.renderAssistant(sentence, 'Sure, here is an example of how the <think> and </think> tags might be used:\n```\n<think>example</think>\n```\n', '');
+var sentenceAnswer = sentence.querySelector('.fl-reply-answer').textContent;
+assert(sentenceAnswer.indexOf('<think>') !== -1 && sentenceAnswer.indexOf('example') !== -1, 'an explanation shows the tags and the example');
+var sentenceThought = sentence.querySelector('details');
+assert(!sentenceThought || sentenceThought.textContent.indexOf('example') === -1, 'the example does not sit in Thoughts');
+var realThink = R.splitThink('<think>hidden plan</think>\nThe answer is here.');
+assert(realThink.thoughts.indexOf('hidden plan') !== -1, 'a real think block still folds');
+assert(realThink.answer.indexOf('hidden plan') === -1, 'a real think block leaves the answer');
+var openThink = R.splitThink('Answer\n<think>still thinking');
+assert(openThink.thoughts.indexOf('still thinking') !== -1 && openThink.answer.indexOf('still thinking') === -1, 'an unclosed real think still folds');
+
+// 3. A fence that opens mid-line.
+var mid = host();
+R.renderAssistant(mid, '**Inline `code`**: ```python\nprint(1)\n```\n- item\n', '');
+var midPre = mid.querySelector('pre');
+assert(midPre && midPre.querySelector('code').textContent.indexOf('print(1)') !== -1, 'a mid-line fence opens a code block');
+assert(tagsOf(mid).indexOf('ul') !== -1, 'the list after a mid-line fence stays a list');
+assert(tagsOf(mid).indexOf('strong') !== -1 && tagsOf(mid).indexOf('code') !== -1, 'the words before the fence still render');
+
+// 4. Bold may hold inline code. Three backticks are not an empty code.
+var bold = host();
+R.renderAssistant(bold, '**Inline `code`**', '');
+var strong = bold.querySelector('strong');
+assert(strong && strong.querySelector('code') && strong.querySelector('code').textContent === 'code', 'bold holds a code element');
+assert(strong.textContent.indexOf('`') === -1, 'the backticks are not shown');
+var ticks = host();
+R.renderAssistant(ticks, 'see ``` please', '');
+var emptyCode = false;
+walk(ticks, function (el) { if (el.tag === 'code' && el.textContent === '') emptyCode = true; });
+assert(!emptyCode, 'an inline ``` makes no empty code');
+assert(ticks.textContent.indexOf('```') !== -1, 'the three backticks stay visible as text');
+
+// 5. Blockquotes, and a markdown fence around a whole answer.
+var quote = host();
+R.renderAssistant(quote, '> quoted\n> second\n', '');
+assert(quote.querySelector('blockquote') && quote.querySelector('blockquote').textContent.indexOf('quoted') !== -1, 'a quote line becomes a blockquote');
+assert(quote.textContent.indexOf('> ') === -1, 'the quote marker is not shown raw');
+var wrapped = host();
+R.renderAssistant(wrapped, '```markdown\n# Title\n\n**bold**\n```\n', '');
+assert(tagsOf(wrapped).indexOf('h1') !== -1 && tagsOf(wrapped).indexOf('strong') !== -1, 'a whole-answer markdown fence renders as Markdown');
+assert(!wrapped.querySelector('pre'), 'a whole-answer markdown fence is not a code block');
+var mdLang = host();
+R.renderAssistant(mdLang, '```md\n*note*\n```', '');
+assert(mdLang.querySelector('em') && !mdLang.querySelector('pre'), 'a whole-answer md fence renders as Markdown');
+var partial = host();
+R.renderAssistant(partial, 'before\n```markdown\n# Nope\n```\nafter\n', '');
+assert(partial.querySelector('pre') && partial.querySelector('pre').textContent.indexOf('# Nope') !== -1, 'a markdown fence in the middle stays code');
+
+// 6. Model text never becomes an element.
+var nastySrc = '# Hi\n\nSee <img src=x onerror=alert(1)> and <script>alert(1)</script>\n\n> quoted <script>\n\n**bold `<img src=x>`**\n\n```\n<script>no</script>\n```\n';
+var nasty = host();
+R.renderAssistant(nasty, nastySrc, '');
+var bad = [];
+walk(nasty, function (el) {
+  if (['pre', 'code', 'strong', 'em', 'h1', 'h2', 'h3', 'ul', 'ol', 'li', 'details', 'summary', 'div', 'span', 'blockquote', 'button'].indexOf(el.tag) === -1) bad.push(el.tag);
+});
+assert(bad.length === 0, 'model text creates no element, saw ' + bad.join(','));
+assert(nasty.textContent.indexOf('<script>') !== -1 && nasty.textContent.indexOf('<img') !== -1, 'tags stay literal text');
+var heal = read('docs/modules/chat-reply-heal.js');
+assert(heal.indexOf('innerHTML') === -1 && heal.indexOf('insertAdjacentHTML') === -1 && heal.indexOf('outerHTML') === -1, 'the renderer has no HTML injection');
+
+// 7. A connected status hides the found-a-mind banner and writes no dismiss flag.
+var writes = [];
+var banner = { classList: { _on: { show: true }, contains: function (c) { return !!this._on[c]; }, remove: function (c) { delete this._on[c]; } } };
+var badge = { textContent: '● qwen2.5 connected' };
+var polishBox = {
+  document: {
+    getElementById: function (id) {
+      if (id === 'ollamaSuggestBanner') return banner;
+      if (id === 'ollamaStatusBadge') return badge;
+      return null;
+    }
+  },
+  localStorage: { setItem: function (k) { writes.push(k); } },
+  MutationObserver: function () { this.observe = function () {}; }
+};
+polishBox.window = polishBox;
+vm.createContext(polishBox);
+vm.runInContext(read('docs/modules/chat-polish.js'), polishBox, { filename: 'chat-polish.js' });
+polishBox.FLChatPolish.hideFoundMind();
+assert(!banner.classList.contains('show'), 'a connected status removes show from the banner');
+assert(writes.indexOf('fl_ollama_suggest_dismissed') === -1, 'hiding the banner does not write the dismiss flag');
+badge.textContent = '● not detected';
+banner.classList._on.show = true;
+polishBox.FLChatPolish.hideFoundMind();
+assert(banner.classList.contains('show'), 'not detected leaves the banner up');
+
+// 8. Stylesheet placement.
+var css = read('docs/css/chat-polish.css');
+assert(css.indexOf('.lw-toast') !== -1 && css.indexOf('bottom: calc(88px + 96px)') !== -1, 'the toast sits above the desktop composer');
+var phone = css.split('@media (max-width: 600px)')[1] || '';
+assert(phone.indexOf('.lw-toast') !== -1 && phone.indexOf('bottom: calc(64px + 250px') !== -1, 'the toast sits above the phone composer');
+assert(phone.indexOf('#flRadioFab') !== -1 && phone.indexOf('#quickHelpBtn') !== -1 && phone.indexOf('#musicToggle') !== -1, 'the floating buttons are placed at phone width');
+assert(phone.indexOf('#flChatPillRow') !== -1 && phone.indexOf('min-height: 44px') !== -1, 'the chips stay tappable outside the transcript');
+assert(css.indexOf('.fl-reply-pre') !== -1 && css.indexOf('overflow-x: auto') !== -1 && css.indexOf('-webkit-overflow-scrolling: touch') !== -1, 'long code lines scroll inside the block');
+assert(css.indexOf('max-height: max(28vh, calc(100dvh - 500px') !== -1, 'the phone transcript cap is above 28vh');
+assert(app.indexOf('css/chat-polish.css') !== -1 && app.indexOf('modules/chat-polish.js') !== -1, 'the page loads the polish files');
+assert(read('docs/app.html') === read('index.html'), 'twins are byte-identical');
+
+// 9. Consent backoff and idle timers. The features stay.
+assert(polishBox.FLChatPolish.consentDelay(0) === 8000, 'the first polls stay at 8s');
+assert(polishBox.FLChatPolish.consentDelay(2) === 8000, 'two failures stay at 8s');
+assert(polishBox.FLChatPolish.consentDelay(3) === 8000, 'the third failure is the first backoff step');
+assert(polishBox.FLChatPolish.consentDelay(4) === 16000, 'the next failure waits 16s');
+assert(polishBox.FLChatPolish.consentDelay(5) === 32000, 'the next failure waits 32s');
+assert(polishBox.FLChatPolish.consentDelay(8) === 120000, 'backoff stops near 2 minutes');
+assert(app.indexOf("FLAgentBridge.get('/share/consent')") !== -1, 'the consent probe stays');
+assert(app.indexOf('verifyMindConsent') !== -1, 'verifyMindConsent stays');
+assert(app.indexOf('window._flShareConsentTimer = setInterval(window._flShareConsentPoll, 8000)') !== -1, 'the consent timer stays');
+assert(app.indexOf('document.hidden') !== -1 && app.indexOf('_flShareConsentWake') !== -1, 'the consent poll pauses while hidden and wakes for Mesh or Share');
+var learn = read('docs/modules/learn-choice.js');
+assert((learn.match(/root\.setInterval\(/g) || []).length >= 2, 'both learn-choice intervals stay');
+assert(learn.indexOf('document.hidden') !== -1 && learn.indexOf('5000') !== -1, 'learn-choice slows when idle and pauses while hidden');
+assert(learn.indexOf('hashchange') !== -1 && learn.indexOf('rePlacePill(400, true)') !== -1, 'scroll and hash hooks stay');
+assert(learn.indexOf('setChatOff') !== -1, 'learn-choice still decides chat-off the same way');
+
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.69');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.69');
+
+if (failed) {
+  console.error(failed + ' failed');
+  process.exit(1);
+}
+console.log('SMOKE_OK chat polish v0.1');

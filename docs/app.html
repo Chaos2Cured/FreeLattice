@@ -15598,6 +15598,7 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 <script src="modules/mind-workspace.js" defer></script>
 <!-- v-chat-reply-heal-v0.1: replies keep their spacing, the last stream line, and a quiet length note. -->
 <script src="modules/chat-reply-heal.js" defer></script>
+<script src="modules/chat-polish.js" defer></script>
 <!-- v-workspace-desktop-heals-v0.1: the knock-first line shows the existing bridge card. Nothing is sent. -->
 <script src="modules/workspace-knock-card.js" defer></script>
 <script src="modules/workspace-view.js" defer></script>
@@ -15612,6 +15613,7 @@ textarea.ag-input { min-height: 60px; resize: vertical; font-family: inherit; }
 <link rel="stylesheet" href="modules/fl-card-glow.css">
 <link rel="stylesheet" href="modules/card-glow.css">
 <link rel="stylesheet" href="css/chat-bottom-clarity.css">
+<link rel="stylesheet" href="css/chat-polish.css">
 <style id="v-gc-mind-sheet-polish-v0.1">
 /* Named stack. The sheet stays above the phone nav and below the dialogs. */
 :root {
@@ -40311,6 +40313,67 @@ function renderMessageContent(textSpan, content, msgDiv, flReasoning) {
   let lastEnd = 0;
   const frag = document.createDocumentFragment();
 
+  function flPaintFileBlock(host, block, displayCode) {
+    const codeWrap = document.createElement('div');
+    codeWrap.style.cssText = 'margin: 8px 0;';
+
+    const codeHeader = document.createElement('div');
+    codeHeader.style.cssText = 'font-size: 0.78rem; color: var(--accent); margin-bottom: 4px;';
+    codeHeader.textContent = '// FILE: ' + block.path;
+    codeWrap.appendChild(codeHeader);
+
+    const pre = document.createElement('pre');
+    pre.style.cssText = 'background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word; color: var(--text-secondary);';
+    // before (95a12517): pre.textContent = block.code;
+    pre.textContent = displayCode;
+    codeWrap.appendChild(pre);
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'save-to-workspace-btn';
+    saveBtn.innerHTML = '&#128190; Save to Workspace';
+    const filePath = block.path;
+    const fileCode = block.code;
+    saveBtn.addEventListener('click', async function() {
+      if (this.classList.contains('saved')) return;
+
+      if (state.workspaceDirHandle) {
+        const ok = await saveFileToWorkspace(filePath, fileCode);
+        if (ok) {
+          this.innerHTML = '&#10003; Saved';
+          this.classList.add('saved');
+        }
+      } else if (state.ghRepo) {
+        addGhPendingChange(filePath, fileCode);
+        this.innerHTML = '&#10003; Staged for GitHub';
+        this.classList.add('saved');
+      } else {
+        showToast('Open a workspace folder or connect GitHub first.');
+      }
+    });
+    codeWrap.appendChild(saveBtn);
+
+    if (state.ghRepo) {
+      const ghBtn = document.createElement('button');
+      ghBtn.className = 'save-to-workspace-btn';
+      ghBtn.style.marginLeft = '8px';
+      ghBtn.innerHTML = '&#8593; Stage for GitHub';
+      ghBtn.addEventListener('click', function() {
+        if (this.classList.contains('saved')) return;
+        addGhPendingChange(filePath, fileCode);
+        this.innerHTML = '&#10003; Staged';
+        this.classList.add('saved');
+      });
+      codeWrap.appendChild(ghBtn);
+    }
+
+    host.appendChild(codeWrap);
+  }
+
+  var flFileHost = msgDiv || (textSpan && textSpan.parentElement);
+  var flFileClass = flFileHost && flFileHost.className ? String(flFileHost.className) : '';
+  if (flFileClass.indexOf('assistant') !== -1 && window.FLChatReply && typeof FLChatReply.paintFileReply === 'function') {
+    FLChatReply.paintFileReply(frag, content, flPaintFileBlock, flReasoning);
+  } else {
   for (const block of fileBlocks) {
     // Text before this block
     if (block.start > lastEnd) {
@@ -40383,6 +40446,7 @@ function renderMessageContent(textSpan, content, msgDiv, flReasoning) {
     const after = document.createElement('span');
     after.textContent = content.substring(lastEnd);
     frag.appendChild(after);
+  }
   }
 
   textSpan.appendChild(frag);
@@ -45779,12 +45843,73 @@ function meshKinMount() {
     // continue consent poll below
     // Poll the local Agent Bridge for a mind's signed share consent (never from a peer).
     if (!window._flShareConsentTimer) {
-      window._flShareConsentTimer = setInterval(function () {
+      // before (95a12517): window._flShareConsentTimer = setInterval(function () {
+      // before (95a12517):   if (!window.FLAgentBridge || typeof window.FLAgentBridge.get !== 'function') return;
+      // before (95a12517):   window.FLAgentBridge.get('/share/consent').then(function (r) {
+      // before (95a12517):     if (r && r.ok && r.data && r.data.pending) window.FLShareDoor.verifyMindConsent(r.data.pending);
+      // before (95a12517):   });
+      // before (95a12517): }, 8000);
+      window._flShareConsentFails = 0;
+      window._flShareConsentNext = 0;
+      window._flShareConsentPoll = function () {
+        if (document.hidden) {
+          window._flShareConsentPaused = true;
+          return;
+        }
+        window._flShareConsentPaused = false;
+        var now = Date.now();
+        if (window._flShareConsentBusy) return;
+        if (window._flShareConsentNext && now < window._flShareConsentNext) return;
         if (!window.FLAgentBridge || typeof window.FLAgentBridge.get !== 'function') return;
+        window._flShareConsentBusy = true;
+        window._flShareConsentNext = now + 8000;
         window.FLAgentBridge.get('/share/consent').then(function (r) {
-          if (r && r.ok && r.data && r.data.pending) window.FLShareDoor.verifyMindConsent(r.data.pending);
+          window._flShareConsentBusy = false;
+          var fails = window._flShareConsentFails || 0;
+          var delay = 8000;
+          if (r && r.ok) {
+            window._flShareConsentFails = 0;
+            delay = 8000;
+            if (r.data && r.data.pending && window.FLShareDoor && typeof window.FLShareDoor.verifyMindConsent === 'function') {
+              window.FLShareDoor.verifyMindConsent(r.data.pending);
+            }
+          } else {
+            fails = fails + 1;
+            window._flShareConsentFails = fails;
+            delay = (window.FLChatPolish && typeof window.FLChatPolish.consentDelay === 'function') ? window.FLChatPolish.consentDelay(fails) : 8000;
+          }
+          window._flShareConsentNext = Date.now() + delay;
+        }, function () {
+          window._flShareConsentBusy = false;
+          var fails = (window._flShareConsentFails || 0) + 1;
+          window._flShareConsentFails = fails;
+          var delay = (window.FLChatPolish && typeof window.FLChatPolish.consentDelay === 'function') ? window.FLChatPolish.consentDelay(fails) : 8000;
+          window._flShareConsentNext = Date.now() + delay;
         });
-      }, 8000);
+      };
+      window._flShareConsentWake = function () {
+        window._flShareConsentFails = 0;
+        window._flShareConsentNext = 0;
+        if (!document.hidden) window._flShareConsentPoll();
+      };
+      window._flShareConsentTimer = setInterval(window._flShareConsentPoll, 8000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        window._flShareConsentNext = 0;
+        if (window._flShareConsentPoll) window._flShareConsentPoll();
+      });
+      if (window.LatticeEvents && typeof window.LatticeEvents.on === 'function') {
+        window.LatticeEvents.on('tabChanged', function (ev) {
+          var id = ev && ev.tabId;
+          if (id === 'community' || id === 'mesh') window._flShareConsentWake();
+        });
+        window.LatticeEvents.on('tabActivated:mesh', function () { window._flShareConsentWake(); });
+      }
+      document.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (!t || !t.closest) return;
+        if (t.closest('#flShareDoorHost, #meshShareOn')) window._flShareConsentWake();
+      }, true);
     }
   }
 }
