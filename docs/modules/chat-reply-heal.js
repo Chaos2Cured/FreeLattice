@@ -77,6 +77,16 @@
     return { at: lineStart + idx, lang: after.replace(/[ \t]+$/g, '') };
   }
 
+  function closingFence(text, lineStart) {
+    if (!atLineStart(text, lineStart)) return null;
+    var end = lineEnd(text, lineStart);
+    var line = text.slice(lineStart, end);
+    if (/^```[ \t]*$/.test(line)) return { at: lineStart, lineEnd: end };
+    var mark = line.match(/([^`])```[ \t]*$/);
+    if (!mark) return null;
+    return { at: lineStart + mark.index + 1, lineEnd: end };
+  }
+
   function addInlineRegions(text, from, to, regions) {
     var i = from;
     while (i < to) {
@@ -133,8 +143,10 @@
       var j = contentStart;
       var closeStart = -1;
       while (j < text.length) {
-        if (atLineStart(text, j) && /^```[ \t]*$/.test(text.slice(j, lineEnd(text, j)))) {
-          closeStart = j;
+        // before (c29822f2): if (atLineStart(text, j) && /^```[ \t]*$/.test(text.slice(j, lineEnd(text, j)))) {
+        var closed = closingFence(text, j);
+        if (closed) {
+          closeStart = closed.at;
           break;
         }
         var step = lineEnd(text, j);
@@ -384,8 +396,10 @@
         var j = contentStart;
         var closeStart = -1;
         while (j < text.length) {
-          if (atLineStart(text, j) && /^```[ \t]*$/.test(text.slice(j, lineEnd(text, j)))) {
-            closeStart = j;
+          // before (c29822f2): if (atLineStart(text, j) && /^```[ \t]*$/.test(text.slice(j, lineEnd(text, j)))) {
+          var closed = closingFence(text, j);
+          if (closed) {
+            closeStart = closed.at;
             break;
           }
           var step = lineEnd(text, j);
@@ -654,6 +668,7 @@
     renderAssistant: renderAssistant,
     answerText: answerText,
     lengthNote: LENGTH_NOTE,
+    // before (95a12517): appendLengthNote: appendLengthNote
     appendLengthNote: appendLengthNote,
     peelFileWrap: peelFileWrap,
     paintFileReply: paintFileReply

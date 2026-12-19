@@ -163,6 +163,14 @@ var midPre = mid.querySelector('pre');
 assert(midPre && midPre.querySelector('code').textContent.indexOf('print(1)') !== -1, 'a mid-line fence opens a code block');
 assert(tagsOf(mid).indexOf('ul') !== -1, 'the list after a mid-line fence stays a list');
 assert(tagsOf(mid).indexOf('strong') !== -1 && tagsOf(mid).indexOf('code') !== -1, 'the words before the fence still render');
+var sameLineRaw = '```python\nconst x = 42;```\n- next\n';
+var sameLine = host();
+R.renderAssistant(sameLine, sameLineRaw, '');
+var samePre = sameLine.querySelector('pre');
+assert(samePre && samePre.textContent.indexOf('const x = 42;') !== -1, 'a closing fence on the code line keeps the code');
+assert(samePre && samePre.textContent.indexOf('```') === -1, 'a closing fence on the code line is not shown');
+assert(sameLineRaw.indexOf('```') !== -1, 'the saved reply still holds the closing fence');
+assert(tagsOf(sameLine).indexOf('ul') !== -1, 'the list after a same-line closing fence stays a list');
 
 // 4. Bold may hold inline code. Three backticks are not an empty code.
 var bold = host();
@@ -206,17 +214,29 @@ assert(nasty.textContent.indexOf('<script>') !== -1 && nasty.textContent.indexOf
 var heal = read('docs/modules/chat-reply-heal.js');
 assert(heal.indexOf('innerHTML') === -1 && heal.indexOf('insertAdjacentHTML') === -1 && heal.indexOf('outerHTML') === -1, 'the renderer has no HTML injection');
 
-// 7. A connected status hides the found-a-mind banner and writes no dismiss flag.
+// 7. A connected status hides the found-a-mind banner and the setup card, and writes no dismiss flag.
+function classBag(start) {
+  return {
+    _on: start || {},
+    contains: function (c) { return !!this._on[c]; },
+    remove: function (c) { delete this._on[c]; },
+    add: function (c) { this._on[c] = true; }
+  };
+}
 var writes = [];
-var banner = { classList: { _on: { show: true }, contains: function (c) { return !!this._on[c]; }, remove: function (c) { delete this._on[c]; } } };
+var banner = { classList: classBag({ show: true }) };
+var setup = { classList: classBag({}), style: { display: '' } };
 var badge = { textContent: '● qwen2.5 connected' };
 var polishBox = {
   document: {
     getElementById: function (id) {
       if (id === 'ollamaSuggestBanner') return banner;
       if (id === 'ollamaStatusBadge') return badge;
+      if (id === 'aiSetupBanner') return setup;
+      if (id === 'chatMessages') return polishBox._box || null;
       return null;
-    }
+    },
+    activeElement: null
   },
   localStorage: { setItem: function (k) { writes.push(k); } },
   MutationObserver: function () { this.observe = function () {}; }
@@ -226,17 +246,26 @@ vm.createContext(polishBox);
 vm.runInContext(read('docs/modules/chat-polish.js'), polishBox, { filename: 'chat-polish.js' });
 polishBox.FLChatPolish.hideFoundMind();
 assert(!banner.classList.contains('show'), 'a connected status removes show from the banner');
+assert(setup.classList.contains('fl-polish-setup-hide'), 'a connected status hides the setup card');
 assert(writes.indexOf('fl_ollama_suggest_dismissed') === -1, 'hiding the banner does not write the dismiss flag');
+assert(writes.length === 0, 'hiding the cards writes no storage');
 badge.textContent = '● not detected';
 banner.classList._on.show = true;
 polishBox.FLChatPolish.hideFoundMind();
 assert(banner.classList.contains('show'), 'not detected leaves the banner up');
+assert(!setup.classList.contains('fl-polish-setup-hide'), 'before connect the setup card is not force-hidden');
 
 // 8. Stylesheet placement.
 var css = read('docs/css/chat-polish.css');
-assert(css.indexOf('.lw-toast') !== -1 && css.indexOf('bottom: calc(88px + 96px)') !== -1, 'the toast sits above the desktop composer');
+function activeCss(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+var liveCss = activeCss(css);
+assert(liveCss.indexOf('top: 12px') === -1, 'the short screen does not pin the toast over the input');
+assert(liveCss.indexOf('padding-left: 54px') === -1 && liveCss.indexOf('padding-right: 104px') === -1, 'the phone composer is not squeezed by side padding');
+assert(liveCss.indexOf('fl-polish-setup-hide') !== -1, 'the setup card hides by a connected class');
+assert(liveCss.indexOf('#ollamaStatusBadge') !== -1 && liveCss.indexOf('white-space: normal') !== -1, 'the connected pill can wrap on the phone');
 var phone = css.split('@media (max-width: 600px)')[1] || '';
-assert(phone.indexOf('.lw-toast') !== -1 && phone.indexOf('bottom: calc(64px + 250px') !== -1, 'the toast sits above the phone composer');
 assert(phone.indexOf('#flRadioFab') !== -1 && phone.indexOf('#quickHelpBtn') !== -1 && phone.indexOf('#musicToggle') !== -1, 'the floating buttons are placed at phone width');
 assert(phone.indexOf('#flChatPillRow') !== -1 && phone.indexOf('min-height: 44px') !== -1, 'the chips stay tappable outside the transcript');
 assert(css.indexOf('.fl-reply-pre') !== -1 && css.indexOf('overflow-x: auto') !== -1 && css.indexOf('-webkit-overflow-scrolling: touch') !== -1, 'long code lines scroll inside the block');
@@ -263,6 +292,63 @@ assert(learn.indexOf('setChatOff') !== -1, 'learn-choice still decides chat-off 
 
 assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.69');
 assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.69');
+
+function toastHits(top, view, rect) {
+  var width = view.toastW;
+  var height = view.toastH;
+  var left = Math.max(8, (view.vw - width) / 2);
+  var toast = { left: left, right: left + width, top: top, bottom: top + height };
+  return toast.left < rect.right && toast.right > rect.left && toast.top < rect.bottom && toast.bottom > rect.top;
+}
+function assertToastClear(name, view) {
+  var top = polishBox.FLChatPolish.chooseToastTop(view);
+  var i;
+  for (i = 0; i < view.blocks.length; i++) {
+    if (!view.blocks[i].hard) continue;
+    assert(!toastHits(top, view, view.blocks[i].rect), name + ' toast stays off the composer');
+  }
+}
+assertToastClear('1280', {
+  vw: 1280, vh: 800, toastW: 220, toastH: 44,
+  blocks: [
+    { hard: true, rect: { left: 400, top: 560, right: 900, bottom: 611, width: 500, height: 51 } },
+    { hard: true, rect: { left: 280, top: 498, right: 1000, bottom: 620, width: 720, height: 122 } }
+  ]
+});
+assertToastClear('390x844', {
+  vw: 390, vh: 844, toastW: 200, toastH: 44,
+  blocks: [
+    { hard: true, rect: { left: 12, top: 760, right: 370, bottom: 804, width: 358, height: 44 } },
+    { hard: true, rect: { left: 0, top: 730, right: 390, bottom: 810, width: 390, height: 80 } }
+  ]
+});
+assertToastClear('390x420', {
+  vw: 390, vh: 420, toastW: 200, toastH: 44,
+  blocks: [
+    { hard: true, rect: { left: 8, top: 250, right: 380, bottom: 310, width: 372, height: 60 } },
+    { hard: true, rect: { left: 0, top: 24, right: 390, bottom: 231, width: 390, height: 207 } }
+  ]
+});
+
+var quietBox = { scrollTop: 0, scrollHeight: 900, clientHeight: 200 };
+polishBox._flPolishUserLeft = false;
+assert(polishBox.FLChatPolish.readingOlder(quietBox) === false, 'scrollTop 0 with no user scroll still follows the newest reply');
+polishBox._flPolishUserLeft = true;
+assert(polishBox.FLChatPolish.readingOlder(quietBox) === true, 'a real scroll up to older replies is left alone');
+var brought = false;
+var lastMsg = { scrollIntoView: function () { brought = true; } };
+polishBox._box = {
+  scrollTop: 0,
+  scrollHeight: 400,
+  clientHeight: 200,
+  querySelectorAll: function () { return [lastMsg]; },
+  lastElementChild: lastMsg
+};
+polishBox._flPolishUserLeft = false;
+polishBox._flPolishReplyReady = true;
+polishBox.FLChatPolish.revealReply();
+assert(brought, 'the newest reply is brought into view on the phone');
+assert(polishBox._box.scrollTop === 400, 'the phone transcript follows the newest reply');
 
 if (failed) {
   console.error(failed + ' failed');
