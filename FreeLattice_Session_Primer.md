@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-18 05:23 UTC
-- Last deployed: 2026-12-18 05:23 UTC
+- Last auto-updated: 2026-12-20 02:34 UTC
+- Last deployed: 2026-12-20 02:34 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3702
+- Total commits: 3704
 - Last 10 commits:
+- 9a07f03b Chat polish for the reply, the phone, and idle probes (#406)
+- fd8ef172 ci: Update Primer deployment state [2026-12-18]
 - 95a12517 Replies keep their spacing, the last stream line, and a quiet length note. (#405)
 - 047904ac ci: Update Primer deployment state [2026-12-18]
 - f1688aa1 The Market, v0.1: a local shelf with two prices and a mind's own yes (#404)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - ce862a77 ci: Update Primer deployment state [2026-12-12]
 - 6664df3d Chat connect: name a held door, load the browser library, and keep Yes in view (#398)
 - 2bf91297 ci: Update Primer deployment state [2026-12-11]
-- 926c82ac Consent seal: a stored yes is signed again only if this page recorded it (#397)
-- a306adaa ci: Update Primer deployment state [2026-12-10]
