@@ -210,8 +210,10 @@ function one(name, source, port) {
   const sw = fs.readFileSync(path.join(repo, 'sw.js'), 'utf8');
   const swDocs = fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8');
   assert.strictEqual(sw, swDocs, 'both workers are byte-identical');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(sw), 'root cache is freelattice-v5.79.70');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(swDocs), 'docs cache is freelattice-v5.79.70');
+  // before (aab70106): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(sw), 'root cache is freelattice-v5.79.70');
+  // before (aab70106): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(swDocs), 'docs cache is freelattice-v5.79.70');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(sw), 'root cache is freelattice-v5.79.71');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(swDocs), 'docs cache is freelattice-v5.79.71');
   assert.ok(sw.indexOf("// before (5747c486): const CACHE_NAME = 'freelattice-v5.79.69';") !== -1, 'old cache line stays');
   assert.strictEqual(md5('docs/library/AUTONOMY.md'), '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
   assert.ok(app.indexOf(LM_LINE) !== -1, 'the empty LM Studio sentence is on the page');
