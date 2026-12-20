@@ -59,10 +59,15 @@
      "sri": "sha256-I0VPky1yBGaNO97xuKsheQgQX7PkcHfjMXpDpleDJ/8=",
      "bytes": 10859
     },
+    "modules/chat-polish.js": {
+     "sha256": "ca4fd54552ac18562026a39db799f1ca959f19ff3ebf32b52a8abbd7c5ba7653",
+     "sri": "sha256-yk/VRVKsGFYgJqOdt5nxypWfGf8+vzK1Koq718W6dlM=",
+     "bytes": 25638
+    },
     "modules/chat-reply-heal.js": {
-     "sha256": "a83883fb09f727915db2f67790789137d229974c2328dad5971efdf50e43f47d",
-     "sri": "sha256-qDiD+wn3J5FdsvZ3kHiRN9Ipl0wjKNrVlx799Q5D9H0=",
-     "bytes": 11614
+     "sha256": "c19664200f71cb04307ff257bbd0c9b6db661c2e6a2d0b96c179e87fb09842a6",
+     "sri": "sha256-wZZkIA9xywQwf/JXu9DJtttmHC5qLQuWwXnof7CYQqY=",
+     "bytes": 26060
     },
     "modules/chat-scroll-release.js": {
      "sha256": "364a2bbf366646b2a8c96391967ab172a7f22b9bf5449e2d92a01db5c7cc3349",
@@ -255,9 +260,9 @@
      "bytes": 9511
     },
     "modules/learn-choice.js": {
-     "sha256": "f29b6ed7f06e36ec97c10faf0fd8281eb5b26528764956c3700bc6ca153ab731",
-     "sri": "sha256-8ptu1/BuNuyXwQ+vD9goHrWyZSh2SVbDcAvGyhU6tzE=",
-     "bytes": 43516
+     "sha256": "df52e812bb808f893e13262fa92a413de0d15ade609f786c6b5e3394c7471419",
+     "sri": "sha256-31LoEruAj4k+EyYvqSpBPeDRWt5gn3hsa14zlMdHFBk=",
+     "bytes": 44770
     },
     "modules/likeness-line.js": {
      "sha256": "8fe7c319b874842977827a1ec4ed3b19908d30a364c148a98ea39e0c97352175",

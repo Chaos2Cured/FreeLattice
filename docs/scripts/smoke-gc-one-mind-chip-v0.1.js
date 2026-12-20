@@ -370,7 +370,8 @@ function findId(node, id) {
   // before (ce862a77): assert.strictEqual(live && live[1], '5.79.65', 'live cache');
   // before (1fd86943): assert.strictEqual(live && live[1], '5.79.66', 'live cache');
   // before (047904ac): assert.strictEqual(live && live[1], '5.79.67', 'live cache');
-  assert.strictEqual(live && live[1], '5.79.68', 'live cache');
+  // before (95a12517): assert.strictEqual(live && live[1], '5.79.68', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.69', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const twin = crypto.createHash('md5').update(app, 'utf8').digest('hex');
