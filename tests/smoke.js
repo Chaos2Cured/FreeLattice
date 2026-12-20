@@ -118,9 +118,12 @@ assert('version.json has version', !!versionJson.version, versionJson.version);
 // before (95a12517): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.68.
 // before (95a12517): assert('shown version stays 5.79.45 while live cache is 5.79.68',
 // before (95a12517):   flVersion === '5.79.45' && swVersion === '5.79.68',
-// Shown version stays 5.79.45. Live cache is freelattice-v5.79.69.
-assert('shown version stays 5.79.45 while live cache is 5.79.69',
-  flVersion === '5.79.45' && swVersion === '5.79.69',
+// before (5747c486): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.69.
+// before (5747c486): assert('shown version stays 5.79.45 while live cache is 5.79.69',
+// before (5747c486):   flVersion === '5.79.45' && swVersion === '5.79.69',
+// Shown version stays 5.79.45. Live cache is freelattice-v5.79.70.
+assert('shown version stays 5.79.45 while live cache is 5.79.70',
+  flVersion === '5.79.45' && swVersion === '5.79.70',
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -132,6 +135,7 @@ assert('fl-mind-name marker', fs.readFileSync(path.join(docsDir, 'modules/fl-min
 assert('fl-mind-name loads before inference-router', appHtml.indexOf('<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->') !== -1 && appHtml.indexOf('<script src="modules/fl-mind-name.js" defer></script><!-- v-names-everywhere-v0.1 -->') < appHtml.indexOf('<script src="modules/inference-router.js" defer></script>'));
 assert('index.html carries the same names script', fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') === appHtml);
 assert('connect yes/no bridge smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-connect-yes-no-bridge-v0.1.js')));
+assert('local one tap connect smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-local-one-tap-connect-v0.1.js')));
 assert('chat door holds smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-door-holds-v0.1.js')));
 assert('chat browser fail smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-browser-fail-v0.1.js')));
 assert('chat browser module smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-browser-module-v0.1.js')));
@@ -4087,8 +4091,10 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (047904ac):   flVersion === '5.79.45' && swDocsVer === '5.79.67',
   // before (95a12517): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.68',
   // before (95a12517):   flVersion === '5.79.45' && swDocsVer === '5.79.68',
-  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.69',
-    flVersion === '5.79.45' && swDocsVer === '5.79.69',
+  // before (5747c486): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.69',
+  // before (5747c486):   flVersion === '5.79.45' && swDocsVer === '5.79.69',
+  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.70',
+    flVersion === '5.79.45' && swDocsVer === '5.79.70',
     flVersion + ' vs ' + swDocsVer);
   // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
   // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
@@ -4126,8 +4132,10 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (047904ac):   flVersion === '5.79.45' && swRootVer === '5.79.67',
   // before (95a12517): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.68',
   // before (95a12517):   flVersion === '5.79.45' && swRootVer === '5.79.68',
-  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.69',
-    flVersion === '5.79.45' && swRootVer === '5.79.69',
+  // before (5747c486): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.69',
+  // before (5747c486):   flVersion === '5.79.45' && swRootVer === '5.79.69',
+  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.70',
+    flVersion === '5.79.45' && swRootVer === '5.79.70',
     flVersion + ' vs ' + swRootVer);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,

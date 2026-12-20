@@ -140,9 +140,9 @@
      "bytes": 54091
     },
     "modules/fl-connect.js": {
-     "sha256": "85223d94186e1906378fb7f3b66a6934057099b6160a472229df2056ff87fe4d",
-     "sri": "sha256-hSI9lBhuGQY3j7fztmppNAVwmbYWCkciKd8gVv+H/k0=",
-     "bytes": 42677
+     "sha256": "9a60baa02b95d3f13f0d88536fa32f655a3ab9799c1e2df6396ec2bd61384da2",
+     "sri": "sha256-mmC6oCuV0/E/DYhTb6MvZVo6uXmcHi32OW7CvWE4TaI=",
+     "bytes": 43087
     },
     "modules/fl-gathering.js": {
      "sha256": "81288994fd72c7e444208c86320b915b0d0e137a34844ab53e967cb3f4c48df0",
