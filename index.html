@@ -17148,6 +17148,15 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                 </div>
                 <div class="fl-connect-play-explain" data-play-explain hidden>Yes opens the Get another model dialog that is already on this page. It downloads only after you tap Download there, and it stops when you tap Stop. <button type="button" onclick="if(typeof switchTab==='function')switchTab('connect')">Details</button></div>
               </div>
+              <div data-play="lmempty" hidden>
+                <p id="fl-play-lmempty-msg">LM Studio is on, but no model is loaded yet. Load one in LM Studio, then tap Yes.</p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" onclick="flPlayYes()" style="min-height:44px;">Yes</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
+                </div>
+                <div class="fl-connect-play-explain" data-play-explain hidden>Load a model there, then tap Yes to look again. Nothing is downloaded from this page.</div>
+              </div>
               <div data-play="browser" hidden>
                 <p id="fl-play-browser-msg">No install needed. A small mind can run inside this browser. It is ~700MB, downloaded once from the model host, then it works offline and what you say stays on this device. Start it?</p>
                 <p id="fl-play-browser-progress" style="font-size:0.82rem;color:var(--text-muted);min-height:1.2em;"></p>
@@ -32661,6 +32670,7 @@ var _flPlayEmptyNext = 'cloud';
 var _flPlayHolds = false;
 var _flPlayAgain = false;
 var _flPlaySecondLook = false;
+var _flPlayBannerTap = false;
 var FL_PLAY_HOLDS_LINE = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
 var FL_PLAY_AGAIN_LINE = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
 
@@ -32756,7 +32766,12 @@ function flOpenConnectPlay(source) {
   try { if (typeof flBridgeDetect === 'function') flBridgeDetect(); } catch (eBr) {}
   if (typeof flPlayBrowserAsleep === 'function' && flPlayBrowserAsleep()) {
     flPlayShow('wake');
-  } else if (source === 'gate' || source === 'found') {
+  // before (5747c486): } else if (source === 'gate' || source === 'found') {
+  // before (5747c486): flPlayShow('welcome');
+  } else if (source === 'found') {
+    _flPlayBannerTap = true;
+    flPlayProbe();
+  } else if (source === 'gate') {
     flPlayShow('welcome');
     if (source === 'gate') {
       try {
@@ -32800,7 +32815,8 @@ function flConnectDoor(source) {
   source = String(source || 'door');
   try {
     if (typeof flOpenConnectPlay === 'function') {
-      // found stays found so the banner shows welcome first. Every other non-gate source is the one door.
+      // before (5747c486): // found stays found so the banner shows welcome first. Every other non-gate source is the one door.
+      // found stays found so the banner looks in this tap. Every other non-gate source is the one door.
       // before (f99ea3db): flOpenConnectPlay(source === 'gate' ? 'gate' : (source === 'found' ? 'found' : 'door'));
       if (source === 'toggle') flOpenConnectPlay('toggle');
       else flOpenConnectPlay(source === 'gate' ? 'gate' : (source === 'found' ? 'found' : 'door'));
@@ -32900,6 +32916,7 @@ function flPlayRouteFromGroups(groups) {
   var blockedV1 = null;
   var blockedOther = null;
   var ollamaEmpty = false;
+  var lmstudioEmpty = false;
   var i, j, g, names, row, nm;
   for (i = 0; i < groups.length; i++) {
     g = groups[i] || {};
@@ -32913,6 +32930,7 @@ function flPlayRouteFromGroups(groups) {
     }
     names = g.models || [];
     if ((g.shape === 'tags' || g.shape === 'bridge') && names.length === 0) ollamaEmpty = true;
+    if (g.empty && g.shape === 'v1' && parseInt(g.port, 10) === 1234) lmstudioEmpty = true;
     for (j = 0; j < names.length; j++) {
       row = names[j];
       nm = (typeof row === 'string') ? row : (row && (row.name || row.model)) || '';
@@ -32925,7 +32943,8 @@ function flPlayRouteFromGroups(groups) {
       });
     }
   }
-  return { models: models, blockedV1: blockedV1, blockedOther: blockedOther, ollamaEmpty: ollamaEmpty };
+  // before (5747c486): return { models: models, blockedV1: blockedV1, blockedOther: blockedOther, ollamaEmpty: ollamaEmpty };
+  return { models: models, blockedV1: blockedV1, blockedOther: blockedOther, ollamaEmpty: ollamaEmpty, lmstudioEmpty: lmstudioEmpty };
 }
 window.flPlayRouteFromGroups = flPlayRouteFromGroups;
 
@@ -33196,6 +33215,8 @@ function flPlayStartBrowser() {
 }
 
 async function flPlayProbe() {
+  var fromBanner = (typeof _flPlayBannerTap !== 'undefined') && !!_flPlayBannerTap;
+  if (typeof _flPlayBannerTap !== 'undefined') _flPlayBannerTap = false;
   var groups = null;
   var scanThrew = false;
   _flPlayLastGroups = [];
@@ -33221,7 +33242,13 @@ async function flPlayProbe() {
     if (route.models.length === 1) {
       _flPlaySource = route.models[0]._source;
       flPlayFillFound(route.models[0]);
-      flPlayShow('found');
+      // before (5747c486): flPlayShow('found');
+      if (fromBanner) {
+        await flPlayConnect(route.models[0].name);
+        if (_flPlayStep !== 'done') flPlayShow('found');
+      } else {
+        flPlayShow('found');
+      }
       return;
     }
     if (route.models.length > 1) {
@@ -33233,6 +33260,7 @@ async function flPlayProbe() {
     if (route.blockedOther) { flPlayShowCors(false); return; }
     if (route.blockedV1) { flPlayShowCors(true); return; }
     if (route.ollamaEmpty) { flPlayShow('getmodel'); return; }
+    if (route.lmstudioEmpty) { flPlayShow('lmempty'); return; }
     // before (2bf91297): flPlayShowEmpty();
     if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld('')) {
       if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
@@ -33259,7 +33287,17 @@ async function flPlayProbe() {
   var models = (result && result.models) || [];
   _flPlayModels = models;
   _flPlaySource = (result && result.source) || 'ollama';
-  if (stateName === '2a' && models.length === 1) { flPlayFillFound(models[0]); flPlayShow('found'); return; }
+  // before (5747c486): if (stateName === '2a' && models.length === 1) { flPlayFillFound(models[0]); flPlayShow('found'); return; }
+  if (stateName === '2a' && models.length === 1) {
+    flPlayFillFound(models[0]);
+    if (fromBanner) {
+      await flPlayConnect(models[0].name);
+      if (_flPlayStep !== 'done') flPlayShow('found');
+    } else {
+      flPlayShow('found');
+    }
+    return;
+  }
   // before (630b145a): if (stateName === '2a' && models.length) {
   // before (630b145a): flPlayFillChips(models);
   if (stateName === '2a' && models.length) { flPlayFillChips(models); flPlayShow('minds'); return; }
@@ -33373,6 +33411,10 @@ async function flPlayYes() {
     } catch (eGet) {
       if (typeof flPlayFail === 'function') flPlayFail('That did not take. Try again, or pick a mind that is already here?', 'welcome', eGet);
     }
+    return;
+  }
+  if (_flPlayStep === 'lmempty') {
+    await flPlayProbe();
     return;
   }
   if (_flPlayStep === 'browser' || _flPlayStep === 'wake') {

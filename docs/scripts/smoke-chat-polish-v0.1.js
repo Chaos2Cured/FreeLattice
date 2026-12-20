@@ -315,8 +315,10 @@ assert(learn.indexOf('document.hidden') !== -1 && learn.indexOf('5000') !== -1, 
 assert(learn.indexOf('hashchange') !== -1 && learn.indexOf('rePlacePill(400, true)') !== -1, 'scroll and hash hooks stay');
 assert(learn.indexOf('setChatOff') !== -1, 'learn-choice still decides chat-off the same way');
 
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.69');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.69');
+// before (5747c486): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.69');
+// before (5747c486): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.69');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.70');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.70');
 
 function toastHits(top, view, rect) {
   var width = view.toastW;

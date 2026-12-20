@@ -875,7 +875,11 @@
         // before (f99ea3db): return { answered: true, row: { port: port, shape: shape, label: label, models: found, blocked: false, base: base } };
         if (shape === 'v1') {
           var v1names = namesFromV1(got.data);
-          if (!v1names.length) return { answered: true, row: null };
+          // before (5747c486): if (!v1names.length) return { answered: true, row: null };
+          if (!v1names.length) {
+            if (port === 1234) return { answered: true, row: { port: port, shape: shape, label: label, models: [], blocked: false, base: base, empty: true } };
+            return { answered: true, row: null };
+          }
           return { answered: true, row: { port: port, shape: shape, label: label, models: v1names, blocked: false, base: base } };
         }
         var found = namesFromTags(got.data);
@@ -927,7 +931,8 @@
     var j;
     for (j = 0; j < rows.length; j++) {
       if (!rows[j]) continue;
-      if (rows[j].blocked || (rows[j].models && rows[j].models.length)) groups.push(rows[j]);
+      // before (5747c486): if (rows[j].blocked || (rows[j].models && rows[j].models.length)) groups.push(rows[j]);
+      if (rows[j].blocked || rows[j].empty || (rows[j].models && rows[j].models.length)) groups.push(rows[j]);
     }
     return { groups: groups };
   }

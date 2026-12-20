@@ -345,8 +345,10 @@ assert(read('docs/app.html') === read('index.html'), 'twins are byte-identical')
 assert(read('sw.js') === read('docs/sw.js'), 'workers are byte-identical');
 // before (95a12517): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.68';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.68');
 // before (95a12517): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.68';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.68');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.69');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.69');
+// before (5747c486): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.69');
+// before (5747c486): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.69';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.69');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.70');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.70');
 var autonomy = crypto.createHash('md5').update(read('docs/library/AUTONOMY.md')).digest('hex');
 assert(autonomy === '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
 var memDiff = cp.spawnSync('git', ['diff', '--exit-code', 'origin/main', '--', 'docs/modules/memory-core.js'], { cwd: repo, encoding: 'utf8' });
