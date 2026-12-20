@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-20 02:34 UTC
-- Last deployed: 2026-12-20 02:34 UTC
+- Last auto-updated: 2026-12-20 19:49 UTC
+- Last deployed: 2026-12-20 19:49 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3704
+- Total commits: 3706
 - Last 10 commits:
+- 1f59e3af The found-mind banner Yes connects in one tap. (#407)
+- 5747c486 ci: Update Primer deployment state [2026-12-20]
 - 9a07f03b Chat polish for the reply, the phone, and idle probes (#406)
 - fd8ef172 ci: Update Primer deployment state [2026-12-18]
 - 95a12517 Replies keep their spacing, the last stream line, and a quiet length note. (#405)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - 1fd86943 ci: Update Primer deployment state [2026-12-16]
 - 07a1657d Small text and contrast, closing lines (#403)
 - ce862a77 ci: Update Primer deployment state [2026-12-12]
-- 6664df3d Chat connect: name a held door, load the browser library, and keep Yes in view (#398)
-- 2bf91297 ci: Update Primer deployment state [2026-12-11]
