@@ -601,6 +601,10 @@
     var shown = String(code || '');
     var after = '';
     var lines = shown.split('\n');
+    if (lines.length && bareFenceLine(lines[0])) {
+      lines = lines.slice(1);
+      shown = lines.join('\n');
+    }
     var n = 0;
     while (n < lines.length) {
       if (/^```[ \t]*$/.test(lines[n])) {

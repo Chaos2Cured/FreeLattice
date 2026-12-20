@@ -265,7 +265,8 @@
       if (!best || score < best.score) best = { top: y, score: score };
     }
     // before (37b1a60e): return best ? best.top : 4;
-    if (!best) return view.hold ? null : 4;
+    // before (d18e512c): if (!best) return view.hold ? null : 4;
+    if (!best) return null;
     return best.top;
   }
 
@@ -299,6 +300,7 @@
     if (!doc || !doc.getElementById) return;
     var toast = doc.getElementById('lwToast');
     if (!toast || !toast.classList || !toast.classList.contains('show')) return;
+    if (toast.style) toast.style.visibility = 'hidden';
     var blocks = [];
     pushBlock(blocks, doc.getElementById('chatInput'), true);
     if (doc.querySelector) pushBlock(blocks, doc.querySelector('#tab-chat .chat-input-row'), true);
@@ -308,13 +310,15 @@
     pushBlock(blocks, doc.getElementById('musicToggle'), true);
     var box = doc.getElementById('chatMessages');
     var boxRect = liveRect(box);
+    if (boxRect) blocks.push({ rect: boxRect, hard: true });
     if (box && doc.querySelectorAll) {
       var msgs = doc.querySelectorAll('#chatMessages .chat-message');
       var m;
       for (m = 0; m < msgs.length; m++) {
         var seen = clipTo(liveRect(msgs[m]), boxRect);
         // before (37b1a60e): if (seen) blocks.push({ rect: seen, hard: false });
-        if (seen) blocks.push({ rect: seen, hard: (root.innerHeight || 0) <= 520 });
+        // before (d18e512c): if (seen) blocks.push({ rect: seen, hard: (root.innerHeight || 0) <= 520 });
+        if (seen) blocks.push({ rect: seen, hard: true });
       }
       // before (37b1a60e): var honest = doc.querySelectorAll('.fl-honest, [data-honest-meaning], [data-honest-keep]');
       // before (37b1a60e): for (m = 0; m < honest.length; m++) pushBlock(blocks, honest[m], false);
@@ -330,11 +334,20 @@
       vh: root.innerHeight || 800,
       toastW: toast.offsetWidth || 180,
       toastH: toast.offsetHeight || 44,
-      hold: (root.innerHeight || 0) <= 520,
+      hold: true,
       blocks: blocks
     });
     // before (37b1a60e): toast.style.top = top + 'px';
     // before (37b1a60e): toast.style.bottom = 'auto';
+    // before (d18e512c): if (top == null) {
+    // before (d18e512c): toast.style.left = '-400px';
+    // before (d18e512c): toast.style.top = '0px';
+    // before (d18e512c): toast.style.bottom = 'auto';
+    // before (d18e512c): return;
+    // before (d18e512c): }
+    // before (d18e512c): toast.style.left = '';
+    // before (d18e512c): toast.style.top = top + 'px';
+    // before (d18e512c): toast.style.bottom = 'auto';
     if (top == null) {
       toast.style.left = '-400px';
       toast.style.top = '0px';
@@ -344,6 +357,29 @@
     toast.style.left = '';
     toast.style.top = top + 'px';
     toast.style.bottom = 'auto';
+    if (slotHits(toast, blocks)) {
+      toast.style.left = '-400px';
+      toast.style.top = '0px';
+      toast.style.bottom = 'auto';
+      return;
+    }
+    toast.style.visibility = 'visible';
+  }
+
+  function slotHits(toast, blocks) {
+    var rect = liveRect(toast);
+    if (!rect) return false;
+    if (rect.right <= 0 || rect.bottom <= 0) return false;
+    var viewW = root.innerWidth || 390;
+    var viewH = root.innerHeight || 800;
+    if (rect.left >= viewW || rect.top >= viewH) return false;
+    var i;
+    for (i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (!block || !block.hard || !block.rect) continue;
+      if (overlaps(rect, block.rect, 0)) return true;
+    }
+    return false;
   }
 
   function clearFabs() {
@@ -371,7 +407,8 @@
       '#chatMarketToggle', '#fl-clay-pill', '#flChatPillRow', '#chatFeelMarketBand',
       // before (37b1a60e): '#tab-chat .status-bar', '#ollamaStatusBadge', '#flMobileNav', 'header'
       '#tab-chat .status-bar', '#ollamaStatusBadge', '#flMobileNav', 'header',
-      '[data-honest-keep]', '[data-honest-meaning]'
+      // before (d18e512c): '[data-honest-keep]', '[data-honest-meaning]'
+      '[data-honest-keep]', '[data-honest-meaning]', '.suggest-btn'
     ];
     var i;
     for (i = 0; i < selectors.length; i++) {
@@ -459,6 +496,7 @@
     var stackY = startY;
     for (i = 0; i < buttons.length; i++) {
       var spot = placed[i];
+      // before (37b1a60e): if (!spot) continue;
       if (!spot) {
         spot = { top: Math.max(8, stackY), left: vw - size - 8 };
         stackY = spot.top - size - 8;
@@ -492,6 +530,12 @@
     var timer = 0;
     var obs = new MutationObserver(function () {
       root._flPolishReplyReady = true;
+      if (root.requestAnimationFrame && !root._flPolishMutFrame) {
+        root._flPolishMutFrame = root.requestAnimationFrame(function () {
+          root._flPolishMutFrame = 0;
+          placeAround();
+        });
+      }
       if (timer) root.clearTimeout(timer);
       // before (c29822f2): timer = root.setTimeout(revealReply, 180);
       timer = root.setTimeout(function () {
@@ -500,15 +544,43 @@
       }, 180);
     });
     obs.observe(box, { childList: true, subtree: true, characterData: true });
-    if (box.addEventListener) box.addEventListener('scroll', function () { noteUserScroll(box); });
+    // before (d18e512c): if (box.addEventListener) box.addEventListener('scroll', function () { noteUserScroll(box); });
+    if (box.addEventListener) box.addEventListener('scroll', function () {
+      noteUserScroll(box);
+      placeAround();
+    });
   }
 
   function watchToast() {
     var doc = root.document;
     var toast = doc && doc.getElementById('lwToast');
     if (!toast || !root.MutationObserver) return;
-    var obs = new MutationObserver(function () { schedulePlace(); });
+    var obs = new MutationObserver(function () {
+      if (toast.style) toast.style.visibility = 'hidden';
+      placeToast();
+      ensureToastFrames();
+    });
     obs.observe(toast, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function ensureToastFrames() {
+    if (root._flPolishToastLoop || !root.requestAnimationFrame) return;
+    var doc = root.document;
+    var toast = doc && doc.getElementById && doc.getElementById('lwToast');
+    if (!toast || !toast.classList || !toast.classList.contains('show')) return;
+    root._flPolishToastLoop = 1;
+    var step = function () {
+      var liveDoc = root.document;
+      var live = liveDoc && liveDoc.getElementById && liveDoc.getElementById('lwToast');
+      if (!live || !live.classList || !live.classList.contains('show')) {
+        root._flPolishToastLoop = 0;
+        return;
+      }
+      placeToast();
+      if (!root._flPolishToastLoop || !root.requestAnimationFrame) return;
+      root.requestAnimationFrame(step);
+    };
+    root.requestAnimationFrame(step);
   }
 
   function keepTail() {
@@ -528,6 +600,7 @@
     root.addEventListener('scroll', function () {
       var box = root.document && root.document.getElementById('chatMessages');
       noteUserScroll(box);
+      placeAround();
       if (!root.setTimeout) return;
       if (root._flPolishScrollPlace) root.clearTimeout(root._flPolishScrollPlace);
       root._flPolishScrollPlace = root.setTimeout(function () {
@@ -542,7 +615,12 @@
     watchTranscript();
     watchToast();
     watchLayout();
+    var toast = root.document && root.document.getElementById('lwToast');
+    if (toast && toast.style && (!toast.classList || !toast.classList.contains('show'))) {
+      toast.style.visibility = 'hidden';
+    }
     schedulePlace();
+    ensureToastFrames();
   }
 
   if (root.document && root.document.addEventListener) {
@@ -554,6 +632,7 @@
     version: 'v-chat-polish-v0.1',
     consentDelay: consentDelay,
     statusReadsConnected: statusReadsConnected,
+    // before (c29822f2): hideFoundMind: hideFoundMind
     hideFoundMind: hideFoundMind,
     readingOlder: readingOlder,
     revealReply: revealReply,

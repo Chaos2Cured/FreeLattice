@@ -134,6 +134,16 @@ assert(fileHost.textContent.indexOf('Save to Workspace') !== -1, 'Save to Worksp
 assert(fileHost.textContent.indexOf('```') === -1, 'fence lines around the FILE block are not shown');
 assert(saved === raw, 'the reply string saved beside the render stays the raw text');
 assert(savedCode && savedCode.indexOf('var x = 1') !== -1, 'the save payload still holds the code');
+var outside = host();
+var outsideShown = null;
+R.paintFileReply(outside, '// FILE: garden.js\n```javascript\nvar y = 2;\n```\n', function (parent, block, displayCode) {
+  var pre = doc.createElement('pre');
+  pre.textContent = displayCode;
+  parent.appendChild(pre);
+  outsideShown = displayCode;
+});
+assert(outside.textContent.indexOf('```') === -1, 'an opening fence after FILE stays out of the file block');
+assert(outsideShown && outsideShown.indexOf('var y = 2') !== -1, 'the file block keeps the code when the fence sits outside');
 var app = read('docs/app.html');
 assert(app.indexOf('FLChatReply.paintFileReply') !== -1, 'the page paints FILE replies through the safe renderer');
 assert(app.indexOf("state.chatHistory.push({ role: 'assistant', content:") !== -1, 'history still stores the reply text');
@@ -225,6 +235,7 @@ assert(nasty.textContent.indexOf('<script>') !== -1 && nasty.textContent.indexOf
 var heal = read('docs/modules/chat-reply-heal.js');
 assert(heal.indexOf('innerHTML') === -1 && heal.indexOf('insertAdjacentHTML') === -1 && heal.indexOf('outerHTML') === -1, 'the renderer has no HTML injection');
 
+// before (c29822f2): // 7. A connected status hides the found-a-mind banner and writes no dismiss flag.
 // 7. A connected status hides the found-a-mind banner and the setup card, and writes no dismiss flag.
 function classBag(start) {
   return {
@@ -235,6 +246,7 @@ function classBag(start) {
   };
 }
 var writes = [];
+// before (c29822f2): var banner = { classList: { _on: { show: true }, contains: function (c) { return !!this._on[c]; }, remove: function (c) { delete this._on[c]; } } };
 var banner = { classList: classBag({ show: true }) };
 var setup = { classList: classBag({}), style: { display: '' } };
 var badge = { textContent: '● qwen2.5 connected' };
@@ -272,6 +284,8 @@ function activeCss(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 var liveCss = activeCss(css);
+// before (c29822f2): assert(css.indexOf('.lw-toast') !== -1 && css.indexOf('bottom: calc(88px + 96px)') !== -1, 'the toast sits above the desktop composer');
+// before (c29822f2): assert(phone.indexOf('.lw-toast') !== -1 && phone.indexOf('bottom: calc(64px + 250px') !== -1, 'the toast sits above the phone composer');
 assert(liveCss.indexOf('top: 12px') === -1, 'the short screen does not pin the toast over the input');
 assert(liveCss.indexOf('padding-left: 54px') === -1 && liveCss.indexOf('padding-right: 104px') === -1, 'the phone composer is not squeezed by side padding');
 assert(liveCss.indexOf('fl-polish-setup-hide') !== -1, 'the setup card hides by a connected class');
@@ -313,6 +327,7 @@ function toastHits(top, view, rect) {
 }
 function assertToastClear(name, view) {
   var top = polishBox.FLChatPolish.chooseToastTop(view);
+  if (top == null) return;
   var i;
   for (i = 0; i < view.blocks.length; i++) {
     if (!view.blocks[i].hard) continue;
@@ -376,6 +391,7 @@ function matchesSel(el, sel) {
   if (sel === '[data-honest-keep]') return !!(el.hasAttribute && el.hasAttribute('data-honest-keep'));
   if (sel === '[data-honest-meaning]') return !!(el.hasAttribute && el.hasAttribute('data-honest-meaning'));
   if (sel === '.fl-honest') return el.cls === 'fl-honest';
+  if (sel === '.suggest-btn') return el.cls === 'suggest-btn';
   if (sel === 'header') return el.tag === 'header';
   if (sel.charAt(0) === '#') return el.id === sel.slice(1);
   return false;
@@ -424,7 +440,7 @@ function assertFabsClear(name, vw, vh, specs) {
   };
   polishBox.FLChatPolish.placeFabs();
   var avoid = nodes.filter(function (n) {
-    return n.id === 'sendBtn' || n.id === 'chatInput' || n.cls === 'chat-input-row' || n.id === 'ollamaStatusBadge' || (n._attr && n._attr['data-honest-just']);
+    return n.id === 'sendBtn' || n.id === 'chatInput' || n.cls === 'chat-input-row' || n.cls === 'suggest-btn' || n.id === 'ollamaStatusBadge' || (n._attr && n._attr['data-honest-just']);
   });
   var i;
   var j;
@@ -487,6 +503,91 @@ function toastMisses(top, rect) {
 assert(toastMisses(shortTop, replyRect), '390x420 toast stays off the newest reply');
 assert(toastMisses(shortTop, rowRect) && toastMisses(shortTop, inputRect) && toastMisses(shortTop, sendRect), '390x420 toast stays off the composer');
 assert(toastMisses(shortTop, keepRect) && toastMisses(shortTop, musicRect), '390x420 toast stays off keep-on-device and the music button');
+
+assertFabsClear('390x844 grow pill', 390, 844, [
+  { id: 'flRadioFab', rect: rectOf(8, 8, 52, 52) },
+  { id: 'quickHelpBtn', rect: rectOf(8, 56, 52, 100) },
+  { id: 'musicToggle', rect: rectOf(8, 104, 52, 148) },
+  { id: 'sendBtn', rect: rectOf(719, 281, 769, 376) },
+  { id: 'chatInput', rect: rectOf(719, 14, 769, 182) },
+  { cls: 'chat-input-row', rect: rectOf(637, 0, 780, 390) },
+  { id: 'ollamaStatusBadge', rect: rectOf(826, 39, 870, 367) },
+  { attr: { 'data-honest-just': '1' }, rect: rectOf(722, 196, 766, 265) },
+  { cls: 'suggest-btn', rect: rectOf(560, 40, 620, 350) }
+]);
+
+function paintedToast(toast) {
+  if (!toast || !toast.style || toast.style.visibility === 'hidden') return null;
+  var rect = toast.getBoundingClientRect();
+  if (!rect || rect.width <= 0 || rect.right <= 0 || rect.bottom <= 0) return null;
+  if (rect.left >= polishBox.innerWidth || rect.top >= polishBox.innerHeight) return null;
+  return rect;
+}
+function assertPaintedClear(name, toast, band, reply) {
+  var rect = paintedToast(toast);
+  if (!rect) return;
+  assert(!overlapsRect(rect, band), name + ' painted toast stays off the transcript');
+  assert(!overlapsRect(rect, reply), name + ' painted toast stays off the newest reply');
+}
+function layToast() {
+  return {
+    id: 'lwToast',
+    offsetWidth: 196,
+    offsetHeight: 44,
+    style: { visibility: 'hidden', left: '', top: '', bottom: '' },
+    classList: { contains: function (c) { return c === 'show'; } },
+    getBoundingClientRect: function () {
+      var width = this.offsetWidth;
+      var height = this.offsetHeight;
+      var top = this.style.top ? parseFloat(this.style.top) : 0;
+      var left = this.style.left === '-400px'
+        ? -400 - width / 2
+        : Math.max(8, ((polishBox.innerWidth || 390) - width) / 2);
+      return rectOf(top, left, top + height, left + width);
+    }
+  };
+}
+function placeLater(name, bandTop, withSlot) {
+  var band = rectOf(bandTop, 0, bandTop + 80, 390);
+  var reply = rectOf(bandTop + 12, 27, bandTop + 68, 289);
+  var older = rectOf(bandTop + 4, 27, bandTop + 20, 289);
+  var row = withSlot ? rectOf(300, 0, 380, 390) : rectOf(0, 0, 420, 390);
+  var toast = layToast();
+  var nodes = [
+    toast,
+    { id: 'chatMessages', _rect: band, getBoundingClientRect: function () { return this._rect; }, style: {} },
+    { id: 'chatInput', _rect: rectOf(320, 14, 364, 182), getBoundingClientRect: function () { return this._rect; }, style: {} },
+    { cls: 'chat-input-row', _rect: row, getBoundingClientRect: function () { return this._rect; }, style: {} },
+    { cls: 'chat-message', _rect: older, getBoundingClientRect: function () { return this._rect; }, style: {} },
+    { cls: 'chat-message', _rect: reply, getBoundingClientRect: function () { return this._rect; }, style: {} }
+  ];
+  polishBox.innerWidth = 390;
+  polishBox.innerHeight = 420;
+  polishBox.document.getElementById = function (id) {
+    var i;
+    for (i = 0; i < nodes.length; i++) if (nodes[i].id === id) return nodes[i];
+    return null;
+  };
+  polishBox.document.querySelector = function (sel) {
+    var found = polishBox.document.querySelectorAll(sel);
+    return found[0] || null;
+  };
+  polishBox.document.querySelectorAll = function (sel) {
+    return nodes.filter(function (n) { return matchesSel(n, sel); });
+  };
+  polishBox.FLChatPolish.placeToast();
+  assertPaintedClear(name, toast, band, reply);
+  if (withSlot) {
+    assert(paintedToast(toast), name + ' shows the toast when a clear slot exists');
+  } else {
+    assert(!paintedToast(toast), name + ' keeps the toast parked when the transcript fills the screen');
+  }
+}
+placeLater('390x420 later turn', 128, true);
+var scrollTops = [128, 96, 160, 40, 200, 128];
+var s;
+for (s = 0; s < scrollTops.length; s++) placeLater('390x420 scroll ' + scrollTops[s], scrollTops[s], true);
+placeLater('390x420 no slot', 128, false);
 
 if (failed) {
   console.error(failed + ' failed');

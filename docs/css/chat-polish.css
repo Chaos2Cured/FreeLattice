@@ -126,6 +126,7 @@
   }
 }
 
+/* before (c29822f2): @media (max-width: 600px) and (max-height: 460px) { */
 @media (max-width: 600px) and (max-height: 460px) {
   /* before (c29822f2): .lw-toast, #lwToast { top: 12px; bottom: auto; } */
   #tab-chat[data-fl-chat-our-way="v5.79.44"] .chat-messages {
