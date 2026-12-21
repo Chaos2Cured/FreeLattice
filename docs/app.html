@@ -2254,6 +2254,34 @@ header .mantra {
     scroll-margin-bottom: 168px;
   }
 }
+#fl-play-calm,
+.chat-message.system.fl-calm-card {
+  scroll-margin-top: 64px;
+  scroll-margin-bottom: 200px;
+}
+.chat-message.system.fl-calm-card {
+  align-self: stretch;
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--text-secondary, #c8d2e6);
+  font-family: Georgia, serif;
+  font-style: normal;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-align: left;
+}
+.fl-calm-slow {
+  margin: 6px 0 0;
+  font-family: Georgia, serif;
+  font-style: normal;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-secondary, #c8d2e6);
+}
 .fl-connect-play-panel [data-play] p {
   font-family: Georgia, serif;
   font-size: 0.9rem;
@@ -17156,6 +17184,14 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
                   <button type="button" class="ai-status-btn" onclick="flPlayExplain()" style="min-height:44px;">Please explain</button>
                 </div>
                 <div class="fl-connect-play-explain" data-play-explain hidden>Load a model there, then tap Yes to look again. Nothing is downloaded from this page.</div>
+              </div>
+              <!-- v-calm-failure-card-v0.1: one sentence, one next step. Details stay on #fl-play-details. -->
+              <div data-play="calm" id="fl-play-calm" hidden>
+                <p id="fl-play-calm-msg"></p>
+                <div class="fl-connect-play-actions">
+                  <button type="button" class="ai-status-btn ai-status-btn-primary" id="fl-play-calm-again" onclick="flCalmTryAgain()" style="min-height:44px;">Try again</button>
+                  <button type="button" class="ai-status-btn" onclick="flPlayNotNow()" style="min-height:44px;">Not now</button>
+                </div>
               </div>
               <div data-play="browser" hidden>
                 <p id="fl-play-browser-msg">No install needed. A small mind can run inside this browser. It is ~700MB, downloaded once from the model host, then it works offline and what you say stays on this device. Start it?</p>
@@ -32671,6 +32707,18 @@ var _flPlayHolds = false;
 var _flPlayAgain = false;
 var _flPlaySecondLook = false;
 var _flPlayBannerTap = false;
+var _flPlayFromBanner = false;
+var _flCalmFromChat = false;
+var _flCalmLooking = false;
+var _flCalmCase = '';
+var _flCalmSlowTimer = null;
+var FL_CALM_A = "Ollama isn't running. Open it, then tap Try again.";
+var FL_CALM_B = 'LM Studio is on, but no model is loaded yet. Load one in LM Studio, then tap Yes.';
+var FL_CALM_C = 'Your mind is still getting ready. Give it a moment, then tap Try again.';
+var FL_CALM_D = 'Your browser is not letting this page reach your mind on this computer. Allow local network access for this page (the icon at the left of the address bar), then tap Try again.';
+var FL_CALM_F = 'That did not work yet. Tap Try again.';
+var FL_CALM_SLOW = 'Your mind may still be getting ready. The first reply can take a while.';
+var FL_CALM_DOORS = 'Other doors, if you want them later: Double-click Bridge, Desktop, One-click, or Advanced terminal.';
 var FL_PLAY_HOLDS_LINE = 'Your browser is not letting this page look for a mind on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, then press Yes again.';
 var FL_PLAY_AGAIN_LINE = 'I could not find a mind on this computer yet. If one is running, press Yes again.';
 
@@ -32727,6 +32775,7 @@ function flPlaySetOpen(open) {
   root.setAttribute('data-play-open', open ? '1' : '0');
   panel.hidden = !open;
   if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (!open) _flPlayFromBanner = false;
 }
 
 function flPlayShow(step) {
@@ -32770,6 +32819,7 @@ function flOpenConnectPlay(source) {
   // before (5747c486): flPlayShow('welcome');
   } else if (source === 'found') {
     _flPlayBannerTap = true;
+    _flPlayFromBanner = true;
     flPlayProbe();
   } else if (source === 'gate') {
     flPlayShow('welcome');
@@ -33214,6 +33264,313 @@ function flPlayStartBrowser() {
   });
 }
 
+function flCalmHostPort(address) {
+  var raw = String(address || '').replace(/sk-[A-Za-z0-9_\-]+/g, '').trim();
+  if (!raw) return '';
+  var m = raw.match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?([^\/\s?#]+)/i);
+  var host = m ? m[1] : '';
+  if (!host) return '';
+  if (host.indexOf('@') !== -1) host = host.split('@').pop();
+  if (!/^[A-Za-z0-9._:-]+$/.test(host)) return '';
+  return host;
+}
+
+function flCalmWords(kind, address) {
+  if (kind === 'A') return FL_CALM_A;
+  if (kind === 'B') return FL_CALM_B;
+  if (kind === 'C') return FL_CALM_C;
+  if (kind === 'D') return FL_CALM_D;
+  if (kind === 'E') {
+    var shown = flCalmHostPort(address);
+    if (!shown) return FL_CALM_A;
+    return 'Nothing answered at the address saved for your mind (' + shown + '). Check the port in Settings, then tap Try again.';
+  }
+  return FL_CALM_F;
+}
+
+function flCalmSavedAddress() {
+  var manual = '';
+  try {
+    if (window.FlConnect && typeof FlConnect.getManualPort === 'function') manual = FlConnect.getManualPort() || '';
+  } catch (e0) {}
+  if (!manual && typeof flGetManualConnectHost === 'function') {
+    try { manual = flGetManualConnectHost() || ''; } catch (e1) {}
+  }
+  var host = '';
+  try { host = localStorage.getItem('fl_ollamaHost') || ''; } catch (e2) {}
+  if (!host) {
+    try { host = localStorage.getItem('fl_localUrl') || ''; } catch (e3) {}
+  }
+  var lm = '';
+  try { lm = localStorage.getItem('fl_lmstudioHost') || ''; } catch (e4) {}
+  var bridge = '';
+  try {
+    var bp = parseInt(localStorage.getItem('fl_bridgePort') || '', 10);
+    if (bp && bp !== 11434) bridge = '127.0.0.1:' + bp;
+  } catch (e5) {}
+  var picked = manual || host || lm || bridge;
+  if (picked && /^[0-9]{1,5}$/.test(String(picked))) picked = '127.0.0.1:' + picked;
+  return flCalmHostPort(picked);
+}
+
+function flCalmCase(info) {
+  info = info || {};
+  var text = String(info.text || '');
+  var low = text.toLowerCase();
+  if (info.lmstudioEmpty) return 'B';
+  if (info.status === 503 || /model is loading|still loading|\bloading\b|not ready|is starting/.test(low)) return 'C';
+  if (info.held || info.blocked || info.elapsedClass === 'cors-blocked') return 'D';
+  if (info.where === 'chat' && info.fetchFail && typeof info.elapsedMs === 'number' && info.elapsedMs > 200) return 'D';
+  if (info.where === 'chat' && info.savedAddress && (info.quick || info.elapsedClass === 'unreachable' || info.fetchFail)) return 'E';
+  if (info.nothing || info.quick || info.elapsedClass === 'unreachable' || info.fetchFail) return 'A';
+  return 'F';
+}
+
+function flCalmDetail(kind, technical) {
+  var line = technical ? String(technical) : '';
+  line = line.replace(/sk-[A-Za-z0-9_\-]+/g, '[redacted]');
+  if (kind === 'D') return FL_CALM_DOORS + (line ? '\n' + line : '');
+  return line;
+}
+
+function flCalmScrollCard(card) {
+  if (!card) return;
+  try {
+    if (typeof card.scrollIntoView === 'function') {
+      card.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'auto' });
+    }
+  } catch (eSc) {}
+  if (typeof card.getBoundingClientRect !== 'function') return;
+  try {
+    var r = card.getBoundingClientRect();
+    var need = 64 - (r ? r.top : 64);
+    if (!(need > 1)) return;
+    var node = card.parentElement;
+    var moved = false;
+    while (node) {
+      var oy = '';
+      try { oy = window.getComputedStyle(node).overflowY; } catch (eOy) { oy = ''; }
+      var can = oy === 'auto' || oy === 'scroll' || node === document.documentElement || node === document.body;
+      if (can && node.scrollHeight > node.clientHeight + 1) {
+        var before = node.scrollTop;
+        node.scrollTop = Math.max(0, before - need);
+        if (node.scrollTop !== before) { moved = true; break; }
+      }
+      if (node === document.body || node === document.documentElement) break;
+      node = node.parentElement;
+    }
+    if (!moved) {
+      try { window.scrollBy(0, -need); } catch (eWin) {}
+    }
+  } catch (eAdj) {}
+}
+
+function flCalmShow(kind, detail, address) {
+  _flCalmLooking = false;
+  _flCalmCase = kind || 'F';
+  var words = flCalmWords(_flCalmCase, address);
+  var msg = document.getElementById('fl-play-calm-msg');
+  var btn = document.getElementById('fl-play-calm-again');
+  if (msg) msg.textContent = words;
+  if (btn) {
+    btn.textContent = (_flCalmCase === 'B') ? 'Yes' : 'Try again';
+    btn.disabled = false;
+  }
+  flPlayShow('calm');
+  var tech = detail;
+  if (!tech && typeof flPlayDetailLine === 'function') tech = flPlayDetailLine(null);
+  if (typeof flPlaySetDetails === 'function') flPlaySetDetails(flCalmDetail(_flCalmCase, tech || ''));
+  flCalmScrollCard(document.getElementById('fl-play-calm'));
+}
+
+function flCalmTryAgain(fromBtn) {
+  if ((typeof _flCalmLooking !== 'undefined') && _flCalmLooking) return Promise.resolve();
+  _flCalmLooking = true;
+  var playBtn = document.getElementById('fl-play-calm-again');
+  if (playBtn) {
+    playBtn.textContent = 'Looking...';
+    playBtn.disabled = true;
+  }
+  if (fromBtn && fromBtn !== playBtn) {
+    fromBtn.textContent = 'Looking...';
+    fromBtn.disabled = true;
+  }
+  var fromBannerSession = (typeof _flPlayFromBanner !== 'undefined') && !!_flPlayFromBanner;
+  var fromChat = (typeof _flCalmFromChat !== 'undefined') && !!_flCalmFromChat;
+  var againAsBanner = !!(fromBannerSession || fromChat);
+  _flCalmFromChat = false;
+  if (againAsBanner) _flPlayBannerTap = againAsBanner;
+  var pending;
+  try { pending = flPlayProbe(); }
+  catch (eProbe) {
+    _flCalmLooking = false;
+    return Promise.resolve();
+  }
+  if (!pending || typeof pending.then !== 'function') {
+    _flCalmLooking = false;
+    return Promise.resolve();
+  }
+  return pending.then(function (value) {
+    _flCalmLooking = false;
+    if (fromBtn && fromBtn.textContent === 'Looking...') {
+      fromBtn.disabled = false;
+      fromBtn.textContent = 'Try again';
+    }
+    return value;
+  }, function (err) {
+    _flCalmLooking = false;
+    if (fromBtn && fromBtn.textContent === 'Looking...') {
+      fromBtn.disabled = false;
+      fromBtn.textContent = 'Try again';
+    }
+    throw err;
+  });
+}
+
+function flCalmChatTryAgain(fromBtn) {
+  if ((typeof _flCalmLooking !== 'undefined') && _flCalmLooking) return Promise.resolve();
+  _flCalmFromChat = true;
+  try { if (typeof flPlaySetOpen === 'function') flPlaySetOpen(true); } catch (eOpen) {}
+  return flCalmTryAgain(fromBtn);
+}
+
+function flCalmShowInChat(kind, detail, address) {
+  var box = document.getElementById('chatMessages');
+  if (!box) return null;
+  var card = document.createElement('div');
+  card.className = 'chat-message system fl-calm-card';
+  card.setAttribute('data-calm', kind || 'F');
+  var line = document.createElement('p');
+  line.className = 'fl-calm-line';
+  line.textContent = flCalmWords(kind, address);
+  card.appendChild(line);
+  var actions = document.createElement('div');
+  actions.className = 'fl-connect-play-actions';
+  var again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'ai-status-btn ai-status-btn-primary';
+  again.style.minHeight = '44px';
+  again.textContent = (kind === 'B') ? 'Yes' : 'Try again';
+  again.onclick = function () { flCalmChatTryAgain(again); };
+  var later = document.createElement('button');
+  later.type = 'button';
+  later.className = 'ai-status-btn';
+  later.style.minHeight = '44px';
+  later.textContent = 'Not now';
+  later.onclick = function () {
+    if (card.parentNode) card.parentNode.removeChild(card);
+    if (box && box.getAttribute && box.getAttribute('data-fl-calm-min') != null && box.querySelector && !box.querySelector('.fl-calm-card')) {
+      if (box.style && box.style.removeProperty) {
+        box.style.removeProperty('min-height');
+        box.style.removeProperty('height');
+        box.style.removeProperty('max-height');
+      }
+      if (box.removeAttribute) box.removeAttribute('data-fl-calm-min');
+    }
+  };
+  actions.appendChild(again);
+  actions.appendChild(later);
+  card.appendChild(actions);
+  var det = document.createElement('details');
+  var sum = document.createElement('summary');
+  sum.textContent = 'Details';
+  var pre = document.createElement('pre');
+  pre.textContent = flCalmDetail(kind, detail || '');
+  det.appendChild(sum);
+  det.appendChild(pre);
+  card.appendChild(det);
+  box.appendChild(card);
+  function flCalmSeatChat(late) {
+    try {
+      if (!card.getBoundingClientRect || !box.getBoundingClientRect) return;
+      if (late && card.style) card.style.marginTop = '0px';
+      if (card.offsetHeight && box.clientHeight && box.clientHeight < card.offsetHeight + 16 && box.style && box.style.setProperty) {
+        if (box.getAttribute && box.getAttribute('data-fl-calm-min') == null) box.setAttribute('data-fl-calm-min', '1');
+        box.style.setProperty('min-height', (card.offsetHeight + 28) + 'px', 'important');
+        box.style.setProperty('height', 'auto', 'important');
+        box.style.setProperty('max-height', 'none', 'important');
+      }
+      var delta = card.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      if (typeof box.scrollTop === 'number' && Math.abs(delta) > 2) {
+        var prev = box.style ? (box.style.scrollBehavior || '') : '';
+        if (box.style) box.style.scrollBehavior = 'auto';
+        box.scrollTop = Math.max(0, box.scrollTop + delta - 8);
+        if (box.style) box.style.scrollBehavior = prev;
+      }
+      if (!late) flCalmScrollCard(card);
+      var topNow = card.getBoundingClientRect().top;
+      if (!late && topNow < 64) {
+        var nudge = topNow - 64;
+        var se = (typeof document !== 'undefined') && (document.scrollingElement || document.documentElement);
+        if (typeof box.scrollTop === 'number' && box.scrollTop > 0) box.scrollTop = Math.max(0, box.scrollTop + nudge);
+        else if (se && typeof se.scrollTop === 'number') se.scrollTop = Math.max(0, se.scrollTop + nudge);
+        else if (typeof window !== 'undefined' && window.scrollBy) window.scrollBy(0, nudge);
+      }
+      // A short page can refuse to scroll. A top margin still brings the card below the top buttons. No request.
+      if (late && card.style) {
+        topNow = card.getBoundingClientRect().top;
+        if (topNow < 64) card.style.marginTop = Math.ceil(64 - topNow) + 'px';
+      }
+    } catch (eSeat) {}
+  }
+  flCalmSeatChat(false);
+  // The transcript follower scrolls the newest line after this card is added. Seat again once that pass has finished. No request.
+  if (typeof setTimeout === 'function') setTimeout(function () { flCalmSeatChat(true); }, 760);
+  return card;
+}
+
+function flCalmFromSend(err, info) {
+  info = info || {};
+  var text = (err && err.message) ? String(err.message) : String(info.text || '');
+  var httpText = info.httpText ? String(info.httpText) : text;
+  var saved = info.savedAddress || '';
+  var fetchFail = !!info.fetchFail || /Failed to fetch|NetworkError|Load failed/i.test(text);
+  var kind = flCalmCase({
+    where: 'chat',
+    text: httpText,
+    status: info.status || 0,
+    elapsedClass: info.elapsedClass || '',
+    elapsedMs: (typeof info.elapsedMs === 'number') ? info.elapsedMs : 0,
+    fetchFail: fetchFail,
+    quick: info.elapsedClass === 'unreachable',
+    savedAddress: saved,
+    lmstudioEmpty: !!info.lmstudioEmpty
+  });
+  var detail = info.detail ? String(info.detail) : text;
+  return { kind: kind, words: flCalmWords(kind, saved), detail: flCalmDetail(kind, detail) };
+}
+
+function flCalmClearSlowNote() {
+  if ((typeof _flCalmSlowTimer !== 'undefined') && _flCalmSlowTimer) {
+    clearTimeout(_flCalmSlowTimer);
+    _flCalmSlowTimer = null;
+  }
+  var box = document.getElementById('chatMessages');
+  if (!box || !box.querySelectorAll) return;
+  var notes = box.querySelectorAll('.fl-calm-slow');
+  var i;
+  for (i = 0; i < notes.length; i++) {
+    if (notes[i].parentNode) notes[i].parentNode.removeChild(notes[i]);
+  }
+}
+
+function flCalmArmSlowNote() {
+  flCalmClearSlowNote();
+  _flCalmSlowTimer = setTimeout(function () {
+    _flCalmSlowTimer = null;
+    var box = document.getElementById('chatMessages');
+    if (!box) return;
+    if (box.querySelector && box.querySelector('.fl-calm-slow')) return;
+    var note = document.createElement('p');
+    note.className = 'fl-calm-slow';
+    note.textContent = FL_CALM_SLOW;
+    var bubble = box.querySelector ? box.querySelector('.chat-message.assistant:last-child') : null;
+    var bubbleText = bubble ? String(bubble.textContent || '').replace(FL_CALM_SLOW, '').trim() : 'x';
+    if (bubble && !bubbleText) bubble.appendChild(note);
+    else box.appendChild(note);
+  }, 20000);
+}
+
 async function flPlayProbe() {
   var fromBanner = (typeof _flPlayBannerTap !== 'undefined') && !!_flPlayBannerTap;
   if (typeof _flPlayBannerTap !== 'undefined') _flPlayBannerTap = false;
@@ -33257,27 +33614,36 @@ async function flPlayProbe() {
       flPlayShow('minds');
       return;
     }
-    if (route.blockedOther) { flPlayShowCors(false); return; }
-    if (route.blockedV1) { flPlayShowCors(true); return; }
+    // before (05b1c039): if (route.blockedOther) { flPlayShowCors(false); return; }
+    if (route.blockedOther) { flCalmShow('D'); return; }
+    // before (05b1c039): if (route.blockedV1) { flPlayShowCors(true); return; }
+    if (route.blockedV1) { flCalmShow('D'); return; }
     if (route.ollamaEmpty) { flPlayShow('getmodel'); return; }
-    if (route.lmstudioEmpty) { flPlayShow('lmempty'); return; }
+    // before (05b1c039): if (route.lmstudioEmpty) { flPlayShow('lmempty'); return; }
+    if (route.lmstudioEmpty) { flCalmShow('B'); return; }
     // before (2bf91297): flPlayShowEmpty();
     if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld('')) {
-      if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+      // before (05b1c039): if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+      flCalmShow('D');
+      return;
     }
     // before (eaddc2b7): flPlayShowEmpty();
     if (typeof flPlayShowLookAgain === 'function' && typeof flPlayPermNow === 'function') {
       var mainPerm = await flPlayPermNow();
       if (mainPerm !== 'denied') {
         if (secondLook && typeof flPlayGoNextEmpty === 'function') {
-          flPlayGoNextEmpty();
+          // before (05b1c039): flPlayGoNextEmpty();
+          // before (05b1c039): return;
+          flCalmShow('A');
           return;
         }
-        flPlayShowLookAgain();
+        // before (05b1c039): flPlayShowLookAgain();
+        flCalmShow('A');
         return;
       }
     }
-    flPlayShowEmpty();
+    // before (05b1c039): flPlayShowEmpty();
+    flCalmShow('A');
     return;
   }
   // before (630b145a): result = await probeLocalMind();
@@ -33301,7 +33667,8 @@ async function flPlayProbe() {
   // before (630b145a): if (stateName === '2a' && models.length) {
   // before (630b145a): flPlayFillChips(models);
   if (stateName === '2a' && models.length) { flPlayFillChips(models); flPlayShow('minds'); return; }
-  if (stateName === '2b') { flPlayShowCors(false); return; }
+  // before (05b1c039): if (stateName === '2b') { flPlayShowCors(false); return; }
+  if (stateName === '2b') { flCalmShow('D'); return; }
   if (stateName === '2e') { flPlayShow('getmodel'); return; }
   // before (630b145a): empty messages named a failure. Nothing at all has no error line.
   // before (630b145a): if (stateName === '2d') {
@@ -33314,7 +33681,9 @@ async function flPlayProbe() {
   // before (630b145a): emptyMsg.textContent = 'The door is soft-open, and no minds live here yet. That is okay.';
   // before (2bf91297): flPlayShowEmpty();
   if (typeof flPlayDoorHeld === 'function' && await flPlayDoorHeld(stateName)) {
-    if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+    // before (05b1c039): if (typeof flPlayShowBrowserHolds === 'function') { flPlayShowBrowserHolds(); return; }
+    flCalmShow('D');
+    return;
   }
   // before (d4e28ded): flPlayShowEmpty();
   if (stateName === '2c' && typeof flPlayShowLookAgain === 'function') {
@@ -33326,14 +33695,18 @@ async function flPlayProbe() {
     var againPerm = (typeof flPlayPermNow === 'function') ? await flPlayPermNow() : 'unsupported';
     if (againPerm !== 'denied') {
       if (secondLook && typeof flPlayGoNextEmpty === 'function') {
-        flPlayGoNextEmpty();
+        // before (05b1c039): flPlayGoNextEmpty();
+        // before (05b1c039): return;
+        flCalmShow('A');
         return;
       }
-      flPlayShowLookAgain();
+      // before (05b1c039): flPlayShowLookAgain();
+      flCalmShow('A');
       return;
     }
   }
-  flPlayShowEmpty();
+  // before (05b1c039): flPlayShowEmpty();
+  flCalmShow('A');
 }
 
 async function flPlayConnect(modelName) {
@@ -33416,6 +33789,12 @@ async function flPlayYes() {
   if (_flPlayStep === 'lmempty') {
     await flPlayProbe();
     return;
+  }
+  if (_flPlayStep === 'calm') {
+    if (typeof flCalmTryAgain === 'function') {
+      await flCalmTryAgain();
+      return;
+    }
   }
   if (_flPlayStep === 'browser' || _flPlayStep === 'wake') {
     var canBrowser = (typeof flPlayCanBrowser === 'function') ? flPlayCanBrowser() : { localOnly: false };
@@ -41446,6 +41825,8 @@ async function sendMessage() {
 
     if (typeof FLChatActivity !== 'undefined') FLChatActivity.set('waiting');
     var _flFetchStart = Date.now();
+    var _flLastLocalHttp = null;
+    if (state.isLocal && typeof flCalmArmSlowNote === 'function') flCalmArmSlowNote();
     // v-chat-hang-cancel-v0 — one AbortController per Chat turn (Cancel ≠ timeout).
     // Never fetchWithTimeout here — large local models may think 10–15 min.
     var _chatSignal = (typeof FLHangCancel !== 'undefined') ? FLHangCancel.begin('chat') : undefined;
@@ -41484,6 +41865,7 @@ async function sendMessage() {
       } catch(e) {
         errMsg = errText.substring(0, 200) || errMsg;
       }
+      if (state.isLocal) _flLastLocalHttp = { status: response.status, text: errMsg };
 
       // Content-policy refusal — the server is healthy, it's choosing to
       // refuse. Don't trigger the circuit-breaker (this isn't a health
@@ -41725,6 +42107,7 @@ async function sendMessage() {
             var _flStreamWasNear = !_flStreamBox || (_flStreamBox.scrollHeight - _flStreamBox.scrollTop - _flStreamBox.clientHeight) < 120;
             fullResponse += delta;
             textSpan.textContent = flStripStreamMarks(fullResponse);
+            if (fullResponse && typeof flCalmClearSlowNote === 'function') flCalmClearSlowNote();
             if (_flStreamBox && _flStreamWasNear) _flStreamBox.scrollTop = _flStreamBox.scrollHeight;
             if (typeof flChatRefreshScrollBtn === 'function') flChatRefreshScrollBtn();
           }
@@ -41751,6 +42134,7 @@ async function sendMessage() {
         if (_flTail.content) {
           fullResponse += _flTail.content;
           textSpan.textContent = flStripStreamMarks(fullResponse);
+          if (fullResponse && typeof flCalmClearSlowNote === 'function') flCalmClearSlowNote();
         }
       }
     }
@@ -41767,6 +42151,7 @@ async function sendMessage() {
           fullResponse = json.choices?.[0]?.message?.content || '';
         }
         textSpan.textContent = flStripStreamMarks(fullResponse);
+        if (fullResponse && typeof flCalmClearSlowNote === 'function') flCalmClearSlowNote();
       } catch(e) {}
     }
 
@@ -41902,6 +42287,7 @@ async function sendMessage() {
     }
 
   } catch (err) {
+    if (typeof flCalmClearSlowNote === 'function') flCalmClearSlowNote();
     // v-chat-hang-cancel-v0 — user Stop is calm clear, not a fake AI reply / not CORS panic
     var _userStopped = (typeof FLHangCancel !== 'undefined') && (
       FLHangCancel.wasStopped('chat') || FLHangCancel.isAbortError(err)
@@ -41944,14 +42330,36 @@ async function sendMessage() {
         FLChatActivity.set('error', _errPlain);
       }
       try { if (typeof flObserveChatFailure === 'function') flObserveChatFailure(); } catch (_) {}
-      addSystemMessage(friendlyErrorMessage(err.message, state.provider));
-      if (err && err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
-        if (state.isLocal) {
-          // v5.0: Always show CORS diagnostic for local connection failures
-          addSystemMessage('Could not connect to Ollama. This is usually a CORS issue (your browser blocking the connection for security). If Ollama is running, you need to quit it first and restart with CORS enabled.');
-          addSystemMessage('Opening the connection helper... Or run FreeLattice locally with the one-click installer for zero configuration.');
-          showCorsHelp();
-        } else {
+      // before (05b1c039): addSystemMessage(friendlyErrorMessage(err.message, state.provider));
+      // before (05b1c039): if (err && err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
+      // before (05b1c039): if (state.isLocal) {
+      // before (05b1c039): // v5.0: Always show CORS diagnostic for local connection failures
+      // before (05b1c039): addSystemMessage('Could not connect to Ollama. This is usually a CORS issue (your browser blocking the connection for security). If Ollama is running, you need to quit it first and restart with CORS enabled.');
+      // before (05b1c039): addSystemMessage('Opening the connection helper... Or run FreeLattice locally with the one-click installer for zero configuration.');
+      // before (05b1c039): showCorsHelp();
+      // before (05b1c039): } else {
+      // before (05b1c039): addSystemMessage('Network error. Check your internet connection and try again.');
+      // before (05b1c039): }
+      // before (05b1c039): }
+      if (state.isLocal && typeof flCalmFromSend === 'function' && typeof flCalmShowInChat === 'function') {
+        var _calmText = (err && err.message) ? String(err.message) : '';
+        var _calmHttp = _flLastLocalHttp || {};
+        var _calmSaved = (typeof flCalmSavedAddress === 'function') ? flCalmSavedAddress() : '';
+        var _calmFetch = /Failed to fetch|NetworkError|Load failed/i.test(_calmText);
+        var _calmCard = flCalmFromSend(err, {
+          status: _calmHttp.status || 0,
+          httpText: _calmHttp.text || _calmText,
+          elapsedClass: _fetchKind,
+          elapsedMs: Date.now() - (_flFetchStart || Date.now()),
+          fetchFail: _calmFetch || _fetchKind === 'unreachable' || _fetchKind === 'cors-blocked',
+          savedAddress: _calmSaved,
+          lmstudioEmpty: state.provider === 'lmstudio' && /no model|not loaded|model is not/i.test((_calmHttp.text || '') + ' ' + _calmText),
+          detail: (typeof flPlayDetailLine === 'function') ? flPlayDetailLine(err) : _calmText
+        });
+        flCalmShowInChat(_calmCard.kind, _calmCard.detail, _calmSaved);
+      } else {
+        addSystemMessage(friendlyErrorMessage(err.message, state.provider));
+        if (err && err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
           addSystemMessage('Network error. Check your internet connection and try again.');
         }
       }
