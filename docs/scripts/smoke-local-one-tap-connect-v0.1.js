@@ -83,7 +83,7 @@ function boot(groups, opts) {
   opts = opts || {};
   const store = makeStore();
   const nodes = {};
-  ['fl-connect-play', 'fl-connect-play-panel', 'fl-connect-play-toggle', 'fl-play-chips', 'fl-play-minds-count', 'fl-play-found-msg', 'fl-play-done-msg', 'fl-play-empty-msg', 'fl-play-empty-browser', 'fl-play-cors-bridge', 'fl-play-cors-v1', 'fl-play-details', 'fl-play-details-text', 'fl-play-lmempty-msg', 'localToggle', 'statusText', 'settingsStatusDot', 'settingsStatusText'].forEach(function (id) {
+  ['fl-connect-play', 'fl-connect-play-panel', 'fl-connect-play-toggle', 'fl-play-chips', 'fl-play-minds-count', 'fl-play-found-msg', 'fl-play-done-msg', 'fl-play-empty-msg', 'fl-play-empty-browser', 'fl-play-cors-bridge', 'fl-play-cors-v1', 'fl-play-details', 'fl-play-details-text', 'fl-play-lmempty-msg', 'fl-play-calm', 'fl-play-calm-msg', 'fl-play-calm-again', 'localToggle', 'statusText', 'settingsStatusDot', 'settingsStatusText'].forEach(function (id) {
     nodes[id] = makeEl(id);
   });
   nodes['fl-play-empty-msg'].textContent = 'Nothing answered on this computer.';
@@ -130,6 +130,13 @@ function boot(groups, opts) {
     _flPlayBannerTap: false,
     FL_PLAY_HOLDS_LINE: 'held',
     FL_PLAY_AGAIN_LINE: AGAIN,
+    FL_CALM_A: "Ollama isn't running. Open it, then tap Try again.",
+    FL_CALM_B: LM_LINE,
+    FL_CALM_C: 'Your mind is still getting ready. Give it a moment, then tap Try again.',
+    FL_CALM_D: 'Your browser is not letting this page reach your mind on this computer. Allow local network access for this page (the icon at the left of the address bar), then tap Try again.',
+    FL_CALM_F: 'That did not work yet. Tap Try again.',
+    FL_CALM_SLOW: 'Your mind may still be getting ready. The first reply can take a while.',
+    FL_CALM_DOORS: 'Other doors, if you want them later: Double-click Bridge, Desktop, One-click, or Advanced terminal.',
     scans: scans,
     picks: picks,
     buttons: buttons,
@@ -173,6 +180,12 @@ function boot(groups, opts) {
     'function flPlayShowLookAgain()',
     'async function flPlayPermNow()',
     'function flPlayGoNextEmpty()',
+    'function flCalmHostPort(address)',
+    'function flCalmWords(kind, address)',
+    'function flCalmDetail(kind, technical)',
+    'function flCalmScrollCard(card)',
+    'function flCalmShow(kind, detail, address)',
+    'function flCalmTryAgain(fromBtn)',
     'async function flPlayProbe()',
     'async function flPlayConnect(modelName)',
     'async function flPlayYes()'
@@ -212,8 +225,10 @@ function one(name, source, port) {
   assert.strictEqual(sw, swDocs, 'both workers are byte-identical');
   // before (aab70106): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(sw), 'root cache is freelattice-v5.79.70');
   // before (aab70106): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.70';/m.test(swDocs), 'docs cache is freelattice-v5.79.70');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(sw), 'root cache is freelattice-v5.79.71');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(swDocs), 'docs cache is freelattice-v5.79.71');
+  // before (05b1c039): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(sw), 'root cache is freelattice-v5.79.71');
+  // before (05b1c039): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(swDocs), 'docs cache is freelattice-v5.79.71');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.72';/m.test(sw), 'root cache is freelattice-v5.79.72');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.72';/m.test(swDocs), 'docs cache is freelattice-v5.79.72');
   assert.ok(sw.indexOf("// before (5747c486): const CACHE_NAME = 'freelattice-v5.79.69';") !== -1, 'old cache line stays');
   assert.strictEqual(md5('docs/library/AUTONOMY.md'), '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
   assert.ok(app.indexOf(LM_LINE) !== -1, 'the empty LM Studio sentence is on the page');
@@ -265,14 +280,19 @@ function one(name, source, port) {
   none.flConnectDoor('found');
   await settle();
   assert.deepStrictEqual(none.connects, []);
-  assert.strictEqual(none._flPlayStep, 'empty');
-  assert.strictEqual(none.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'nothing answering shows the look-again line');
+  // before (05b1c039): assert.strictEqual(none._flPlayStep, 'empty');
+  // before (05b1c039): assert.strictEqual(none.document.nodes['fl-play-empty-msg'].textContent, AGAIN, 'nothing answering shows the look-again line');
+  assert.strictEqual(none._flPlayStep, 'calm');
+  assert.strictEqual(none.document.nodes['fl-play-calm-msg'].textContent, "Ollama isn't running. Open it, then tap Try again.");
+  assert.ok(app.indexOf(AGAIN) !== -1, 'the older look-again line stays on the page');
 
   const cors = boot([{ port: 11434, shape: 'tags', models: [], blocked: true, base: 'http://127.0.0.1:11434' }]);
   cors.flConnectDoor('found');
   await settle();
   assert.deepStrictEqual(cors.connects, []);
-  assert.strictEqual(cors._flPlayStep, 'cors');
+  // before (05b1c039): assert.strictEqual(cors._flPlayStep, 'cors');
+  assert.strictEqual(cors._flPlayStep, 'calm');
+  assert.strictEqual(cors.document.nodes['fl-play-calm-msg'].textContent, "Your browser is not letting this page reach your mind on this computer. Allow local network access for this page (the icon at the left of the address bar), then tap Try again.");
 
   const emptyOllama = boot([{ port: 11434, shape: 'tags', models: [], blocked: false, base: 'http://127.0.0.1:11434' }]);
   emptyOllama.flConnectDoor('found');
@@ -312,14 +332,18 @@ function one(name, source, port) {
   lmEmpty.flConnectDoor('found');
   await settle();
   assert.deepStrictEqual(lmEmpty.connects, []);
-  assert.strictEqual(lmEmpty._flPlayStep, 'lmempty');
-  const stepHtml = app.slice(app.indexOf('data-play="lmempty"'), app.indexOf('data-play="browser"'));
+  // before (05b1c039): assert.strictEqual(lmEmpty._flPlayStep, 'lmempty');
+  assert.strictEqual(lmEmpty._flPlayStep, 'calm');
+  assert.strictEqual(lmEmpty.document.nodes['fl-play-calm-msg'].textContent, LM_LINE);
+  assert.strictEqual(lmEmpty.document.nodes['fl-play-calm-again'].textContent, 'Yes');
+  const stepHtml = app.slice(app.indexOf('data-play="lmempty"'), app.indexOf('data-play="calm"'));
   assert.ok(stepHtml.indexOf(LM_LINE) !== -1, 'the new step carries the sentence');
   assert.strictEqual(stepHtml.indexOf('Download'), -1, 'that step offers no download');
   const beforeYes = lmEmpty.scans.n;
   await lmEmpty.flPlayYes();
   assert.ok(lmEmpty.scans.n === beforeYes + 1, 'Yes on the empty LM Studio step looks again');
-  assert.strictEqual(lmEmpty._flPlayStep, 'lmempty');
+  // before (05b1c039): assert.strictEqual(lmEmpty._flPlayStep, 'lmempty');
+  assert.strictEqual(lmEmpty._flPlayStep, 'calm');
   assert.deepStrictEqual(lmEmpty.connects, []);
 
   const failed = boot(one('llama3.2'), { connectFails: true });

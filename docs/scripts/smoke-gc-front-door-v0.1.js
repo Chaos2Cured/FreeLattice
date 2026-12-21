@@ -64,7 +64,8 @@ const appMd5 = md5(app);
 // before (047904ac): assert.strictEqual(appMd5, '8fa79520fc250757cac1e24c0fecebd2', 'front door twin md5');
 // before (95a12517): assert.strictEqual(appMd5, 'cf2993e90641b594ad51b718de26ae2f', 'front door twin md5');
 // before (5747c486): assert.strictEqual(appMd5, '1fdb3284bf466cc71dae66f97ac54617', 'front door twin md5');
-assert.strictEqual(appMd5, 'ec3a3e517fb2354e62b06bad1cf4ceda', 'front door twin md5');
+// before (05b1c039): assert.strictEqual(appMd5, 'ec3a3e517fb2354e62b06bad1cf4ceda', 'front door twin md5');
+assert.strictEqual(appMd5, '8c73f227c982693f76a60d0447e9d264', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {
@@ -99,7 +100,8 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   // before (047904ac): assert.strictEqual(rows[rows.length - 1].since, 'v-market-v0.1');
   // before (95a12517): assert.strictEqual(rows[rows.length - 1].since, 'v-chat-reply-heal-v0.1');
   // before (5747c486): assert.strictEqual(rows[rows.length - 1].since, 'v-chat-polish-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'layer/local-one-tap-connect-v0.1');
+  // before (05b1c039): assert.strictEqual(rows[rows.length - 1].since, 'layer/local-one-tap-connect-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'layer/calm-failure-card-v0.1');
   assert.strictEqual(rows[rows.length - 1].by, 'GC');
   assert.ok(rows.some(function (r) {
     return r.md5 === '7ba3c92f924c9db1c9a71f1c7519c34d' && r.since === 'v-gc-front-door-v0.1';
@@ -204,7 +206,8 @@ function liveCache(rel) {
 // before (95a12517): assert.strictEqual(liveCache('sw.js'), '5.79.68', 'root cache name');
 // before (5747c486): assert.strictEqual(liveCache('sw.js'), '5.79.69', 'root cache name');
 // before (aab70106): assert.strictEqual(liveCache('sw.js'), '5.79.70', 'root cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.71', 'root cache name');
+// before (05b1c039): assert.strictEqual(liveCache('sw.js'), '5.79.71', 'root cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.72', 'root cache name');
 // before (91782737): assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
 // before (f8498665): assert.strictEqual(liveCache('docs/sw.js'), '5.79.57', 'docs cache name');
 // before (68c4ccda): assert.strictEqual(liveCache('docs/sw.js'), '5.79.58', 'docs cache name');
@@ -220,7 +223,8 @@ assert.strictEqual(liveCache('sw.js'), '5.79.71', 'root cache name');
 // before (95a12517): assert.strictEqual(liveCache('docs/sw.js'), '5.79.68', 'docs cache name');
 // before (5747c486): assert.strictEqual(liveCache('docs/sw.js'), '5.79.69', 'docs cache name');
 // before (aab70106): assert.strictEqual(liveCache('docs/sw.js'), '5.79.70', 'docs cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.71', 'docs cache name');
+// before (05b1c039): assert.strictEqual(liveCache('docs/sw.js'), '5.79.71', 'docs cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.72', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {
@@ -248,7 +252,8 @@ assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.te
   // before (95a12517): assert.strictEqual(rows[rows.length - 1].since, 'v-chat-reply-heal-v0.1');
   // before (5747c486): assert.strictEqual(rows[rows.length - 1].since, 'v-chat-polish-v0.1');
   // before (aab70106): assert.strictEqual(rows[rows.length - 1].since, 'layer/local-one-tap-connect-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'layer/pictures-shelf-worth-v0.1');
+  // before (05b1c039): assert.strictEqual(rows[rows.length - 1].since, 'layer/pictures-shelf-worth-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'layer/calm-failure-card-v0.1');
   assert.ok(rows.some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), rel + ' keeps the 5.79.54 row');
   assert.ok(rows.some(function (r) { return r.md5 === '5740728cf3ffa8a52f8b992d3811863e'; }), rel + ' keeps the 5.79.47 row');
   assert.ok(rows.some(function (r) { return r.md5 === '99873ef035dec3924742ae5eac0573e0'; }), rel + ' keeps the 5.79.48 row');
