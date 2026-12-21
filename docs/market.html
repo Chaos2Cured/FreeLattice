@@ -69,6 +69,8 @@
   footer { margin-top: 2rem; font-size: 0.95rem; color: rgba(200,210,230,0.78); }
   footer nav { margin-bottom: 0.6rem; }
   .marker { font-size: 0.875rem; }
+  .pic-card img, #picture-ready-img { width: 96px; max-width: 100%; height: auto; }
+  #worth-share-preview, #worth-export-preview { white-space: pre-wrap; overflow-wrap: anywhere; font-family: Georgia, "Times New Roman", serif; font-size: 0.9rem; }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
@@ -88,6 +90,30 @@
     <h2>On the shared shelf</h2>
     <div id="shared"></div>
 
+    <h2 id="my-pictures">My pictures</h2>
+    <p>This is on your device. Nobody has a copy.</p>
+    <p class="fine">Add several pictures. Offering one fills the form below. Nothing is posted until you press Post to this device.</p>
+    <label for="my-pictures-input">Pictures, png, jpeg, or webp</label>
+    <input id="my-pictures-input" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+    <div id="my-pictures-list"></div>
+
+    <h2 id="worth">What my work is worth</h2>
+    <p class="fine">Counted on this device from your listings and your records. This stays on your device unless you export it. LP are points, not money, and have no dollar value. A dollar link opened is a link opened, not a sale. Unclear answers are counted here and left out of a shared total.</p>
+    <div id="worth-view"></div>
+    <div class="row">
+      <button type="button" id="worth-export">Export this view</button>
+    </div>
+    <div id="worth-export-preview" class="fine" hidden></div>
+
+    <h3>A combined total for Kirk</h3>
+    <p class="fine">Nothing is shared unless you tap the button on this visit. There is no always-share. The page only makes a file. You send it yourself, if you want to.</p>
+    <div class="check">
+      <input id="worth-per" type="checkbox">
+      <label for="worth-per">Include per-picture counts</label>
+    </div>
+    <button type="button" id="worth-share">Share a combined total with Kirk</button>
+    <div id="worth-share-preview" class="fine" hidden></div>
+
     <h2>Post something</h2>
     <form id="post-form">
       <label for="seller-name">Your name</label>
@@ -101,6 +127,8 @@
 
       <label for="picture">Picture, optional (png, jpeg, or webp)</label>
       <input id="picture" type="file" accept="image/png,image/jpeg,image/webp">
+      <p id="picture-ready" class="fine" hidden></p>
+      <img id="picture-ready-img" alt="" hidden>
 
       <label for="usd">Dollar price, optional</label>
       <input id="usd" type="text" inputmode="decimal" placeholder="12.00" autocomplete="off">
@@ -182,6 +210,7 @@
   'use strict';
   var DOLLAR_NOTICE = "This sale is between you and the seller. FreeLattice does not take payment, hold money, or see your card. The link opens the seller's own page.";
   var pendingImage = null;
+  var shelfHold = false;
   var currentOffer = null;
   var pendingName = null;
 
@@ -219,10 +248,14 @@
     return new Promise(function (resolve, reject) {
       var req;
       if (!window.indexedDB) { reject(new Error('no db')); return; }
-      req = indexedDB.open('FreeLatticeMarket', 1);
+      // before (aab70106): req = indexedDB.open('FreeLatticeMarket', 1);
+      req = indexedDB.open('FreeLatticeMarket', 2);
       req.onupgradeneeded = function () {
         if (!req.result.objectStoreNames.contains('images')) {
           req.result.createObjectStore('images', { keyPath: 'id' });
+        }
+        if (!req.result.objectStoreNames.contains('shelf')) {
+          req.result.createObjectStore('shelf', { keyPath: 'id' });
         }
       };
       req.onsuccess = function () { resolve(req.result); };
@@ -249,6 +282,445 @@
         req.onsuccess = function () { resolve(req.result || null); };
         req.onerror = function () { resolve(null); };
       });
+    });
+  }
+
+  function putShelf(rec) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('shelf', 'readwrite');
+        tx.objectStore('shelf').put(rec);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function listShelf() {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx;
+        var req;
+        try { tx = db.transaction('shelf', 'readonly'); }
+        catch (eStore) { resolve([]); return; }
+        req = tx.objectStore('shelf').getAll();
+        req.onsuccess = function () {
+          var rows = req.result || [];
+          rows.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+          resolve(rows);
+        };
+        req.onerror = function () { resolve([]); };
+      });
+    });
+  }
+
+  function buildShelfRecord(res, createdAt, id) {
+    if (!res || !res.ok || !/^[0-9a-f]{64}$/.test(String(res.sha256 || ''))) return null;
+    return {
+      id: id,
+      sha256: String(res.sha256),
+      mime: 'image/jpeg',
+      bytes: res.bytes,
+      dataUrl: '',
+      thumb: res.storedUrl || '',
+      createdAt: createdAt
+    };
+  }
+
+  function blobFromDataUrl(dataUrl) {
+    var parts = String(dataUrl || '').split(',');
+    var b64 = parts[1] || '';
+    var bin = '';
+    var arr;
+    var i;
+    try { bin = atob(b64); } catch (eB64) { bin = ''; }
+    arr = new Uint8Array(bin.length);
+    for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: 'image/jpeg' });
+  }
+
+  function showShelfPreview(src, text) {
+    var note = byId('picture-ready');
+    var img = byId('picture-ready-img');
+    if (note) {
+      note.hidden = false;
+      note.textContent = text || 'This picture is ready. Add a title, a description, and a price, then press Post to this device.';
+    }
+    if (img) {
+      img.hidden = !src;
+      if (src) img.src = src;
+    }
+  }
+
+  function hideShelfPreview() {
+    var note = byId('picture-ready');
+    var img = byId('picture-ready-img');
+    if (note) { note.hidden = true; note.textContent = ''; }
+    if (img) { img.hidden = true; img.removeAttribute('src'); }
+  }
+
+  function addShelfFiles(fileList) {
+    var files = [];
+    var i;
+    if (!fileList || !fileList.length) return;
+    for (i = 0; i < fileList.length; i++) files.push(fileList[i]);
+    function step(index, kept, refused) {
+      var file;
+      var rec;
+      if (index >= files.length) {
+        renderMyPictures();
+        renderWorth();
+        if (!kept && refused) say(refused);
+        else if (refused) say(kept + (kept === 1 ? ' picture is' : ' pictures are') + ' on this device. ' + refused);
+        else say(kept + (kept === 1 ? ' picture is' : ' pictures are') + ' on this device. Nobody else has a copy.');
+        return;
+      }
+      file = files[index];
+      shrinkFile(file).then(function (res) {
+        if (!res.ok) { step(index + 1, kept, res.reason); return; }
+        rec = buildShelfRecord(res, Date.now(), 'pic-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+        if (!rec) { step(index + 1, kept, 'That picture could not be kept.'); return; }
+        blobToDataUrl(res.blob).then(function (dataUrl) {
+          rec.dataUrl = dataUrl;
+          return putShelf(rec);
+        }).then(function () {
+          step(index + 1, kept + 1, refused);
+        }, function () {
+          step(index + 1, kept, 'This device could not keep a picture.');
+        });
+      });
+    }
+    step(0, 0, '');
+  }
+
+  function offerFromShelf(rec) {
+    var blob;
+    var form;
+    var motion;
+    if (!rec || !rec.sha256 || !rec.dataUrl) {
+      say('That picture could not be read from this device.');
+      return;
+    }
+    shelfHold = true;
+    try { byId('picture').value = ''; } catch (eClear) {}
+    shelfHold = false;
+    blob = blobFromDataUrl(rec.dataUrl);
+    pendingImage = {
+      ok: true,
+      sha256: rec.sha256,
+      bytes: rec.bytes,
+      mime: 'image/jpeg',
+      blob: blob,
+      storedUrl: rec.thumb || rec.dataUrl,
+      dataUrl: rec.dataUrl
+    };
+    showShelfPreview(rec.thumb || rec.dataUrl, 'This picture is ready. Add a title, a description, and a price, then press Post to this device.');
+    form = byId('post-form');
+    motion = 'smooth';
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) motion = 'auto';
+      if (form && form.scrollIntoView) form.scrollIntoView({ block: 'start', behavior: motion });
+    } catch (eScroll) {}
+    try { byId('title').focus(); } catch (eFocus) {}
+    say('Picture ready. Nothing is posted until you press Post to this device.');
+  }
+
+  function renderMyPictures() {
+    var host = byId('my-pictures-list');
+    if (!host) return;
+    listShelf().then(function (rows) {
+      var i;
+      var card;
+      var img;
+      var btn;
+      var rec;
+      clear(host);
+      if (!rows.length) {
+        host.appendChild(el('p', 'No pictures here yet.'));
+        return;
+      }
+      for (i = 0; i < rows.length; i++) {
+        rec = rows[i];
+        card = document.createElement('div');
+        card.className = 'card pic-card';
+        img = document.createElement('img');
+        img.src = rec.thumb || rec.dataUrl || '';
+        img.alt = '';
+        img.width = 96;
+        btn = el('button', 'Offer on the Market');
+        btn.type = 'button';
+        wireOffer(btn, rec);
+        card.appendChild(img);
+        card.appendChild(btn);
+        host.appendChild(card);
+      }
+    }, function () {
+      clear(host);
+      host.appendChild(el('p', 'This device could not open the pictures.'));
+    });
+  }
+
+  function wireOffer(btn, record) {
+    btn.addEventListener('click', function () { offerFromShelf(record); });
+  }
+
+  function emptyCounts() {
+    return { listings: 0, offers: 0, yeses: 0, nos: 0, unclear: 0, lpEarned: 0, links: 0 };
+  }
+
+  function addTo(group, totals, field, n) {
+    var t;
+    for (t = 0; t < group.length; t++) group[t][field] += n;
+    totals[field] += n;
+  }
+
+  function worthFrom(listings, ledger, shelf, credits) {
+    var own = [];
+    var pictures = [];
+    var bySha = {};
+    var bucket = {};
+    var noPicture = emptyCounts();
+    var otherPicture = emptyCounts();
+    var totals = emptyCounts();
+    var i;
+    var j;
+    var listing;
+    var sha;
+    var rec;
+    var body;
+    var kind;
+    var price;
+    var targets;
+    var t;
+    if (!listings || typeof listings.length !== 'number') listings = [];
+    if (!ledger || typeof ledger.length !== 'number') ledger = [];
+    if (!shelf || typeof shelf.length !== 'number') shelf = [];
+    if (!credits || typeof credits.length !== 'number') credits = [];
+    for (i = 0; i < listings.length; i++) {
+      if (listings[i] && listings[i].fromAnother === true) continue;
+      if (listings[i]) own.push(listings[i]);
+    }
+    for (i = 0; i < shelf.length; i++) {
+      sha = shelf[i] && shelf[i].sha256 ? String(shelf[i].sha256) : '';
+      rec = emptyCounts();
+      pictures.push(rec);
+      if (!sha) continue;
+      if (!bySha[sha]) bySha[sha] = [];
+      bySha[sha].push(rec);
+    }
+    for (i = 0; i < own.length; i++) {
+      listing = own[i];
+      totals.listings += 1;
+      sha = listing.image && listing.image.sha256 ? String(listing.image.sha256) : '';
+      if (!listing.id) continue;
+      if (!sha) {
+        noPicture.listings += 1;
+        bucket[listing.id] = [noPicture];
+      } else if (bySha[sha]) {
+        targets = bySha[sha];
+        for (t = 0; t < targets.length; t++) targets[t].listings += 1;
+        bucket[listing.id] = targets;
+      } else {
+        otherPicture.listings += 1;
+        bucket[listing.id] = [otherPicture];
+      }
+    }
+    for (j = 0; j < ledger.length; j++) {
+      rec = ledger[j];
+      if (!rec) continue;
+      kind = rec.kind;
+      body = rec.body || {};
+      targets = bucket[body.listingId];
+      if (!targets) continue;
+      if (kind === 'mind.offer') addTo(targets, totals, 'offers', 1);
+      else if (kind === 'mind.choice' && body.choice === 'yes') addTo(targets, totals, 'yeses', 1);
+      else if (kind === 'mind.choice' && body.choice === 'no') addTo(targets, totals, 'nos', 1);
+      else if (kind === 'mind.choice' && body.choice === 'unclear') addTo(targets, totals, 'unclear', 1);
+      else if (kind === 'purchase.lp') {
+        price = body.price;
+        if (typeof price === 'number' && isFinite(price) && price > 0) addTo(targets, totals, 'lpEarned', price);
+      } else if (kind === 'outbound.opened') addTo(targets, totals, 'links', 1);
+    }
+    return {
+      shelfCount: shelf.length,
+      pictures: pictures,
+      noPicture: noPicture,
+      otherPicture: otherPicture,
+      totals: totals,
+      creditsSeen: credits.length
+    };
+  }
+
+  function publicCounts(c) {
+    return {
+      listings: c.listings,
+      offers: c.offers,
+      yeses: c.yeses,
+      nos: c.nos,
+      unclear: c.unclear,
+      lpEarned: c.lpEarned,
+      dollarLinksOpened: c.links
+    };
+  }
+
+  function countLine(c) {
+    return 'Offers ' + c.offers + '. Yes answers ' + c.yeses + '. No answers ' + c.nos + '. Unclear answers ' + c.unclear + '. LP earned ' + c.lpEarned + '. Dollar links opened ' + c.links + '.';
+  }
+
+  function dateStamp(d) {
+    var dt = d || new Date();
+    var m = dt.getMonth() + 1;
+    var day = dt.getDate();
+    return dt.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+
+  function exportWorth(view, date) {
+    var pics = [];
+    var i;
+    var src;
+    for (i = 0; i < view.pictures.length; i++) {
+      src = view.pictures[i];
+      pics.push({
+        picture: i + 1,
+        listings: src.listings,
+        offers: src.offers,
+        yeses: src.yeses,
+        nos: src.nos,
+        unclear: src.unclear,
+        lpEarned: src.lpEarned,
+        dollarLinksOpened: src.links
+      });
+    }
+    return {
+      v: 1,
+      kind: 'pictures-worth',
+      consent: 'Exported by you on ' + date + '. This file was made on your device. Nothing was sent.',
+      picturesOnShelf: view.shelfCount,
+      totals: publicCounts(view.totals),
+      noPicture: publicCounts(view.noPicture),
+      pictureNotOnShelf: publicCounts(view.otherPicture),
+      pictures: pics
+    };
+  }
+
+  function shareCard(view, perPicture, date) {
+    var card = {
+      v: 1,
+      kind: 'pictures-share',
+      consent: perPicture
+        ? ('Shared by choice on ' + date + '. Totals and per-picture counts. No pictures, no names.')
+        : ('Shared by choice on ' + date + '. Totals only. No pictures, no names.'),
+      picturesOnShelf: view.shelfCount,
+      listings: view.totals.listings,
+      offers: view.totals.offers,
+      yeses: view.totals.yeses,
+      nos: view.totals.nos,
+      lpEarned: view.totals.lpEarned,
+      dollarLinksOpened: view.totals.links
+    };
+    var i;
+    var src;
+    if (perPicture) {
+      card.pictures = [];
+      for (i = 0; i < view.pictures.length; i++) {
+        src = view.pictures[i];
+        card.pictures.push({
+          picture: i + 1,
+          offers: src.offers,
+          yeses: src.yeses,
+          nos: src.nos,
+          lpEarned: src.lpEarned,
+          dollarLinksOpened: src.links
+        });
+      }
+    }
+    return card;
+  }
+
+  function rememberShare(date, perPicture) {
+    var key = 'fl_pictures_share_receipts_v1';
+    var raw;
+    var rows;
+    try { raw = localStorage.getItem(key); }
+    catch (eRead) { return; }
+    if (raw == null || raw === '') rows = [];
+    else {
+      try { rows = JSON.parse(raw); }
+      catch (eParse) { return; }
+    }
+    if (Object.prototype.toString.call(rows) !== '[object Array]') return;
+    rows.push({ date: date, perPicture: !!perPicture });
+    try { localStorage.setItem(key, JSON.stringify(rows)); }
+    catch (eWrite) {}
+  }
+
+  function paintWorth(shelf, view) {
+    var host = byId('worth-view');
+    var i;
+    var card;
+    var img;
+    var rec;
+    var c;
+    if (!host) return;
+    clear(host);
+    host.appendChild(el('p', 'Pictures on this shelf: ' + view.shelfCount + '. Listings: ' + view.totals.listings + '. ' + countLine(view.totals)));
+    host.appendChild(el('p', 'Listings with no picture. ' + countLine(view.noPicture)));
+    if (view.otherPicture.listings) {
+      host.appendChild(el('p', 'Listings whose picture is not on this shelf. ' + countLine(view.otherPicture)));
+    }
+    for (i = 0; i < shelf.length; i++) {
+      rec = shelf[i];
+      c = view.pictures[i] || emptyCounts();
+      card = document.createElement('div');
+      card.className = 'card';
+      img = document.createElement('img');
+      img.src = rec.thumb || rec.dataUrl || '';
+      img.alt = '';
+      img.width = 96;
+      card.appendChild(img);
+      card.appendChild(el('p', 'Picture ' + (i + 1) + '. ' + countLine(c)));
+      host.appendChild(card);
+    }
+  }
+
+  function renderWorth() {
+    if (!window.FLMarket || !window.FLMarket.listings) return;
+    listShelf().then(function (shelf) {
+      paintWorth(shelf, worthFrom(window.FLMarket.listings(), window.FLMarket.ledger(), shelf, window.FLMarket.credits()));
+    }, function () {
+      paintWorth([], worthFrom(window.FLMarket.listings(), window.FLMarket.ledger(), [], window.FLMarket.credits()));
+    });
+  }
+
+  function onExportWorth() {
+    var date = dateStamp(new Date());
+    listShelf().then(function (shelf) {
+      var view = worthFrom(window.FLMarket.listings(), window.FLMarket.ledger(), shelf, window.FLMarket.credits());
+      var exported = exportWorth(view, date);
+      var preview = byId('worth-export-preview');
+      if (preview) {
+        preview.hidden = false;
+        preview.textContent = JSON.stringify(exported, null, 2);
+      }
+      download('pictures-worth-' + date + '.json', exported);
+      say('Exported by you. This file was made on your device. Nothing was sent.');
+    });
+  }
+
+  function onShareKirk() {
+    var per = !!(byId('worth-per') && byId('worth-per').checked);
+    var date = dateStamp(new Date());
+    listShelf().then(function (shelf) {
+      var view = worthFrom(window.FLMarket.listings(), window.FLMarket.ledger(), shelf, window.FLMarket.credits());
+      var card = shareCard(view, per, date);
+      var preview = byId('worth-share-preview');
+      rememberShare(date, per);
+      if (preview) {
+        preview.hidden = false;
+        preview.textContent = JSON.stringify(card, null, 2);
+      }
+      download('pictures-share-' + date + '.json', card);
+      say('The file is ready. Nothing was sent.');
     });
   }
 
@@ -539,6 +1011,8 @@
 
   function renderAll() {
     renderShelf();
+    renderMyPictures();
+    renderWorth();
     renderWallets();
     renderLedger();
   }
@@ -1010,6 +1484,7 @@
           }).then(function () {
             pendingImage = null;
             byId('picture').value = '';
+            hideShelfPreview();
             say(posted);
             renderAll();
           }, function () {
@@ -1019,6 +1494,7 @@
             renderAll();
           });
         }
+        hideShelfPreview();
         say(posted);
         renderAll();
       });
@@ -1121,13 +1597,23 @@
     });
     byId('picture').addEventListener('change', function () {
       var file = byId('picture').files && byId('picture').files[0];
+      if (!file && shelfHold) return;
       pendingImage = null;
+      hideShelfPreview();
       if (!file) return;
       shrinkFile(file).then(function (res) {
         pendingImage = res.ok ? res : null;
+        if (res.ok) showShelfPreview(res.storedUrl, 'This picture is ready. Add a title, a description, and a price, then press Post to this device.');
         say(res.ok ? 'Picture ready.' : res.reason);
       });
     });
+    byId('my-pictures-input').addEventListener('change', function () {
+      var input = byId('my-pictures-input');
+      addShelfFiles(input.files);
+      try { input.value = ''; } catch (eInput) {}
+    });
+    byId('worth-export').addEventListener('click', onExportWorth);
+    byId('worth-share').addEventListener('click', onShareKirk);
     byId('post-form').addEventListener('submit', onPost);
     byId('ask-name').addEventListener('click', function () { onAskName(''); });
     byId('mind').addEventListener('change', function () {
