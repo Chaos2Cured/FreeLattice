@@ -29,7 +29,8 @@
 // before (5747c486): const CACHE_NAME = 'freelattice-v5.79.69';
 // before (aab70106): const CACHE_NAME = 'freelattice-v5.79.70';
 // before (05b1c039): const CACHE_NAME = 'freelattice-v5.79.71';
-const CACHE_NAME = 'freelattice-v5.79.72';
+// before (aaf897f5): const CACHE_NAME = 'freelattice-v5.79.72';
+const CACHE_NAME = 'freelattice-v5.79.73';
 
 // mirror-chat.html + mirror-resonance.html — served static from GH Pages, no SW cache needed
 
@@ -40,6 +41,14 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png',
   './modules/fractal-garden.js',
+  './lib/three.min.js',
+  './lib/CopyShader.js',
+  './lib/LuminosityHighPassShader.js',
+  './lib/EffectComposer.js',
+  './lib/ShaderPass.js',
+  './lib/RenderPass.js',
+  './lib/UnrealBloomPass.js',
+  './lib/OrbitControls.js',
   './modules/radio-immersive.js',
   './modules/canvas-companion.js',
   './modules/garden-dreaming.js',
