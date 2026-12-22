@@ -193,7 +193,8 @@ function routes(map) {
   // before (5747c486): assert.strictEqual(live && live[1], '5.79.69', 'live cache');
   // before (aab70106): assert.strictEqual(live && live[1], '5.79.70', 'live cache');
   // before (05b1c039): assert.strictEqual(live && live[1], '5.79.71', 'live cache');
-  assert.strictEqual(live && live[1], '5.79.72', 'live cache');
+  // before (aaf897f5): assert.strictEqual(live && live[1], '5.79.72', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.73', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const worker = crypto.createHash('md5').update(read('sw.js'), 'utf8').digest('hex');
@@ -220,7 +221,8 @@ function routes(map) {
   // before (5747c486): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'v-chat-polish-v0.1', 'worker since');
   // before (aab70106): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'layer/local-one-tap-connect-v0.1', 'worker since');
   // before (05b1c039): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'layer/pictures-shelf-worth-v0.1', 'worker since');
-  assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'layer/calm-failure-card-v0.1', 'worker since');
+  // before (aaf897f5): assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'layer/calm-failure-card-v0.1', 'worker since');
+  assert.strictEqual(lock.files['sw.js'].slice(-1)[0].since, 'layer/garden-first-load-v0.1', 'worker since');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), 'the 5.79.54 worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '5a7b81d2c0845474a3cde222e10f529f'; }), 'the chip worker row stays');
   assert.ok(lock.files['sw.js'].some(function (r) { return r.md5 === '37eeb440175c86e9559662e7a5be9f32'; }), 'the desktop catch-up worker row stays');

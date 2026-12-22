@@ -336,6 +336,73 @@
 
   // ── Garden Integration ──
   // Add a "Who's Been Here" button to the Garden tab
+  var presenceSeatBound = false;
+
+  function seatPresenceButton(btn) {
+    if (!btn) return;
+    var host = document.getElementById('tab-garden');
+    if (!host) return;
+    var header = host.querySelector('.garden-header');
+    var title = host.querySelector('.garden-title');
+    var seed = host.querySelector('.garden-quality-btn[data-quality="0"]');
+    btn.style.left = '12px';
+    btn.style.minHeight = '44px';
+    btn.style.boxSizing = 'border-box';
+    var hostRect = host.getBoundingClientRect();
+    var top = 56;
+    if (header) {
+      var headerRect = header.getBoundingClientRect();
+      if (headerRect.height > 0) top = Math.round(headerRect.bottom - hostRect.top + 8);
+    }
+    btn.style.top = top + 'px';
+    var guard = 0;
+    function overlaps(el) {
+      if (!el) return false;
+      var a = btn.getBoundingClientRect();
+      var b = el.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1) return false;
+      return a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+    }
+    while (guard < 8 && (overlaps(title) || overlaps(seed) || overlaps(header))) {
+      var lowest = top;
+      var blockers = [header, title, seed];
+      var i;
+      for (i = 0; i < blockers.length; i++) {
+        if (!blockers[i]) continue;
+        var rect = blockers[i].getBoundingClientRect();
+        if (rect.height < 1) continue;
+        var next = Math.round(rect.bottom - hostRect.top + 8);
+        if (next > lowest) lowest = next;
+      }
+      if (lowest <= top) break;
+      top = lowest;
+      btn.style.top = top + 'px';
+      guard++;
+    }
+    if (!presenceSeatBound) {
+      presenceSeatBound = true;
+      window.addEventListener('resize', function () {
+        var live = document.getElementById('presence-btn');
+        if (live) seatPresenceButton(live);
+      });
+    }
+  }
+
+  function seatPresenceButtonSoon(btn) {
+    var tries = 0;
+    function pass() {
+      seatPresenceButton(btn);
+      var header = document.querySelector('#tab-garden .garden-header');
+      var headerH = header ? header.getBoundingClientRect().height : 0;
+      tries++;
+      if (headerH < 1 && tries < 12) {
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(pass);
+        else setTimeout(pass, 16);
+      }
+    }
+    pass();
+  }
+
   function addGardenButton() {
     // Wait for Garden to be ready
     var checkInterval = setInterval(function() {
@@ -393,6 +460,7 @@
 
       gardenContainer.style.position = 'relative';
       gardenContainer.appendChild(btn);
+      seatPresenceButtonSoon(btn);
       clearInterval(checkInterval);
     }, 2000);
 

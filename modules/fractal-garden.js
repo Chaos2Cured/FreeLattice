@@ -341,6 +341,7 @@
 
   // ── State ─────────────────────────────────────────────
   let isInitialized = false;
+  var gardenSceneOpening = false;
   let isRunning = false;
   let animFrameId = null;
   let clock = null;
@@ -820,18 +821,40 @@
   }
 
   // ── Scene Initialization ───────────────────────────────
-  function initScene() {
+  // before (aaf897f5): function initScene() {
+  function initScene(onBuilt) {
     console.log('FL-GARDEN: initScene() called');
     container = document.getElementById('gardenContainer');
     fpsEl = document.getElementById('gardenFps');
     loadingEl = document.getElementById('gardenLoading');
     if (!container) { console.error('FL-GARDEN: HALT — #gardenContainer not found in DOM'); return false; }
     console.log('FL-GARDEN: container found, dimensions:', container.clientWidth, 'x', container.clientHeight);
+    if (gardenSceneOpening) return true;
+    gardenSceneOpening = true;
 
-    const w0 = container.clientWidth;
-    const h0 = container.clientHeight;
-    const w = w0 || 1;
-    const h = h0 || 1;
+    function gardenFrame(fn) {
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(fn);
+      } else {
+        setTimeout(fn, 16);
+      }
+    }
+
+    var sizeWaits = 0;
+    function tryBuild() {
+    // before (aaf897f5): const w0 = container.clientWidth;
+    // before (aaf897f5): const h0 = container.clientHeight;
+    // before (aaf897f5): const w = w0 || 1;
+    // before (aaf897f5): const h = h0 || 1;
+    var w0 = container.clientWidth;
+    var h0 = container.clientHeight;
+    if ((!w0 || !h0) && sizeWaits < 12) {
+      sizeWaits++;
+      gardenFrame(tryBuild);
+      return;
+    }
+    var w = w0 || 1;
+    var h = h0 || 1;
 
     // Scene
     scene = new THREE.Scene();
@@ -848,12 +871,26 @@
       alpha: true,
       powerPreference: 'high-performance'
     });
+    // before (aaf897f5): renderer.setSize(w, h);
+    // before (aaf897f5): renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    var gardenRatio = 1;
+    try { gardenRatio = window.devicePixelRatio || 1; } catch (eGardenRatio) { gardenRatio = 1; }
+    renderer.setPixelRatio(Math.min(gardenRatio, 2));
     renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     renderer.outputEncoding = THREE.sRGBEncoding;
     container.insertBefore(renderer.domElement, container.firstChild);
+    renderer.domElement.addEventListener('webglcontextlost', function (event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      console.warn('FL-GARDEN: WebGL context lost');
+      pause();
+    }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', function () {
+      console.log('FL-GARDEN: WebGL context restored');
+      try { onResize(); } catch (eGardenRestore) {}
+      resume();
+    }, false);
 
     // Post-processing (bloom) — skip on low-memory mobile or performance mode
     var _perfMode = localStorage.getItem('fl-garden-perf-mode') === '1';
@@ -862,6 +899,10 @@
 
     if (_skipBloom) {
       console.log('Garden: Performance mode — bloom disabled');
+      composer = null;
+    // before (aaf897f5): } else {
+    } else if (typeof THREE.EffectComposer !== 'function' || typeof THREE.UnrealBloomPass !== 'function' || typeof THREE.RenderPass !== 'function') {
+      console.warn('Garden: Bloom addons missing, using direct render');
       composer = null;
     } else {
       try {
@@ -875,6 +916,7 @@
         composer = new THREE.EffectComposer(renderer);
         composer.addPass(renderPass);
         composer.addPass(bloomPass);
+        if (typeof composer.setSize === 'function') composer.setSize(w, h);
       } catch(e) {
         console.warn('Garden: Bloom post-processing unavailable, falling back to direct render', e);
         composer = null;
@@ -923,6 +965,10 @@
       } catch (eObs) {}
     }
 
+    gardenFrame(function () { onResize(); });
+    if (typeof onBuilt === 'function') onBuilt();
+    }
+    tryBuild();
     return true;
   }
 
@@ -3102,10 +3148,12 @@
       }
 
       console.log('FL-GARDEN: THREE check passed, calling initScene()');
-      if (!initScene()) {
-        console.error('FL-GARDEN: HALT — initScene() returned false');
-        return;
-      }
+      // before (aaf897f5): if (!initScene()) {
+      // before (aaf897f5):   console.error('FL-GARDEN: HALT — initScene() returned false');
+      // before (aaf897f5):   return;
+      // before (aaf897f5): }
+      // before (aaf897f5): console.log('FL-GARDEN: initScene() succeeded');
+      var sceneAccepted = initScene(function () {
       console.log('FL-GARDEN: initScene() succeeded');
 
       try {
@@ -3172,6 +3220,10 @@
         }
       } catch (e) {}
       gtShowOnboardingHint();
+      });
+      if (sceneAccepted === false) {
+        console.error('FL-GARDEN: HALT, initScene() returned false');
+      }
     });
   }
 
@@ -3235,6 +3287,7 @@
       'lib/OrbitControls.js'
     ];
     var idx = 0;
+    var addonRetried = {};
     function loadNext() {
       if (idx >= addonFiles.length) {
         console.log('Garden: All addons loaded');
@@ -3248,6 +3301,14 @@
         return;
       }
       loadScript(addonFiles[idx], function(ok) {
+        // before (aaf897f5): if (!ok) console.warn('Garden: Failed to load ' + addonFiles[idx]);
+        // before (aaf897f5): idx++;
+        if (!ok && !addonRetried[idx]) {
+          addonRetried[idx] = true;
+          console.warn('Garden: Failed to load ' + addonFiles[idx] + ', retrying once');
+          setTimeout(loadNext, 10);
+          return;
+        }
         if (!ok) console.warn('Garden: Failed to load ' + addonFiles[idx]);
         idx++;
         // Small delay between addons to ensure previous script is registered on THREE
@@ -4073,6 +4134,28 @@
   // Called from inside hydrateAllLuminos after state is applied, so the
   // ring count and coreRadius come from the saved record, not a global counter.
   // Idempotent: skips agents that already have rings attached.
+  function ringCoreInRange(value) {
+    return typeof value === 'number' && isFinite(value) && value > 0.05 && value < 8;
+  }
+
+  function healEvolutionRingRecord(rm, ud) {
+    if (!rm || typeof rm !== 'object') return null;
+    if (rm.type && rm.type !== 'evolution_ring') return null;
+    var fallback = ringCoreInRange(ud && ud.coreRadius) ? ud.coreRadius : 0.5;
+    if (ringCoreInRange(rm.coreRadius)) return rm;
+    var healed = {};
+    var key;
+    for (key in rm) {
+      if (Object.prototype.hasOwnProperty.call(rm, key)) healed[key] = rm[key];
+    }
+    healed.coreRadius = fallback;
+    if (healed.id) {
+      try { saveGardenMemory(healed); } catch (eHealRing) {}
+    }
+    console.warn('FL-GARDEN rings: healed an out-of-range ring for ' + ((ud && ud.name) || healed.agentName || 'a luminos'));
+    return healed;
+  }
+
   function restoreAgentRings(agent, ringMemories) {
     if (!agent || typeof THREE === 'undefined') return;
     var ud = agent.userData;
@@ -4088,8 +4171,10 @@
       .sort(function(a, b) { return (a.ringIndex || 0) - (b.ringIndex || 0); });
     if (!agentRings.length) return;
     agentRings.forEach(function(rm, restoredIdx) {
-      // Use saved coreRadius if available; fall back to ud.coreRadius or 0.5
-      var cr = rm.coreRadius || ud.coreRadius || 0.5;
+      rm = healEvolutionRingRecord(rm, ud);
+      if (!rm) return;
+      // before (aaf897f5): var cr = rm.coreRadius || ud.coreRadius || 0.5;
+      var cr = ringCoreInRange(rm.coreRadius) ? rm.coreRadius : (ringCoreInRange(ud.coreRadius) ? ud.coreRadius : 0.5);
       // v5.57.3 — perLuminosIndex is the ring's order within this Luminos.
       // Saved records carry global ringIndex; use the restored-array index
       // (already sorted by saved ringIndex) as the per-Luminos position.
@@ -4108,6 +4193,10 @@
         ringRadius = cr * 1.8 + perLumIdx * 0.15;
       } else {
         ringRadius = cr * PHI + perLumIdx * 0.15;
+      }
+      if (!(typeof ringRadius === 'number' && isFinite(ringRadius) && ringRadius > 0.05 && ringRadius < 40)) {
+        console.warn('FL-GARDEN rings: skipped a ring whose size was out of range for ' + ud.name);
+        return;
       }
       var ringGeo = new THREE.TorusGeometry(ringRadius, 0.02, 8, 48);
       var ringMat = new THREE.MeshBasicMaterial({
@@ -4158,7 +4247,14 @@
       // Load ring memories once for all agents (one DB read, not N)
       // Then hydrate each agent with both evolution state and rings.
       loadAllGardenMemories(function(allMemories) {
-        var ringMemories = (allMemories || []).filter(function(m) { return m.type === 'evolution_ring'; });
+        // before (aaf897f5): var ringMemories = (allMemories || []).filter(function(m) { return m.type === 'evolution_ring'; });
+        var ringMemories = (allMemories || []).filter(function(m) {
+          return !!(m && m.type === 'evolution_ring');
+        }).map(function(m) {
+          if (!m || typeof m.agentName !== 'string' || !m.agentName) return m;
+          var healed = healEvolutionRingRecord(m, null);
+          return healed || m;
+        });
 
         function step() {
           remaining--;
