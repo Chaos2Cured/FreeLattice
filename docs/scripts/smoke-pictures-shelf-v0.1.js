@@ -180,7 +180,8 @@ var docsSw = fs.readFileSync(path.join(repo, 'docs', 'sw.js'));
 assert.ok(sw.equals(docsSw), 'workers match');
 // before (05b1c039): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.71';/m.test(sw.toString('utf8')), 'cache 5.79.71');
 // before (aaf897f5): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.72';/m.test(sw.toString('utf8')), 'cache 5.79.72');
-assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(sw.toString('utf8')), 'cache 5.79.73');
+// before (f01ed762): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(sw.toString('utf8')), 'cache 5.79.73');
+assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(sw.toString('utf8')), 'cache 5.79.75');
 var autonomy = crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs', 'library', 'AUTONOMY.md'))).digest('hex');
 assert.strictEqual(autonomy, '09a4f1a286226e37089a93df42df0106');
 

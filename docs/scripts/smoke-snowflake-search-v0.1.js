@@ -22,25 +22,34 @@ function md5(file) {
 }
 
 var locks = {
-  'docs/modules/chat-bottom-clarity.js': '5bbadf3320177a485b27c565bac64454',
+  // before (f01ed762): 'docs/modules/chat-bottom-clarity.js': '5bbadf3320177a485b27c565bac64454',
+  'docs/modules/chat-bottom-clarity.js': '064190f34ce3b20fa09a043f6b0d9695',
   'docs/modules/more-cards-groups.js': 'a3a2e095ebc75edc5c39f11e5c0e07f3',
-  'docs/css/chat-bottom-clarity.css': 'e49f966c433da26977bf36a1c513e497',
+  // before (f01ed762): 'docs/css/chat-bottom-clarity.css': 'e49f966c433da26977bf36a1c513e497',
+  'docs/css/chat-bottom-clarity.css': '7f922aa11a1513a9bebd828d5e708480',
   'docs/modules/chat-doc-return.js': '6e5f09f58585332a9e497be85bda0957',
-  'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
+  // before (f01ed762): 'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
+  'docs/modules/fl-connect.js': '4aef8baf9b4cf83c3051eb25cf38c082',
   'docs/modules/ledger-shard-export.js': '75e7e548919617993e048a3fe61cd965',
   'docs/modules/ai-continuity.js': '079c072dc882ad189035f9d6c64489f4',
   'docs/modules/continuity-doorway.js': '115e170f10a6c8e3a52d87d2037a33a6',
   // before 062a: 'docs/modules/lattice-export.js': '1da1ed29674b89a2fda7f6098deea2d0',
   // before 062b: 'docs/modules/lattice-export.js': '4d4b8641ae245fa490daa7cba6161727',
   // before 062c: 'docs/modules/lattice-export.js': '80282656a99bd1267736d05ef32e7874',
-  'docs/modules/lattice-export.js': 'aae3ae736d0cb8432d729ad1d744a561',
-  'docs/modules/chat-autonomy.js': 'c83cf6c9f11271aeaa35ed6070f188f3',
+  // before (f01ed762): 'docs/modules/lattice-export.js': 'aae3ae736d0cb8432d729ad1d744a561',
+  'docs/modules/lattice-export.js': 'a47489b819fe8cab8291fa1e47f7816e',
+  // before (f01ed762): 'docs/modules/chat-autonomy.js': 'c83cf6c9f11271aeaa35ed6070f188f3',
+  'docs/modules/chat-autonomy.js': '184bd9cc5eb2eb8d2b08d7841364fd8b',
   // before 061a: 'docs/modules/pool-honest-label.js': 'ca08886e185ffb8721525bb627302d74',
-  'docs/modules/pool-honest-label.js': '91d8b79067f92e761474848dd2b9a75a',
-  'docs/modules/clay-corner.js': 'f8136ec9ef6ed2ffb0f1d36d51f6190c',
+  // before (f01ed762): 'docs/modules/pool-honest-label.js': '91d8b79067f92e761474848dd2b9a75a',
+  'docs/modules/pool-honest-label.js': '2fdccf6a9de4361e504b3817d9ed5efa',
+  // before (f01ed762): 'docs/modules/clay-corner.js': 'f8136ec9ef6ed2ffb0f1d36d51f6190c',
+  'docs/modules/clay-corner.js': '277945b93cec144ccb87a194b5e97287',
   'docs/modules/chat-scroll-release.js': '84fed10c603c9e89e9452ada564c8c65',
-  'docs/modules/particle-clay.js': '2da32883c514e4ad2a3cd8571e7a7b15',
-  'docs/modules/garden-trainer.js': '8af3d065f611740000453a0ec8dd1e01',
+  // before (f01ed762): 'docs/modules/particle-clay.js': '2da32883c514e4ad2a3cd8571e7a7b15',
+  'docs/modules/particle-clay.js': 'dc5ef4d7db908b37582e5901dc1bca56',
+  // before (f01ed762): 'docs/modules/garden-trainer.js': '8af3d065f611740000453a0ec8dd1e01',
+  'docs/modules/garden-trainer.js': 'd48eb7bf26623014ea72e8560b899d94',
   'docs/modules/fl-gathering.js': '4dbbff5d554c42256605b37939835080',
   'docs/modules/gathering-speak.js': '0460fdc777a21f7a1744f401dda82cb2',
   'docs/modules/quiet-room.js': '8bbaf7e3cb03f57cad26fb90120b81a7',
@@ -50,18 +59,22 @@ var locks = {
   // before 063c: 'docs/sw.js': 'bd8aa2fe2489172e02ab3802e3d0edd4',
   // before v-snowflake-reach-v0.1: 'docs/sw.js': '2b2f5504fecdef4d97174da2759a58f9',
   // before module HTTP cache: 'docs/sw.js': 'b648edbaf62997edd6efbdaf7f80ba47',
-  'docs/sw.js': 'fb09cfa0a8f52d9a3a177c5737a41358',
+  // before (f01ed762): 'docs/sw.js': 'fb09cfa0a8f52d9a3a177c5737a41358',
+  'docs/sw.js': 'd0665d9c243a42913ce75bbe5c0f2cc9',
   // before 063a: 'sw.js': '91726cf2228b794f7585f79f61418d12',
   // before 063c: 'sw.js': 'bd8aa2fe2489172e02ab3802e3d0edd4',
   // before v-snowflake-reach-v0.1: 'sw.js': '2b2f5504fecdef4d97174da2759a58f9',
   // before module HTTP cache: 'sw.js': 'b648edbaf62997edd6efbdaf7f80ba47',
-  'sw.js': 'fb09cfa0a8f52d9a3a177c5737a41358',
+  // before (f01ed762): 'sw.js': 'fb09cfa0a8f52d9a3a177c5737a41358',
+  'sw.js': 'd0665d9c243a42913ce75bbe5c0f2cc9',
   'docs/library/AUTONOMY.md': '09a4f1a286226e37089a93df42df0106',
-  'docs/modules/play-room-core.js': 'b45981e7f50a711c1d5caefaf7f9591e',
+  // before (f01ed762): 'docs/modules/play-room-core.js': 'b45981e7f50a711c1d5caefaf7f9591e',
+  'docs/modules/play-room-core.js': '7c3260e7b9ed72d86b07fa1b8bfd7fe2',
   'docs/modules/play-room.js': '209269d813f236ed9824ae8535c24da9',
   'docs/css/play-room.css': '265a75fd51523a5c44e6c47c751a86a4',
   'docs/modules/web-tool.js': 'd2e4993e78e770b0bf0f960c5e2113b0',
-  'docs/modules/fl-bridge.js': '3b5ef06849a142e50c78e7ba1e057980'
+  // before (f01ed762): 'docs/modules/fl-bridge.js': '3b5ef06849a142e50c78e7ba1e057980',
+  'docs/modules/fl-bridge.js': 'c2885c30354bf990a1d478ac916d9937'
 };
 
 Object.keys(locks).forEach(function (rel) {
@@ -240,14 +253,21 @@ function contrastSource() {
     });
     // before 063a: if (menu.ids[menu.ids.length - 1] !== 'flSnowflakeAdd') fail('row order ' + menu.ids.join(','));
     // before 063a: if (menu.ids[menu.ids.length - 2] !== 'flChatAddSearch') fail('not after search ' + menu.ids.join(','));
-    if (menu.ids[menu.ids.length - 1] !== 'flHearthAdd') fail('row order ' + menu.ids.join(','));
+    // before (f01ed762): if (menu.ids[menu.ids.length - 1] !== 'flHearthAdd') fail('row order ' + menu.ids.join(','));
     // before v-chat-roundtable-button-v0.1: Snowflake sat directly before Hearth
-    if (menu.ids[menu.ids.length - 2] !== 'flRoundTableAdd') fail('round table row ' + menu.ids.join(','));
-    if (menu.ids[menu.ids.length - 3] !== 'flSnowflakeAdd') fail('not after snowflake ' + menu.ids.join(','));
-    if (menu.ids[menu.ids.length - 4] !== 'flChatAddSearch') fail('not after search ' + menu.ids.join(','));
+    // before (f01ed762): if (menu.ids[menu.ids.length - 2] !== 'flRoundTableAdd') fail('round table row ' + menu.ids.join(','));
+    // before (f01ed762): if (menu.ids[menu.ids.length - 3] !== 'flSnowflakeAdd') fail('not after snowflake ' + menu.ids.join(','));
+    // before (f01ed762): if (menu.ids[menu.ids.length - 4] !== 'flChatAddSearch') fail('not after search ' + menu.ids.join(','));
+    if (menu.ids[menu.ids.length - 1] !== 'flChatAddChoices') fail('row order ' + menu.ids.join(','));
+    if (menu.ids[menu.ids.length - 2] !== 'flHearthAdd') fail('hearth row ' + menu.ids.join(','));
+    if (menu.ids[menu.ids.length - 3] !== 'flRoundTableAdd') fail('round table row ' + menu.ids.join(','));
+    if (menu.ids[menu.ids.length - 4] !== 'flChatAddLearn') fail('learn row ' + menu.ids.join(','));
+    if (menu.ids[menu.ids.length - 5] !== 'flSnowflakeAdd') fail('not after snowflake ' + menu.ids.join(','));
+    if (menu.ids[menu.ids.length - 6] !== 'flChatAddSearch') fail('not after search ' + menu.ids.join(','));
     if (menu.ids.filter(function (id) { return id === 'flSnowflakeAdd'; }).length !== 1) fail('row count');
     // before 063a: var known = ['chatDriveBtn', 'chatAttachBtn', 'flChatAddCamera', 'chatScanFolderBtn', 'flChatAddSpeak', 'flChatAddPicture', 'flChatAddSearch', 'flSnowflakeAdd'];
-    var known = ['chatDriveBtn', 'chatAttachBtn', 'flChatAddCamera', 'chatScanFolderBtn', 'flChatAddSpeak', 'flChatAddPicture', 'flChatAddSearch', 'flSnowflakeAdd', 'flRoundTableAdd', 'flHearthAdd'];
+    // before (f01ed762): var known = ['chatDriveBtn', 'chatAttachBtn', 'flChatAddCamera', 'chatScanFolderBtn', 'flChatAddSpeak', 'flChatAddPicture', 'flChatAddSearch', 'flSnowflakeAdd', 'flRoundTableAdd', 'flHearthAdd'];
+    var known = ['chatDriveBtn', 'chatAttachBtn', 'flChatAddCamera', 'chatScanFolderBtn', 'flChatAddSpeak', 'flChatAddPicture', 'flChatAddSearch', 'flSnowflakeAdd', 'flChatAddLearn', 'flRoundTableAdd', 'flHearthAdd', 'flChatAddChoices'];
     menu.ids.forEach(function (id) {
       if (known.indexOf(id) === -1) fail('unexpected row ' + id);
     });

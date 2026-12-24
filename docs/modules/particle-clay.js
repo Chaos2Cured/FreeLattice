@@ -2209,7 +2209,9 @@
     if (doc.getElementById('fl-clay-pill')) {
       var held = doc.getElementById('fl-clay-pill-wrap');
       var heldToggle = doc.getElementById('fl-clay-toggle') || root.__clayToggle;
-      if (held && heldToggle && heldToggle.parentNode !== held) held.appendChild(heldToggle);
+      // before (f01ed762): if (held && heldToggle && heldToggle.parentNode !== held) held.appendChild(heldToggle);
+      var inSettings = heldToggle && heldToggle.closest && heldToggle.closest('#flSettingsChatControls');
+      if (held && heldToggle && heldToggle.parentNode !== held && !inSettings) held.appendChild(heldToggle);
       if (heldToggle) styleComposerToggle(heldToggle);
       foldButtons();
       paintPill();

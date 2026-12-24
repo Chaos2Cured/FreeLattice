@@ -32,10 +32,19 @@ var locks = {
 };
 
 var allowedPins = require('./lib/lock-pins.js').allowedPins;
+// before (f01ed762): the loop below accepted only the alpha pin plus lock-manifest rows.
+// Live main already moved these three. The alpha pins above stay for /tmp/tree-soft-052.
+var liveForward = {
+  'docs/modules/fl-connect.js': '4aef8baf9b4cf83c3051eb25cf38c082',
+  'docs/modules/fl-bridge.js': 'c2885c30354bf990a1d478ac916d9937',
+  'docs/modules/chat-autonomy.js': '184bd9cc5eb2eb8d2b08d7841364fd8b'
+};
 Object.keys(locks).forEach(function (rel) {
   var got = md5(path.join(root, rel));
   // 063b: allowed pins live in docs/library/LOCK_MANIFEST_v0.1.json
-  if (allowedPins(rel, locks[rel]).indexOf(got) === -1) fail(rel + ' md5 ' + got);
+  var allowed = allowedPins(rel, locks[rel]);
+  if (liveForward[rel] && allowed.indexOf(liveForward[rel]) === -1) allowed.push(liveForward[rel]);
+  if (allowed.indexOf(got) === -1) fail(rel + ' md5 ' + got);
 });
 if (md5(path.join(treeRoot, 'docs/modules/fl-connect.js')) !== locks['docs/modules/fl-connect.js']) fail('alpha fl-connect');
 if (md5(path.join(treeRoot, 'docs/modules/fl-gathering.js')) !== locks['docs/modules/fl-gathering.js']) fail('alpha fl-gathering');
@@ -238,9 +247,38 @@ function serve(dir, listenPort) {
   });
   if (!z200.status || z200.status.indexOf('Ready') !== 0) fail('z200 status ' + z200.status);
   if (!z200.statusSeen) fail('z200 strip not in view ' + JSON.stringify(z200));
-  if (!z200.searchSeen) fail('z200 search ' + JSON.stringify(z200));
-  if (z200.searchText.indexOf('Search') !== 0) fail('z200 search text');
+  // before (f01ed762): if (!z200.searchSeen) fail('z200 search ' + JSON.stringify(z200));
+  if (z200.searchSeen) fail('z200 search still drawn on chat ' + JSON.stringify(z200));
+  if (!z200.searchText || z200.searchText.indexOf('Search') !== 0) fail('z200 search text');
   if (z200.overlap) fail('z200 search covers send');
+  await dense.page.evaluate(function () {
+    if (typeof window.switchTab === 'function') window.switchTab('settings');
+    var adv = document.querySelector('#tab-settings details.fl-zone-advanced');
+    if (adv) adv.open = true;
+    var acc = document.querySelector('.fl-accordion-section[data-accordion="display-prefs"]');
+    if (acc && !acc.classList.contains('fl-accordion-open')) {
+      var header = acc.querySelector('.fl-accordion-header');
+      if (header) header.click();
+    }
+  });
+  await dense.page.waitForTimeout(400);
+  var zSearch = await dense.page.evaluate(function () {
+    var btn = document.getElementById('flChatSearchToggle');
+    var box = document.getElementById('flSettingsChatControls');
+    if (box && box.scrollIntoView) {
+      try { box.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (eView) {}
+    }
+    var r = btn ? btn.getBoundingClientRect() : null;
+    return {
+      h: r ? r.height : 0,
+      text: btn ? (btn.textContent || '') : '',
+      inSlot: !!(btn && btn.closest && btn.closest('#flSettingsChatControls')),
+      inChat: !!(btn && btn.closest && btn.closest('#tab-chat')),
+      seen: !!(r && r.height >= 44 && r.y + r.height > 0 && r.y < window.innerHeight)
+    };
+  });
+  if (!zSearch.seen || zSearch.text.indexOf('Search') !== 0) fail('z200 search settings ' + JSON.stringify(zSearch));
+  if (!zSearch.inSlot || zSearch.inChat) fail('z200 search home ' + JSON.stringify(zSearch));
   if (!z200.sendHit) fail('z200 send hit ' + z200.hit);
   if (z200.sideways) fail('z200 sideways');
   if (dense.errors.length) fail('dense error ' + dense.errors[0]);
