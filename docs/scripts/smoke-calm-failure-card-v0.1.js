@@ -253,8 +253,10 @@ function details(ctx) {
   assert.strictEqual(sw, swDocs, 'both workers are byte-identical');
   // before (aaf897f5): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.72';/m.test(sw), 'root cache is freelattice-v5.79.72');
   // before (aaf897f5): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.72';/m.test(swDocs), 'docs cache is freelattice-v5.79.72');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(sw), 'root cache is freelattice-v5.79.73');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(swDocs), 'docs cache is freelattice-v5.79.73');
+  // before (f01ed762): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(sw), 'root cache is freelattice-v5.79.73');
+  // before (f01ed762): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(swDocs), 'docs cache is freelattice-v5.79.73');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(sw), 'root cache is freelattice-v5.79.75');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(swDocs), 'docs cache is freelattice-v5.79.75');
   assert.ok(sw.indexOf("// before (05b1c039): const CACHE_NAME = 'freelattice-v5.79.71';") !== -1, 'old cache line stays');
   assert.strictEqual(md5('docs/library/AUTONOMY.md'), '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
 

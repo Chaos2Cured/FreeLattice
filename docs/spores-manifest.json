@@ -54,6 +54,11 @@
      "sri": "sha256-6NX2JI5YibMYGwtBygeohNOZMFCsbUyED3HByd8X5uQ=",
      "bytes": 19785
     },
+    "modules/chat-controls-settings.js": {
+     "sha256": "3017861ecfa7ab845fe85c5f66faa50c2b76fd98591dfe8306958e173a05d58d",
+     "sri": "sha256-MBeGHs+nq4Rf6FxfZvqlDCt2/ZhZHf6DBpWOFzoF1Y0=",
+     "bytes": 12945
+    },
     "modules/chat-doc-return.js": {
      "sha256": "23454f932d7204668d3bdef1b8ab217908105fb3e47077e3317a43a6578327ff",
      "sri": "sha256-I0VPky1yBGaNO97xuKsheQgQX7PkcHfjMXpDpleDJ/8=",
@@ -325,9 +330,9 @@
      "bytes": 7758
     },
     "modules/particle-clay.js": {
-     "sha256": "acba30fbb0acbb95ca130570e12133c19a31e122072e682c63cfcb72818619a8",
-     "sri": "sha256-rLow+7Csu5XKEwVw4SEzwZox4SIHLmgsY8/LcoGGGag=",
-     "bytes": 95950
+     "sha256": "1f4cdccdf60348d3bb136a82fed0fe2cbbd8dac48214e8ccae684b44f363ac5d",
+     "sri": "sha256-H0zczfYDSNO7E2qC/tD+LLvY2sSCFOjMrmhLRPNjrF0=",
+     "bytes": 96187
     },
     "modules/phone-swarm.js": {
      "sha256": "731859922e028b7f235b67c7684ca1cae81652680c6130e2c5352adc9d9af61b",
@@ -400,9 +405,9 @@
      "bytes": 200269
     },
     "modules/snowflake-search.js": {
-     "sha256": "abe0970300e069f2c9260d55be712ce006a3cd484003b455b6f5388677859a11",
-     "sri": "sha256-q+CXAwDgafLJJg1VvnEs4AajzUhAA7RVtvU4hneFmhE=",
-     "bytes": 30934
+     "sha256": "4db727e91398d7c85e9315d77d3c95c1c95f45e2959c6e135c7172582ef65fc0",
+     "sri": "sha256-Tbcn6ROY18hekxXXfTyVwclfReKVnG4TXHFyWC72X8A=",
+     "bytes": 31463
     },
     "modules/style-ledger.js": {
      "sha256": "fe9e9e963ac5b8f6e2f28d90e5b865d8d2544625e2380d6b8c58dee662ceba5a",

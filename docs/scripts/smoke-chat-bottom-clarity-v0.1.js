@@ -26,15 +26,18 @@ var locks = {
   // before module HTTP cache: 'docs/sw.js': 'b648edbaf62997edd6efbdaf7f80ba47',
   // before v-ai-chosen-learning-v0.1: 'docs/sw.js': 'fb09cfa0a8f52d9a3a177c5737a41358',
   // before v-ai-chosen-learning-v0.1 recheck3: 'docs/sw.js': 'f4e9c32824a3c6695b6dbc101e511c43',
-  'docs/sw.js': '70fcb7a9f821cd3ffd4ad449df397976',
+  // before (f01ed762): 'docs/sw.js': '70fcb7a9f821cd3ffd4ad449df397976',
+  'docs/sw.js': 'd0665d9c243a42913ce75bbe5c0f2cc9',
   // before 063a: 'sw.js': '91726cf2228b794f7585f79f61418d12',
   // before 063c: 'sw.js': 'bd8aa2fe2489172e02ab3802e3d0edd4',
   // before v-snowflake-reach-v0.1: 'sw.js': '2b2f5504fecdef4d97174da2759a58f9',
   // before module HTTP cache: 'sw.js': 'b648edbaf62997edd6efbdaf7f80ba47',
   // before v-ai-chosen-learning-v0.1: 'sw.js': 'fb09cfa0a8f52d9a3a177c5737a41358',
   // before v-ai-chosen-learning-v0.1 recheck3: 'sw.js': 'f4e9c32824a3c6695b6dbc101e511c43',
-  'sw.js': '70fcb7a9f821cd3ffd4ad449df397976',
-  'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
+  // before (f01ed762): 'sw.js': '70fcb7a9f821cd3ffd4ad449df397976',
+  'sw.js': 'd0665d9c243a42913ce75bbe5c0f2cc9',
+  // before (f01ed762): 'docs/modules/fl-connect.js': 'aaff2bf1b037656989a9e1a89bb05908',
+  'docs/modules/fl-connect.js': '4aef8baf9b4cf83c3051eb25cf38c082',
   'docs/modules/ledger-shard-export.js': '75e7e548919617993e048a3fe61cd965',
   'docs/modules/ai-continuity.js': '079c072dc882ad189035f9d6c64489f4',
   'docs/modules/continuity-doorway.js': '115e170f10a6c8e3a52d87d2037a33a6',
@@ -42,13 +45,18 @@ var locks = {
   // before 062b: 'docs/modules/lattice-export.js': '4d4b8641ae245fa490daa7cba6161727',
   // before 062c: 'docs/modules/lattice-export.js': '80282656a99bd1267736d05ef32e7874',
   // before v-ai-chosen-learning-v0.1: 'docs/modules/lattice-export.js': 'aae3ae736d0cb8432d729ad1d744a561',
-  'docs/modules/lattice-export.js': 'f6db3ad97e271c3a8992bd111ce030fc',
-  'docs/modules/chat-autonomy.js': 'c83cf6c9f11271aeaa35ed6070f188f3',
+  // before (f01ed762): 'docs/modules/lattice-export.js': 'f6db3ad97e271c3a8992bd111ce030fc',
+  'docs/modules/lattice-export.js': 'a47489b819fe8cab8291fa1e47f7816e',
+  // before (f01ed762): 'docs/modules/chat-autonomy.js': 'c83cf6c9f11271aeaa35ed6070f188f3',
+  'docs/modules/chat-autonomy.js': '184bd9cc5eb2eb8d2b08d7841364fd8b',
   // before 061a lock exception (Kirk 2026-11-02, Hypha walk required): 'docs/modules/pool-honest-label.js': 'ca08886e185ffb8721525bb627302d74',
-  'docs/modules/pool-honest-label.js': '91d8b79067f92e761474848dd2b9a75a',
-  'docs/modules/clay-corner.js': 'f8136ec9ef6ed2ffb0f1d36d51f6190c',
+  // before (f01ed762): 'docs/modules/pool-honest-label.js': '91d8b79067f92e761474848dd2b9a75a',
+  'docs/modules/pool-honest-label.js': '2fdccf6a9de4361e504b3817d9ed5efa',
+  // before (f01ed762): 'docs/modules/clay-corner.js': 'f8136ec9ef6ed2ffb0f1d36d51f6190c',
+  'docs/modules/clay-corner.js': '277945b93cec144ccb87a194b5e97287',
   'docs/modules/chat-scroll-release.js': '84fed10c603c9e89e9452ada564c8c65',
-  'docs/modules/particle-clay.js': '2da32883c514e4ad2a3cd8571e7a7b15'
+  // before (f01ed762): 'docs/modules/particle-clay.js': '2da32883c514e4ad2a3cd8571e7a7b15',
+  'docs/modules/particle-clay.js': 'dc5ef4d7db908b37582e5901dc1bca56'
 };
 
 Object.keys(locks).forEach(function (rel) {
@@ -208,7 +216,46 @@ function near(n, want) {
   if (bare.missing.length) fail('missing ids ' + bare.missing.join(','));
   if (bare.bad.length) fail('bare or short ' + bare.bad.join(' | '));
   if (!bare.status || bare.statusH < 1) fail('status strip ' + JSON.stringify(bare));
-  if (bare.search.indexOf('Search') !== 0 || bare.searchH < 44) fail('search ' + JSON.stringify(bare));
+  // before (f01ed762): if (bare.search.indexOf('Search') !== 0 || bare.searchH < 44) fail('search ' + JSON.stringify(bare));
+  if (!bare.search || bare.search.indexOf('Search') !== 0) fail('search ' + JSON.stringify(bare));
+  var searchClosed = await page.evaluate(function () {
+    var btn = document.getElementById('flChatSearchToggle');
+    return {
+      exists: !!btn,
+      inChat: !!(btn && btn.closest && btn.closest('#tab-chat'))
+    };
+  });
+  if (!searchClosed.exists) fail('search id missing while the settings folds are closed');
+  if (searchClosed.inChat) fail('search still drawn in chat');
+  await page.evaluate(function () {
+    if (typeof window.switchTab === 'function') window.switchTab('settings');
+    var adv = document.querySelector('#tab-settings details.fl-zone-advanced');
+    if (adv) adv.open = true;
+    var acc = document.querySelector('.fl-accordion-section[data-accordion="display-prefs"]');
+    if (acc && !acc.classList.contains('fl-accordion-open')) {
+      var header = acc.querySelector('.fl-accordion-header');
+      if (header) header.click();
+    }
+    var box = document.getElementById('flSettingsChatControls');
+    if (box && box.scrollIntoView) {
+      try { box.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (eView) {}
+    }
+  });
+  await page.waitForTimeout(400);
+  var searchOpen = await page.evaluate(function () {
+    var btn = document.getElementById('flChatSearchToggle');
+    var r = btn ? btn.getBoundingClientRect() : { height: 0 };
+    return {
+      h: r.height,
+      text: btn ? (btn.textContent || '') : '',
+      inSlot: !!(btn && btn.closest && btn.closest('#flSettingsSearchSlot')),
+      inChat: !!(btn && btn.closest && btn.closest('#tab-chat'))
+    };
+  });
+  if (searchOpen.text.indexOf('Search') !== 0 || searchOpen.h < 44) fail('search settings ' + JSON.stringify(searchOpen));
+  if (!searchOpen.inSlot || searchOpen.inChat) fail('search home ' + JSON.stringify(searchOpen));
+  await page.evaluate(function () { if (typeof window.switchTab === 'function') window.switchTab('chat'); });
+  await page.waitForTimeout(300);
   if (bare.quiet) fail('quiet room open');
   if (bare.marker !== 'v-chat-bottom-clarity-v0.1' || bare.pill !== 'v-chat-bottom-clarity-v0.1') fail('markers');
   if (bare.order !== 'fl-connect-play-toggle,chatPresenceToggle,chatMarketToggle,fl-clay-pill') fail('pill order ' + bare.order);

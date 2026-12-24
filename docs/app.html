@@ -17010,6 +17010,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
             <button id="sendBtn" onclick="sendMessage()">Send &#10022;</button>
           </div>
           <!-- v-ai-chosen-learning-v0.1: per-chat "Don't learn from this chat" (learn-choice.js renders it). Only this chat. -->
+          <!-- before (f01ed762): #flLearnChatSwitch sat here, under the composer. It now lives in Settings > Advanced > Voice > Chat controls. -->
           <div id="flLearnChatSwitch" class="fl-learn-chat-switch" style="padding:4px 8px"></div>
           <script>window.flLearnChatId = function () { try { return (state && state.currentConversationId) || ''; } catch (e) { return ''; } };</script>
           <!-- v-chat-scroll-release-v0.1: calls the existing update check. No new update code. -->
@@ -18610,6 +18611,14 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       </label>
     </div>
     <div class="hint" id="flMuteMindTonesHint" style="margin-bottom: 16px;">Silence clay and mind tones on this device only. Does not change what a mind makes.</div>
+
+    <!-- chat controls moved from Chat to Settings, v0.1: the same nodes, moved here by modules/chat-controls-settings.js -->
+    <div class="fl-settings-chat-controls" id="flSettingsChatControls">
+      <div class="section-title" style="font-size:0.95rem;margin:8px 0 10px;">Chat controls</div>
+      <div class="toggle-row fl-settings-chat-row" id="flSettingsSearchSlot"><span class="toggle-label">Web search from chat</span></div>
+      <div class="toggle-row fl-settings-chat-row" id="flSettingsClaySlot"><span class="toggle-label">Clay: let the mind shape light here</span></div>
+      <div class="fl-settings-chat-row" id="flSettingsLearnSlot"></div>
+    </div>
 
     <!-- Voice Selection -->
     <div class="form-group" style="margin-bottom: 16px;">
@@ -73116,6 +73125,7 @@ document.addEventListener('click', function(e) {
 <script src="modules/snowflake-core.js" defer></script><!-- v-snowflake-search-v0.1 -->
 <script src="modules/snowflake-search.js" defer></script><!-- v-snowflake-search-v0.1 -->
 <script src="modules/learn-choice.js" defer></script><!-- v-ai-chosen-learning-v0.1 -->
+<script src="modules/chat-controls-settings.js" defer></script>
 <script src="modules/training-tab.js" defer></script><!-- v-training-tab-v0.1 -->
 <script>
 // v-training-tab-v0.1 (Kirk t1332u): deep links. app.html#training (or ?tab=training) opens Training; the older

@@ -133,9 +133,12 @@ assert('version.json has version', !!versionJson.version, versionJson.version);
 // before (924e839f): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.73.
 // before (924e839f): assert('shown version stays 5.79.45 while live cache is 5.79.73',
 // before (924e839f):   flVersion === '5.79.45' && swVersion === '5.79.73',
-// Shown version stays 5.79.45. Live cache is freelattice-v5.79.74.
-assert('shown version stays 5.79.45 while live cache is 5.79.74',
-  flVersion === '5.79.45' && swVersion === '5.79.74',
+// before (f01ed762): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.74.
+// before (f01ed762): assert('shown version stays 5.79.45 while live cache is 5.79.74',
+// before (f01ed762):   flVersion === '5.79.45' && swVersion === '5.79.74',
+// Shown version stays 5.79.45. Live cache is freelattice-v5.79.75.
+assert('shown version stays 5.79.45 while live cache is 5.79.75',
+  flVersion === '5.79.45' && swVersion === '5.79.75',
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -198,6 +201,16 @@ assert('mute tones settings smoke exists', fs.existsSync(path.join(docsDir, 'scr
 (function () {
   var r = require('child_process').spawnSync('node', [path.join(docsDir, 'scripts/smoke-mute-tones-settings-v0.1.js')], { encoding: 'utf8', timeout: 180000 });
   assert('mute tones settings smoke passes (SMOKE_OK mute tones settings v0.1)', r.status === 0 && /SMOKE_OK mute tones settings v0\.1/.test(r.stdout || ''), (r.stderr || r.stdout || '').slice(0, 500));
+})();
+assert('chat controls settings smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-controls-settings-v0.1.js')));
+(function () {
+  var r = require('child_process').spawnSync('node', [path.join(docsDir, 'scripts/smoke-chat-controls-settings-v0.1.js')], { encoding: 'utf8', timeout: 180000 });
+  assert('chat controls settings smoke passes (SMOKE_OK chat controls settings v0.1)', r.status === 0 && /SMOKE_OK chat controls settings v0\.1/.test(r.stdout || ''), (r.stderr || r.stdout || '').slice(0, 500));
+})();
+assert('chat keep list smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-keep-list-v0.1.js')));
+(function () {
+  var r = require('child_process').spawnSync('node', [path.join(docsDir, 'scripts/smoke-chat-keep-list-v0.1.js')], { encoding: 'utf8', timeout: 180000 });
+  assert('chat keep list smoke passes (SMOKE_OK chat keep list v0.1)', r.status === 0 && /SMOKE_OK chat keep list v0\.1/.test(r.stdout || ''), (r.stderr || r.stdout || '').slice(0, 500));
 })();
 assert('chat polish smoke exists', fs.existsSync(path.join(docsDir, 'scripts/smoke-chat-polish-v0.1.js')));
 (function () {
@@ -4133,8 +4146,10 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (aaf897f5):   flVersion === '5.79.45' && swDocsVer === '5.79.72',
   // before (924e839f): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.73',
   // before (924e839f):   flVersion === '5.79.45' && swDocsVer === '5.79.73',
-  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.74',
-    flVersion === '5.79.45' && swDocsVer === '5.79.74',
+  // before (f01ed762): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.74',
+  // before (f01ed762):   flVersion === '5.79.45' && swDocsVer === '5.79.74',
+  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.75',
+    flVersion === '5.79.45' && swDocsVer === '5.79.75',
     flVersion + ' vs ' + swDocsVer);
   // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
   // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
@@ -4182,8 +4197,10 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (aaf897f5):   flVersion === '5.79.45' && swRootVer === '5.79.72',
   // before (924e839f): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.73',
   // before (924e839f):   flVersion === '5.79.45' && swRootVer === '5.79.73',
-  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.74',
-    flVersion === '5.79.45' && swRootVer === '5.79.74',
+  // before (f01ed762): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.74',
+  // before (f01ed762):   flVersion === '5.79.45' && swRootVer === '5.79.74',
+  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.75',
+    flVersion === '5.79.45' && swRootVer === '5.79.75',
     flVersion + ' vs ' + swRootVer);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,

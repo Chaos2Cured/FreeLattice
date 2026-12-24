@@ -158,9 +158,17 @@
         }
       });
     }
-    if (snow && snow.parentNode === menu) {
-      if (snow.nextSibling !== b) {
-        if (snow.nextSibling) menu.insertBefore(b, snow.nextSibling);
+    // before (f01ed762): if (snow && snow.parentNode === menu) {
+    // before (f01ed762):   if (snow.nextSibling !== b) {
+    // before (f01ed762):     if (snow.nextSibling) menu.insertBefore(b, snow.nextSibling);
+    // before (f01ed762):     else menu.appendChild(b);
+    // before (f01ed762):   }
+    // before (f01ed762): } else if (b.parentNode !== menu) menu.appendChild(b);
+    var anchor = snow;
+    if (anchor && anchor.nextSibling && anchor.nextSibling.id === 'flChatAddLearn') anchor = anchor.nextSibling;
+    if (anchor && anchor.parentNode === menu) {
+      if (anchor.nextSibling !== b) {
+        if (anchor.nextSibling) menu.insertBefore(b, anchor.nextSibling);
         else menu.appendChild(b);
       }
     } else if (b.parentNode !== menu) menu.appendChild(b);

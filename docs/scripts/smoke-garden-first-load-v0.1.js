@@ -30,7 +30,8 @@ var swDocs = read('docs/sw.js');
 if (!sw.equals(swDocs)) fail('workers differ');
 var swText = sw.toString('utf8');
 // before (924e839f): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(swText)) fail('live cache is not freelattice-v5.79.73');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.74';/m.test(swText)) fail('live cache is not freelattice-v5.79.74');
+// before (f01ed762): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.74';/m.test(swText)) fail('live cache is not freelattice-v5.79.74');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(swText)) fail('live cache is not freelattice-v5.79.75');
 [
   './lib/three.min.js',
   './lib/CopyShader.js',
