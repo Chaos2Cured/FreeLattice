@@ -613,7 +613,8 @@ Promise.resolve(pic.picture).then(function (result) {
           if (kids[ci] && kids[ci].textContent === 'Pause') cornerPause = kids[ci];
         }
         assert.ok(!cornerPause, 'the corner Pause button is gone');
-        assert.ok(cornerMute && cornerMute.parentNode === corner, 'the corner mute remains');
+        // before (924e839f): assert.ok(cornerMute && cornerMute.parentNode === corner, 'the corner mute remains');
+        assert.ok(!cornerMute, 'the corner mute has moved to Settings');
 
         console.log('SMOKE_OK clay-voice-brush-1 tests passed');
       });

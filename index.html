@@ -18602,6 +18602,15 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     </div>
     <div class="hint" style="margin-bottom: 16px;">When enabled, every AI response will be read aloud automatically.</div>
 
+    <div class="toggle-row" id="flMuteMindTonesRow">
+      <span class="toggle-label" id="flMuteMindTonesLabel">Mute mind tones</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="flMuteMindTonesToggle" onchange="handleMuteMindTonesToggle()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="hint" id="flMuteMindTonesHint" style="margin-bottom: 16px;">Silence clay and mind tones on this device only. Does not change what a mind makes.</div>
+
     <!-- Voice Selection -->
     <div class="form-group" style="margin-bottom: 16px;">
       <label for="voiceSelect">Voice</label>
@@ -28396,6 +28405,7 @@ function switchTab(tabId) {
     }
   });
   try {
+    if (tabId === 'settings' && typeof syncMuteMindTonesToggle === 'function') syncMuteMindTonesToggle();
     if (tabId === 'roundtable') {
       if (typeof flNamesRoundTableLine === 'function') flNamesRoundTableLine();
       if (typeof flNamesApplyRoundTableSeats === 'function') flNamesApplyRoundTableSeats();
@@ -44360,6 +44370,39 @@ function handleAutoSpeakToggle() {
   label.classList.toggle('active', state.voiceAutoSpeak);
 }
 
+function flMuteMindTonesOn() {
+  try {
+    if (window.FLClayVoice && typeof window.FLClayVoice.isMuted === 'function') {
+      return !!window.FLClayVoice.isMuted();
+    }
+  } catch (eRead) {}
+  try {
+    return window.localStorage.getItem('fl_clay_voice_mute') === 'yes';
+  } catch (eStore) {}
+  return false;
+}
+
+function syncMuteMindTonesToggle() {
+  var box = document.getElementById('flMuteMindTonesToggle');
+  if (!box) return;
+  box.checked = flMuteMindTonesOn();
+}
+
+function handleMuteMindTonesToggle() {
+  var box = document.getElementById('flMuteMindTonesToggle');
+  if (!box) return;
+  var on = !!box.checked;
+  try {
+    if (window.FLClayVoice && typeof window.FLClayVoice.setMute === 'function') {
+      window.FLClayVoice.setMute(on);
+      return;
+    }
+  } catch (eSet) {}
+  try {
+    window.localStorage.setItem('fl_clay_voice_mute', on ? 'yes' : 'no');
+  } catch (eWrite) {}
+}
+
 function handleVoiceChange() {
   state.voiceSelectedVoice = document.getElementById('voiceSelect').value;
   localStorage.setItem('fl_voiceSelectedVoice', state.voiceSelectedVoice);
@@ -44398,6 +44441,7 @@ function loadVoiceSettings() {
     const rateVal = document.getElementById('voiceRateValue');
     if (rateVal) rateVal.textContent = state.voiceSpeechRate.toFixed(1) + 'x';
   }
+  try { syncMuteMindTonesToggle(); } catch (eMuteLoad) {}
 }
 
 // ============================================

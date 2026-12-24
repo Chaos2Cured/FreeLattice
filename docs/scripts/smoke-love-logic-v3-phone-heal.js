@@ -142,9 +142,28 @@ try {
       // before (aab70106): .replace("const CACHE_NAME = 'freelattice-v5.79.70';", "const CACHE_NAME = 'freelattice-v5.79.69';");
       // before (05b1c039): .replace("// before (aab70106): const CACHE_NAME = 'freelattice-v5.79.70';\n", '')
       // before (05b1c039): .replace("const CACHE_NAME = 'freelattice-v5.79.71';", "const CACHE_NAME = 'freelattice-v5.79.70';");
-      .replace("// before (05b1c039): const CACHE_NAME = 'freelattice-v5.79.71';\n", '')
-      .replace("const CACHE_NAME = 'freelattice-v5.79.72';", "const CACHE_NAME = 'freelattice-v5.79.71';");
-    return folded === mainText;
+      // before (924e839f): .replace("// before (05b1c039): const CACHE_NAME = 'freelattice-v5.79.71';\n", '')
+      // before (924e839f): .replace("const CACHE_NAME = 'freelattice-v5.79.72';", "const CACHE_NAME = 'freelattice-v5.79.71';");
+      .replace("// before (924e839f): const CACHE_NAME = 'freelattice-v5.79.73';\n", '')
+      .replace("const CACHE_NAME = 'freelattice-v5.79.74';", "const CACHE_NAME = 'freelattice-v5.79.73';");
+    var gardenPrecache = [
+      "  './lib/three.min.js',\n",
+      "  './lib/CopyShader.js',\n",
+      "  './lib/LuminosityHighPassShader.js',\n",
+      "  './lib/EffectComposer.js',\n",
+      "  './lib/ShaderPass.js',\n",
+      "  './lib/RenderPass.js',\n",
+      "  './lib/UnrealBloomPass.js',\n",
+      "  './lib/OrbitControls.js',\n"
+    ];
+    function dropGardenPrecache(text) {
+      var out = text;
+      var i;
+      for (i = 0; i < gardenPrecache.length; i++) out = out.split(gardenPrecache[i]).join('');
+      return out;
+    }
+    // before (924e839f): return folded === mainText;
+    return dropGardenPrecache(folded) === dropGardenPrecache(mainText);
   }
   if (changed.includes('sw.js') || changed.includes('docs/sw.js')) {
     // before (91ddf202): assert.ok(..., 'sw.js differs from main only by cache freelattice-v5.79.50');
@@ -168,7 +187,8 @@ try {
     // before (5747c486): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.69');
     // before (aab70106): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.70');
     // before (05b1c039): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.71');
-    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.72');
+    // before (924e839f): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.72');
+    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.74 and the eight garden precache lines');
   }
   // before (ce862a77): assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
   // The lock stays on when a Love Logic page or module is in the diff.

@@ -72,8 +72,11 @@ ok(corner.indexOf('border-radius:22px') !== -1 && corner.indexOf('rgba(10,14,26,
 ok(corner.indexOf('var(--accent, #d4a017)') !== -1 && corner.indexOf('border-style:solid') !== -1, 'pill uses a solid gold border');
 ok(corner.indexOf('#fl-clay-corner button{display:block;width:100%;min-height:44px;min-width:44px;box-sizing:border-box;margin:4px 0 0;}') !== -1, 'shared button rule is unchanged so Mute is not restyled');
 ok(corner.indexOf('#fl-clay-corner-mute{') === -1, 'no mute-only restyle rule');
-ok(corner.indexOf("muteBtn.id = 'fl-clay-corner-mute'") !== -1, 'mute id stays');
-ok(/if \(muteBtn\) muteBtn\.style\.display = on \? 'block' : 'none';/.test(corner), 'paintChrome still toggles mute display');
+// before (924e839f): ok(corner.indexOf("muteBtn.id = 'fl-clay-corner-mute'") !== -1, 'mute id stays');
+ok(stripComments(corner).indexOf("muteBtn.id = 'fl-clay-corner-mute'") === -1, 'corner mute id is not live');
+ok(/before \(924e839f\)[\s\S]{0,900}muteBtn\.id = 'fl-clay-corner-mute'/.test(corner), 'old mute id stays as a before comment');
+// before (924e839f): ok(/if \(muteBtn\) muteBtn\.style\.display = on \? 'block' : 'none';/.test(corner), 'paintChrome still toggles mute display');
+ok(stripComments(corner).indexOf('if (muteBtn) muteBtn.style.display') === -1, 'paintChrome no longer toggles a corner mute');
 var live = stripComments(corner);
 ok(live.indexOf("box.style.top = '72px'") === -1 && live.indexOf('top:72px') === -1, 'no live top:72px fallback');
 ok(/before \(77beee8a\)[\s\S]{0,500}box\.style\.top = '72px'/.test(corner), 'old top:72px fallback remains only as a before comment');

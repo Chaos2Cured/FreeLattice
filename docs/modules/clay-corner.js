@@ -30,7 +30,7 @@
   var canvas = null;
   var yesBtn = null;
   // before (199de1b6): var pauseBtn = null;
-  var muteBtn = null;
+  // before (924e839f): var muteBtn = null;
   var lastForm = 'seed';
   var lastMood = '';
   var ctxPage = { page: '', kind: '', title: '' };
@@ -130,7 +130,7 @@
     if (canvas) canvas.style.display = on ? 'block' : 'none';
     if (yesBtn) yesBtn.style.display = on ? 'none' : 'block';
     // before (199de1b6): if (pauseBtn) pauseBtn.style.display = on ? 'block' : 'none';
-    if (muteBtn) muteBtn.style.display = on ? 'block' : 'none';
+    // before (924e839f): if (muteBtn) muteBtn.style.display = on ? 'block' : 'none';
     try {
       if (root.FLClayVoice && typeof root.FLClayVoice.paintMuteButtons === 'function') {
         root.FLClayVoice.paintMuteButtons();
@@ -407,21 +407,21 @@
     yesBtn.style.minHeight = '44px';
     // before (099323d4): pauseBtn = el('button', 'Pause'); pauseBtn.type = 'button'; pauseBtn.style.minHeight = '44px'; its click called pause(), which calls setOn(false).
     yesBtn.addEventListener('click', function () { setOn(true); });
-    muteBtn = el('button', 'Mute tones');
-    muteBtn.type = 'button';
-    muteBtn.id = 'fl-clay-corner-mute';
-    muteBtn.style.minHeight = '44px';
-    try {
-      if (root.FLClayVoice && typeof root.FLClayVoice.bindMuteButton === 'function') {
-        root.FLClayVoice.bindMuteButton(muteBtn);
-      } else {
-        muteBtn.setAttribute('title', 'Mute or unmute tones on this device only. This does not change what the mind made.');
-        muteBtn.setAttribute('aria-label', 'Mute or unmute tones on this device only. This does not change what the mind made.');
-      }
-    } catch (eMuteBind) {}
+    // before (924e839f): muteBtn = el('button', 'Mute tones');
+    // before (924e839f): muteBtn.type = 'button';
+    // before (924e839f): muteBtn.id = 'fl-clay-corner-mute';
+    // before (924e839f): muteBtn.style.minHeight = '44px';
+    // before (924e839f): try {
+    // before (924e839f):   if (root.FLClayVoice && typeof root.FLClayVoice.bindMuteButton === 'function') {
+    // before (924e839f):     root.FLClayVoice.bindMuteButton(muteBtn);
+    // before (924e839f):   } else {
+    // before (924e839f):     muteBtn.setAttribute('title', 'Mute or unmute tones on this device only. This does not change what the mind made.');
+    // before (924e839f):     muteBtn.setAttribute('aria-label', 'Mute or unmute tones on this device only. This does not change what the mind made.');
+    // before (924e839f):   }
+    // before (924e839f): } catch (eMuteBind) {}
     box.appendChild(canvas);
     box.appendChild(yesBtn);
-    box.appendChild(muteBtn);
+    // before (924e839f): box.appendChild(muteBtn);
     doc.body.appendChild(box);
     paintChrome();
     return box;
