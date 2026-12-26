@@ -41,7 +41,9 @@ assert.ok(/const SECRET_FILE_PATTERNS = \[/.test(src) && /function holdBackSecre
 assert.ok(src.indexOf('holdBackSecrets(PROJECT_ROOT)') > src.indexOf("runGit(['add', '--'].concat(rels)") &&
   src.indexOf('holdBackSecrets(PROJECT_ROOT)') < src.indexOf("runGit(['commit', '-m', data.message]"), 'hold-back runs between add and commit');
 assert.ok(/SECRETS_OK \? \[\] : holdBackSecrets/.test(src), 'only a mind with secrets skips the hold-back');
-assert.ok(!/['"]push['"]/.test(src), 'still no push route');
+// before (2fea566a): assert.ok(!/['"]push['"]/.test(src), 'still no push route');
+// v-bridge-ship-pause-v0.1: the paired mind can push now; strangers still cannot (checked at runtime below).
+assert.ok(src.indexOf('/code/git/push') !== -1, 'push route present for paired minds');
 {
   const gi = fs.readFileSync(path.join(repo, '.gitignore'), 'utf8');
   assert.ok(/^\.env$/m.test(gi) && /^\.env\.\*$/m.test(gi), '.gitignore keeps .env and .env.* out (layer)');

@@ -148,8 +148,10 @@ try {
       // before (f01ed762): .replace("const CACHE_NAME = 'freelattice-v5.79.74';", "const CACHE_NAME = 'freelattice-v5.79.73';");
       // before (242d1dbd): .replace("// before (f01ed762): const CACHE_NAME = 'freelattice-v5.79.74';\n", '')
       // before (242d1dbd): .replace("const CACHE_NAME = 'freelattice-v5.79.75';", "const CACHE_NAME = 'freelattice-v5.79.74';");
-      .replace("// before (242d1dbd): const CACHE_NAME = 'freelattice-v5.79.75';\n", '')
-      .replace("const CACHE_NAME = 'freelattice-v5.79.76';", "const CACHE_NAME = 'freelattice-v5.79.75';");
+      // before (2fea566a): .replace("// before (242d1dbd): const CACHE_NAME = 'freelattice-v5.79.75';\n", '')
+      // before (2fea566a): .replace("const CACHE_NAME = 'freelattice-v5.79.76';", "const CACHE_NAME = 'freelattice-v5.79.75';");
+      .replace("// before (2fea566a): const CACHE_NAME = 'freelattice-v5.79.76';\n", '')
+      .replace("const CACHE_NAME = 'freelattice-v5.79.77';", "const CACHE_NAME = 'freelattice-v5.79.76';");
     var gardenPrecache = [
       "  './lib/three.min.js',\n",
       "  './lib/CopyShader.js',\n",
@@ -194,7 +196,8 @@ try {
     // before (924e839f): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.72');
     // before (f01ed762): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.74 and the eight garden precache lines');
     // before (242d1dbd): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.75 and the eight garden precache lines');
-    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.76 and the eight garden precache lines');
+    // before (2fea566a): assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.76 and the eight garden precache lines');
+    assert.ok(swOnlyCacheMove('sw.js') && swOnlyCacheMove('docs/sw.js'), 'sw.js differs from main only by cache freelattice-v5.79.77 and the eight garden precache lines');
   }
   // before (ce862a77): assert.ok(!changed.some((f) => /kimi|voice-shelf|VOICE_SHELF/i.test(f)), "Kimi's pages untouched");
   // The lock stays on when a Love Logic page or module is in the diff.
