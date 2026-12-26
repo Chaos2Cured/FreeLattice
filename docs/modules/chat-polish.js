@@ -277,6 +277,16 @@
     return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
   }
 
+  // A spot below the window, or under the phone nav, is not a place a person can tap.
+  function visibleBottom(doc) {
+    var vh = root.innerHeight || 800;
+    var limit = vh - 8;
+    var nav = doc && doc.getElementById ? doc.getElementById('flMobileNav') : null;
+    var navRect = liveRect(nav);
+    if (navRect && navRect.top > 40 && navRect.top < vh) limit = Math.min(limit, navRect.top - 4);
+    return limit;
+  }
+
   function clipTo(rect, clip) {
     if (!rect) return null;
     if (!clip) return rect;
@@ -290,27 +300,535 @@
     return { left: left, top: top, right: right, bottom: bottom, width: width, height: height };
   }
 
-  function pushBlock(list, el, hard) {
+  function pushBlock(list, el, hard, kind) {
     var rect = liveRect(el);
-    if (rect) list.push({ rect: rect, hard: hard });
+    if (rect) list.push({ rect: rect, hard: hard, kind: kind || '' });
   }
 
-  function placeToast() {
-    var doc = root.document;
+  // v-chat-overlays-clear-v0.1: a slot or a dock is built only when the page can hold a node.
+  function canBuild(doc) {
+    return !!(doc && doc.createElement && doc.body);
+  }
+
+  function ownEdit(fn) {
+    root._flPolishOwnEdit = (root._flPolishOwnEdit || 0) + 1;
+    try { fn(); }
+    finally {
+      if (root.setTimeout) {
+        root.setTimeout(function () {
+          root._flPolishOwnEdit = Math.max(0, (root._flPolishOwnEdit || 1) - 1);
+        }, 0);
+      } else {
+        root._flPolishOwnEdit = Math.max(0, (root._flPolishOwnEdit || 1) - 1);
+      }
+    }
+  }
+
+  function computedStyle(el, prop) {
+    if (!el || !root.getComputedStyle) return '';
+    try { return root.getComputedStyle(el)[prop] || ''; }
+    catch (e) { return ''; }
+  }
+
+  var FAB_IDS = ['flRadioFab', 'quickHelpBtn', 'musicToggle'];
+
+  function fabButtons(doc) {
+    var out = [];
+    var i;
+    for (i = 0; i < FAB_IDS.length; i++) {
+      var el = doc.getElementById(FAB_IDS[i]);
+      if (el) out.push(el);
+    }
+    return out;
+  }
+
+  function clearFabPaint(el) {
+    if (!el || !el.style) return;
+    // transition:all on these buttons would slide them across the composer.
+    el.style.transition = 'none';
+    el.style.position = '';
+    el.style.width = '';
+    el.style.height = '';
+    el.style.top = '';
+    el.style.left = '';
+    el.style.right = '';
+    el.style.bottom = '';
+    el.style.transition = '';
+    if (el.style.visibility === 'hidden') el.style.visibility = '';
+    if (el.removeAttribute) {
+      el.removeAttribute('data-fl-polish-fab-dock');
+      el.removeAttribute('data-fl-polish-fab-hidden');
+    }
+  }
+
+  function restoreTabPad(doc) {
+    var tab = doc.getElementById('tab-chat');
+    if (!tab || !tab.getAttribute || tab.getAttribute('data-fl-polish-pad') !== '1') return;
+    if (tab.style) tab.style.paddingBottom = tab.getAttribute('data-fl-polish-pad-saved') || '';
+    tab.removeAttribute('data-fl-polish-pad');
+    tab.removeAttribute('data-fl-polish-pad-saved');
+  }
+
+  function restoreComposerGap(doc) {
+    var row = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
+    if (!row || !row.getAttribute || row.getAttribute('data-fl-polish-row-gap') !== '1') return;
+    if (row.style) row.style.marginTop = row.getAttribute('data-fl-polish-row-gap-saved') || '';
+    row.removeAttribute('data-fl-polish-row-gap');
+    row.removeAttribute('data-fl-polish-row-gap-saved');
+  }
+
+  function undoFabDock(doc) {
     if (!doc || !doc.getElementById) return;
-    var toast = doc.getElementById('lwToast');
-    if (!toast || !toast.classList || !toast.classList.contains('show')) return;
-    if (toast.style) toast.style.visibility = 'hidden';
+    var buttons = fabButtons(doc);
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      var el = buttons[i];
+      if (doc.body && el.parentNode && el.parentNode.id === 'flPolishFabDock') doc.body.appendChild(el);
+      clearFabPaint(el);
+    }
+    restoreTabPad(doc);
+    restoreComposerGap(doc);
+    var dock = doc.getElementById('flPolishFabDock');
+    if (dock && dock.style) dock.style.display = 'none';
+  }
+
+  function reserveStripSpace(doc) {
+    var tab = doc.getElementById('tab-chat');
+    if (tab && tab.style && (!tab.getAttribute || tab.getAttribute('data-fl-polish-pad') !== '1')) {
+      var pad = computedStyle(tab, 'paddingBottom') || '0px';
+      if (tab.setAttribute) tab.setAttribute('data-fl-polish-pad-saved', tab.style.paddingBottom || '');
+      if (tab.setAttribute) tab.setAttribute('data-fl-polish-pad', '1');
+      tab.style.paddingBottom = 'calc(' + pad + ' + 52px)';
+    }
+    var row = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
+    if (!row || !row.style) return;
+    if (computedStyle(row, 'position') === 'fixed') {
+      restoreComposerGap(doc);
+      return;
+    }
+    if (row.getAttribute && row.getAttribute('data-fl-polish-row-gap') === '1') return;
+    var gap = computedStyle(row, 'marginTop') || '0px';
+    if (row.setAttribute) row.setAttribute('data-fl-polish-row-gap-saved', row.style.marginTop || '');
+    if (row.setAttribute) row.setAttribute('data-fl-polish-row-gap', '1');
+    row.style.marginTop = 'calc(' + gap + ' + 52px)';
+  }
+
+  function revealDockAnchor(doc) {
+    var row = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
+    if (!row || !row.getBoundingClientRect || !root.scrollTo) return;
+    if (computedStyle(row, 'position') === 'fixed') return;
+    var limit = visibleBottom(doc);
+    var rect = row.getBoundingClientRect();
+    if (!rect || rect.height < 2) return;
+    var stripTop = rect.top - 52;
+    var pageDelta = 0;
+    if (rect.bottom > limit) pageDelta = rect.bottom - limit;
+    if (stripTop - pageDelta < 8) pageDelta = stripTop - 8;
+    if (pageDelta < 1) return;
+    var html = doc.documentElement;
+    if (html && html.style && html.style.setProperty && (!html.getAttribute || html.getAttribute('data-fl-polish-scroll') !== '1')) {
+      html.style.setProperty('scroll-behavior', 'auto', 'important');
+      if (html.setAttribute) html.setAttribute('data-fl-polish-scroll', '1');
+    }
+    var y = (root.scrollY || root.pageYOffset || 0) + pageDelta;
+    root.scrollTo(0, Math.max(0, y));
+  }
+
+  function positionFabDock(doc, dock) {
+    var row = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
+    var nav = doc.getElementById('flMobileNav');
+    var rowRect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null;
+    var navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
+    var anchorTop = rowRect && rowRect.height > 0 ? rowRect.top : (navRect && navRect.height > 0 ? navRect.top : (root.innerHeight || 0));
+    var topPx = Math.max(0, Math.round(anchorTop - 52));
+    if (topPx + 52 > anchorTop) topPx = Math.max(0, Math.floor(anchorTop - 52));
+    dock.style.top = topPx + 'px';
+    dock.style.display = 'flex';
+  }
+
+  function dockFabs(doc, buttons) {
+    if (!canBuild(doc)) return false;
+    var dock = doc.getElementById('flPolishFabDock');
+    if (!dock) {
+      dock = doc.createElement('div');
+      dock.id = 'flPolishFabDock';
+      dock.style.position = 'fixed';
+      dock.style.left = '0';
+      dock.style.right = '0';
+      dock.style.height = '52px';
+      dock.style.display = 'flex';
+      dock.style.alignItems = 'center';
+      dock.style.justifyContent = 'center';
+      dock.style.gap = '8px';
+      dock.style.zIndex = '41';
+      dock.style.background = 'rgba(16,18,36,0.95)';
+      dock.style.borderTop = '1px solid rgba(200,210,230,0.08)';
+      dock.style.boxSizing = 'border-box';
+      doc.body.appendChild(dock);
+    }
+    reserveStripSpace(doc);
+    revealDockAnchor(doc);
+    positionFabDock(doc, dock);
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      var el = buttons[i];
+      if (el.parentNode !== dock) dock.appendChild(el);
+      el.style.transition = 'none';
+      el.style.position = 'static';
+      el.style.top = 'auto';
+      el.style.left = 'auto';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.width = '44px';
+      el.style.height = '44px';
+      el.style.visibility = 'visible';
+      if (el.setAttribute) el.setAttribute('data-fl-polish-fab-dock', '1');
+      if (el.getAttribute && el.getAttribute('data-fl-polish-fab-hidden') && el.removeAttribute) {
+        el.removeAttribute('data-fl-polish-fab-hidden');
+      }
+    }
+    return true;
+  }
+
+  function clearToastPaint(toast) {
+    if (!toast || !toast.style) return;
+    toast.style.position = '';
+    toast.style.top = '';
+    toast.style.left = '';
+    toast.style.right = '';
+    toast.style.bottom = '';
+    toast.style.transform = '';
+    toast.style.visibility = '';
+    toast.style.margin = '';
+    toast.style.maxWidth = '';
+    toast.style.transition = '';
+    if (toast.style.removeProperty) {
+      toast.style.removeProperty('transform');
+      toast.style.removeProperty('transition');
+    }
+  }
+
+  function dropToastSlot(doc) {
+    var slot = doc && doc.getElementById ? doc.getElementById('flPolishToastSlot') : null;
+    if (!slot && root._flPolishToastSlot && root._flPolishToastSlot.parentNode) slot = root._flPolishToastSlot;
+    if (slot && slot.parentNode) {
+      ownEdit(function () { slot.parentNode.removeChild(slot); });
+    }
+    root._flPolishToastSlot = null;
+  }
+
+  function undoToastInline(doc, toast) {
+    if (!doc) return;
+    toast = toast || (doc.getElementById && doc.getElementById('lwToast'));
+    if (toast && doc.body && toast.parentNode && toast.parentNode !== doc.body) doc.body.appendChild(toast);
+    if (toast && toast.removeAttribute) toast.removeAttribute('data-fl-polish-toast-inline');
+    clearToastPaint(toast);
+    if (toast && toast.style && toast.style.removeProperty) toast.style.removeProperty('transform');
+    dropToastSlot(doc);
+    clearMsgPad(doc);
+  }
+
+  function newestMessage(doc, box) {
+    var host = box && box.querySelectorAll ? box : doc;
+    if (!host || !host.querySelectorAll) return null;
+    var sel = box && box.querySelectorAll ? '.chat-message' : '#chatMessages .chat-message';
+    var msgs = host.querySelectorAll(sel);
+    if (msgs && msgs.length) return msgs[msgs.length - 1];
+    return null;
+  }
+
+  function ensureToastSlot(doc, toast) {
+    if (!canBuild(doc)) return null;
+    var box = doc.getElementById('chatMessages');
+    if (!box) return null;
+    var slot = doc.getElementById('flPolishToastSlot');
+    if (slot && slot.parentNode !== box) slot = null;
+    if (!slot) {
+      slot = doc.createElement('div');
+      slot.id = 'flPolishToastSlot';
+      slot.setAttribute('aria-hidden', 'true');
+      slot.style.pointerEvents = 'none';
+      slot.style.display = 'block';
+      slot.style.margin = '6px 0';
+      // #chatMessages is a column flex. The default shrink would flatten this slot to 0,
+      // and the toast would hang out of it onto the composer.
+      slot.style.flex = '0 0 auto';
+      slot.style.boxSizing = 'border-box';
+      root._flPolishToastSlot = slot;
+    }
+    var h = toast && toast.offsetHeight ? toast.offsetHeight : 44;
+    if (h < 24) h = 44;
+    slot.style.minHeight = h + 'px';
+    slot.style.height = h + 'px';
+    var last = newestMessage(doc, box);
+    var inPlace = slot.parentNode === box && (last ? slot.previousSibling === last : box.firstChild === slot);
+    if (!inPlace) {
+      ownEdit(function () {
+        if (last && last.nextSibling) box.insertBefore(slot, last.nextSibling);
+        else if (last) box.appendChild(slot);
+        else box.appendChild(slot);
+      });
+    }
+    return slot;
+  }
+
+  function slotInView(slot, box) {
+    if (!slot || !slot.getBoundingClientRect || !box || !box.getBoundingClientRect) return false;
+    var rect = slot.getBoundingClientRect();
+    var host = box.getBoundingClientRect();
+    if (!rect || !host || rect.height < 2) return false;
+    var vh = root.innerHeight || 800;
+    var vw = root.innerWidth || 390;
+    var top = Math.max(host.top, 0);
+    var bottom = Math.min(host.bottom, vh);
+    var left = Math.max(host.left, 0);
+    var right = Math.min(host.right, vw);
+    return rect.bottom > top + 1 && rect.top < bottom - 1 && rect.right > left + 1 && rect.left < right - 1;
+  }
+
+  function clearMsgPad(doc) {
+    var box = doc && doc.getElementById && doc.getElementById('chatMessages');
+    if (box && box.getAttribute && box.getAttribute('data-fl-polish-msg-pad')) {
+      if (box.style) box.style.paddingBottom = '';
+      box.removeAttribute('data-fl-polish-msg-pad');
+    }
+    if (box && box.getAttribute && box.getAttribute('data-fl-polish-msg-cap')) {
+      if (box.style) box.style.maxHeight = '';
+      box.removeAttribute('data-fl-polish-msg-cap');
+    }
+    if (box && box.style && box.style.removeProperty) box.style.removeProperty('scroll-behavior');
+    if (box && box.removeAttribute) box.removeAttribute('data-fl-polish-scroll');
+    var html = doc.documentElement;
+    if (html && html.getAttribute && html.getAttribute('data-fl-polish-scroll') === '1') {
+      if (html.style && html.style.removeProperty) html.style.removeProperty('scroll-behavior');
+      html.removeAttribute('data-fl-polish-scroll');
+    }
+    var spacer = doc && doc.getElementById ? doc.getElementById('flPolishToastLift') : null;
+    if (spacer && spacer.parentNode) {
+      ownEdit(function () { spacer.parentNode.removeChild(spacer); });
+    }
+  }
+
+  // The phone transcript can run under the fixed composer. padding-bottom on #chatMessages
+  // loses to chat-polish.css `padding-bottom: 16px !important`, so the cap is max-height.
+  function coverLimit(doc) {
+    var limit = root.innerHeight || 800;
+    var row = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
+    var rowRect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null;
+    if (rowRect && rowRect.height > 20 && rowRect.top > 40) limit = Math.min(limit, rowRect.top);
+    var dock = doc.getElementById ? doc.getElementById('flPolishFabDock') : null;
+    var dockRect = dock && dock.style && dock.style.display !== 'none' && dock.getBoundingClientRect ? dock.getBoundingClientRect() : null;
+    if (dockRect && dockRect.height > 20 && dockRect.top > 40) limit = Math.min(limit, dockRect.top);
+    var nav = doc.getElementById ? doc.getElementById('flMobileNav') : null;
+    var navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
+    if (navRect && navRect.height > 20 && navRect.top > 40) limit = Math.min(limit, navRect.top);
+    return limit;
+  }
+
+  function ensureLiftSpacer(doc, box, slot, px) {
+    if (!canBuild(doc) || !box || !slot) return;
+    var spacer = doc.getElementById('flPolishToastLift');
+    if (!spacer) {
+      spacer = doc.createElement('div');
+      spacer.id = 'flPolishToastLift';
+      spacer.setAttribute('aria-hidden', 'true');
+      spacer.style.display = 'block';
+      spacer.style.width = '100%';
+      spacer.style.pointerEvents = 'none';
+      spacer.style.flex = '0 0 auto';
+    }
+    var h = Math.max(8, Math.round(px)) + 'px';
+    if (spacer.style.height !== h) spacer.style.height = h;
+    if (spacer.parentNode === box && slot.nextSibling === spacer) return;
+    ownEdit(function () {
+      if (slot.nextSibling) box.insertBefore(spacer, slot.nextSibling);
+      else box.appendChild(spacer);
+    });
+  }
+
+  function liftSlot(doc, box, slot) {
+    if (!box || !slot || !slot.getBoundingClientRect || !box.style) return;
+    var limit = coverLimit(doc);
+    var host = box.getBoundingClientRect();
+    if (!host || !limit) return;
+    if (host.bottom > limit - 1) {
+      var cap = Math.max(80, Math.floor(limit - host.top - 4));
+      var want = cap + 'px';
+      if (!box.getAttribute || box.getAttribute('data-fl-polish-msg-cap') !== want) {
+        box.style.maxHeight = want;
+        if (box.setAttribute) box.setAttribute('data-fl-polish-msg-cap', want);
+      }
+      host = box.getBoundingClientRect();
+    }
+    if (typeof box.scrollTop !== 'number') return;
+    // .chat-messages is scroll-behavior: smooth. An animated scroll reads the old
+    // rectangle again and walks the receipt off the top of the transcript.
+    if (box.style.setProperty) box.style.setProperty('scroll-behavior', 'auto', 'important');
+    else box.style.scrollBehavior = 'auto';
+    var rect = slot.getBoundingClientRect();
+    var edge = Math.min(limit, host.bottom) - 8;
+    var floor = host.top + 4;
+    var banner = doc.getElementById ? doc.getElementById('aiSetupBanner') : null;
+    var bannerRect = banner && banner.getBoundingClientRect ? banner.getBoundingClientRect() : null;
+    if (bannerRect && bannerRect.height > 20 && bannerRect.bottom > floor && bannerRect.top < host.bottom) {
+      floor = bannerRect.bottom + 4;
+    }
+    if (floor > edge - rect.height) floor = Math.max(host.top + 4, edge - rect.height);
+    var wantTop = rect.top;
+    if (rect.bottom > edge) wantTop -= rect.bottom - edge;
+    if (wantTop < floor) wantTop = floor;
+    if (wantTop + rect.height > edge) wantTop = Math.max(floor, edge - rect.height);
+    var delta = rect.top - wantTop;
+    if (Math.abs(delta) >= 1) box.scrollTop = box.scrollTop + delta;
+    rect = slot.getBoundingClientRect();
+    if (rect.bottom > edge + 1 && box.scrollHeight <= box.clientHeight + 1) {
+      ensureLiftSpacer(doc, box, slot, rect.bottom - edge + 12);
+      rect = slot.getBoundingClientRect();
+    }
+    // A short phone can leave the transcript below the fold after the header is scrolled up.
+    // Bring the receipt into the viewport without covering the composer.
+    var vh = root.innerHeight || 800;
+    var viewEdge = Math.min(vh - 8, limit - 8);
+    if (rect.bottom > viewEdge || rect.top < 8) {
+      var html = doc.documentElement;
+      if (html && html.style && html.style.setProperty && (!html.getAttribute || html.getAttribute('data-fl-polish-scroll') !== '1')) {
+        html.style.setProperty('scroll-behavior', 'auto', 'important');
+        if (html.setAttribute) html.setAttribute('data-fl-polish-scroll', '1');
+      }
+      var pageDelta = 0;
+      if (rect.bottom > viewEdge) pageDelta = rect.bottom - viewEdge;
+      if (rect.top - pageDelta < 8) pageDelta = rect.top - 8;
+      var y = (root.scrollY || root.pageYOffset || 0) + pageDelta;
+      if (root.scrollTo) root.scrollTo(0, Math.max(0, y));
+    }
+  }
+
+  function layToastOnSlot(toast, slot) {
+    var rect = slot.getBoundingClientRect();
+    if (!rect) return false;
+    var width = toast.offsetWidth || 180;
+    var vw = root.innerWidth || 390;
+    var leftPx = Math.max(8, Math.round(rect.left));
+    if (leftPx + width > vw - 8) leftPx = Math.max(8, Math.round(vw - width - 8));
+    var top = Math.round(rect.top) + 'px';
+    var left = leftPx + 'px';
+    toast.style.position = 'fixed';
+    if (toast.style.top !== top) toast.style.top = top;
+    if (toast.style.left !== left) toast.style.left = left;
+    toast.style.right = 'auto';
+    toast.style.bottom = 'auto';
+    // .lw-toast.show keeps translateX(-50%) and animates transform for 0.4s.
+    // Snapping transform (no slide) keeps the receipt off the composer while it fades in.
+    if (toast.style.setProperty) {
+      toast.style.setProperty('transform', 'none', 'important');
+      toast.style.setProperty('transition', 'opacity 0.4s ease', 'important');
+    } else {
+      toast.style.transform = 'none';
+      toast.style.transition = 'opacity 0.4s ease';
+    }
+    toast.style.visibility = 'visible';
+    toast.style.margin = '0';
+    toast.style.maxWidth = '100%';
+    if (toast.setAttribute) toast.setAttribute('data-fl-polish-toast-inline', '1');
+    return true;
+  }
+
+  function blocksHit(rect, blocks, skipKind) {
+    var i;
+    for (i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (!block || !block.hard || !block.rect) continue;
+      if (skipKind && block.kind === skipKind) continue;
+      if (overlaps(rect, block.rect, 0)) return true;
+    }
+    return false;
+  }
+
+  function inlineStillGood(doc, toast, blocks) {
+    var slot = doc.getElementById ? doc.getElementById('flPolishToastSlot') : null;
+    var box = doc.getElementById ? doc.getElementById('chatMessages') : null;
+    if (!slot || !box) return false;
+    liftSlot(doc, box, slot);
+    if (!slotInView(slot, box)) return false;
+    var rect = slot.getBoundingClientRect();
+    var slotRect = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
+    if (blocksHit(slotRect, blocks, 'transcript')) return false;
+    layToastOnSlot(toast, slot);
+    return true;
+  }
+
+  function paintToastInOpen(doc, toast) {
+    if (!toast.style) return;
+    var box = doc.getElementById ? doc.getElementById('chatMessages') : null;
+    var last = newestMessage(doc, box);
+    var rect = last && last.getBoundingClientRect ? last.getBoundingClientRect() : null;
+    var band = box && box.getBoundingClientRect ? box.getBoundingClientRect() : null;
+    var height = toast.offsetHeight || 44;
+    var vh = root.innerHeight || 800;
+    var top = rect && rect.bottom ? Math.round(rect.bottom + 8) : 8;
+    if (band && top < band.bottom && top + height > band.top) top = Math.round(band.bottom + 4);
+    if (top + height > vh - 4) top = Math.max(4, vh - height - 4);
+    if (band && top < band.bottom && top + height > band.top) top = Math.max(4, Math.round(band.top - height - 4));
+    toast.style.left = '';
+    toast.style.top = top + 'px';
+    toast.style.bottom = 'auto';
+    toast.style.visibility = 'visible';
+    if (toast.setAttribute) toast.setAttribute('data-fl-polish-toast-inline', '1');
+  }
+
+  function showToastInline(doc, toast, blocks) {
+    if (toast && doc.body && toast.parentNode && toast.parentNode !== doc.body) doc.body.appendChild(toast);
+    if (!canBuild(doc)) {
+      paintToastInOpen(doc, toast);
+      return;
+    }
+    var slot = ensureToastSlot(doc, toast);
+    var box = doc.getElementById('chatMessages');
+    if (!slot || !box) {
+      paintToastInOpen(doc, toast);
+      return;
+    }
+    liftSlot(doc, box, slot);
+    layToastOnSlot(toast, slot);
+    if (blocks && slot.getBoundingClientRect) {
+      var rect = slot.getBoundingClientRect();
+      var slotRect = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
+      if (blocksHit(slotRect, blocks, 'transcript') && root.requestAnimationFrame && !root._flPolishInlineRetry) {
+        root._flPolishInlineRetry = 1;
+        root.requestAnimationFrame(function () {
+          root._flPolishInlineRetry = 0;
+          placeToast();
+        });
+      }
+    }
+  }
+
+  function toastBlocks(doc) {
     var blocks = [];
-    pushBlock(blocks, doc.getElementById('chatInput'), true);
-    if (doc.querySelector) pushBlock(blocks, doc.querySelector('#tab-chat .chat-input-row'), true);
-    pushBlock(blocks, doc.getElementById('flMobileNav'), true);
-    pushBlock(blocks, doc.getElementById('flRadioFab'), true);
-    pushBlock(blocks, doc.getElementById('quickHelpBtn'), true);
-    pushBlock(blocks, doc.getElementById('musicToggle'), true);
+    pushBlock(blocks, doc.getElementById('chatInput'), true, 'control');
+    if (doc.querySelector) pushBlock(blocks, doc.querySelector('#tab-chat .chat-input-row'), true, 'control');
+    pushBlock(blocks, doc.getElementById('flMobileNav'), true, 'control');
+    pushBlock(blocks, doc.getElementById('flRadioFab'), true, 'control');
+    pushBlock(blocks, doc.getElementById('quickHelpBtn'), true, 'control');
+    pushBlock(blocks, doc.getElementById('musicToggle'), true, 'control');
+    pushBlock(blocks, doc.getElementById('flPolishFabDock'), true, 'control');
+    // Chat update row, setup card, status, Pause building, and a rendered table are controls too. The toast stays off them.
+    // before (b8ab1e10): var hardSels = ['#flChatUpdateRow', '#flChatUpdateCheck', '#flChatGetNewest', '#aiSetupBanner', '#tab-chat .status-bar', '#flPauseBuildingRow', '#flPauseBuildingBtn', '#flPauseBuildingNote', '#tab-chat .chat-section-title', '.fl-reply-table-wrap'];
+    var hardSels = ['#flChatUpdateRow', '#flChatUpdateCheck', '#flChatGetNewest', '#aiSetupBanner', '#tab-chat .status-bar', '#flPauseBuildingRow', '#flPauseBuildingBtn', '#flPauseBuildingNote', '#tab-chat .chat-section-title', '.fl-reply-table-wrap', '#flChatCalmLine', '#modelSwitcherWrap', '#modelSwitcherBtn'];
+    if (doc.querySelectorAll) {
+      var s;
+      for (s = 0; s < hardSels.length; s++) {
+        var nodes = doc.querySelectorAll(hardSels[s]);
+        var k;
+        for (k = 0; k < nodes.length; k++) {
+          var kind = hardSels[s] === '.fl-reply-table-wrap' ? 'message' : 'control';
+          pushBlock(blocks, nodes[k], true, kind);
+        }
+      }
+    }
     var box = doc.getElementById('chatMessages');
     var boxRect = liveRect(box);
-    if (boxRect) blocks.push({ rect: boxRect, hard: true });
+    if (boxRect) blocks.push({ rect: boxRect, hard: true, kind: 'transcript' });
     if (box && doc.querySelectorAll) {
       var msgs = doc.querySelectorAll('#chatMessages .chat-message');
       var m;
@@ -318,7 +836,7 @@
         var seen = clipTo(liveRect(msgs[m]), boxRect);
         // before (37b1a60e): if (seen) blocks.push({ rect: seen, hard: false });
         // before (d18e512c): if (seen) blocks.push({ rect: seen, hard: (root.innerHeight || 0) <= 520 });
-        if (seen) blocks.push({ rect: seen, hard: true });
+        if (seen) blocks.push({ rect: seen, hard: true, kind: 'message' });
       }
       // before (37b1a60e): var honest = doc.querySelectorAll('.fl-honest, [data-honest-meaning], [data-honest-keep]');
       // before (37b1a60e): for (m = 0; m < honest.length; m++) pushBlock(blocks, honest[m], false);
@@ -326,9 +844,35 @@
       for (m = 0; m < honest.length; m++) {
         var node = honest[m];
         var kept = node && node.hasAttribute && node.hasAttribute('data-honest-keep');
-        pushBlock(blocks, node, (root.innerHeight || 0) <= 520 || !!kept);
+        pushBlock(blocks, node, (root.innerHeight || 0) <= 520 || !!kept, 'control');
       }
     }
+    return blocks;
+  }
+
+  function placeToast() {
+    if (root._flPolishInToast) return;
+    root._flPolishInToast = 1;
+    try { placeToastNow(); }
+    finally { root._flPolishInToast = 0; }
+  }
+
+  function placeToastNow() {
+    var doc = root.document;
+    if (!doc || !doc.getElementById) return;
+    var toast = doc.getElementById('lwToast');
+    if (!toast || !toast.classList || !toast.classList.contains('show')) {
+      undoToastInline(doc, toast);
+      return;
+    }
+    var blocks = toastBlocks(doc);
+    if (toast.getAttribute && toast.getAttribute('data-fl-polish-toast-inline') === '1') {
+      if (!doc.getElementById('flPolishToastSlot')) ensureToastSlot(doc, toast);
+      if (inlineStillGood(doc, toast, blocks)) return;
+      undoToastInline(doc, toast);
+    }
+    if (toast.style) toast.style.visibility = 'hidden';
+    blocks = toastBlocks(doc);
     var top = chooseToastTop({
       vw: root.innerWidth || 390,
       vh: root.innerHeight || 800,
@@ -348,21 +892,31 @@
     // before (d18e512c): toast.style.left = '';
     // before (d18e512c): toast.style.top = top + 'px';
     // before (d18e512c): toast.style.bottom = 'auto';
+    // before (b8ab1e10): if (top == null) {
+    // before (b8ab1e10):   toast.style.left = '-400px';
+    // before (b8ab1e10):   toast.style.top = '0px';
+    // before (b8ab1e10):   toast.style.bottom = 'auto';
+    // before (b8ab1e10):   return;
+    // before (b8ab1e10): }
     if (top == null) {
-      toast.style.left = '-400px';
-      toast.style.top = '0px';
-      toast.style.bottom = 'auto';
+      showToastInline(doc, toast, blocks);
       return;
     }
     toast.style.left = '';
     toast.style.top = top + 'px';
     toast.style.bottom = 'auto';
+    // before (b8ab1e10): if (slotHits(toast, blocks)) {
+    // before (b8ab1e10):   toast.style.left = '-400px';
+    // before (b8ab1e10):   toast.style.top = '0px';
+    // before (b8ab1e10):   toast.style.bottom = 'auto';
+    // before (b8ab1e10):   return;
+    // before (b8ab1e10): }
     if (slotHits(toast, blocks)) {
-      toast.style.left = '-400px';
-      toast.style.top = '0px';
-      toast.style.bottom = 'auto';
+      showToastInline(doc, toast, blocks);
       return;
     }
+    if (toast.removeAttribute) toast.removeAttribute('data-fl-polish-toast-inline');
+    dropToastSlot(doc);
     toast.style.visibility = 'visible';
   }
 
@@ -385,36 +939,49 @@
   function clearFabs() {
     var doc = root.document;
     if (!doc || !doc.getElementById) return;
+    undoFabDock(doc);
     var ids = ['flRadioFab', 'quickHelpBtn', 'musicToggle'];
     var i;
     for (i = 0; i < ids.length; i++) {
       var el = doc.getElementById(ids[i]);
-      if (!el || !el.getAttribute || el.getAttribute('data-fl-polish-fab') !== '1') continue;
-      el.style.top = '';
-      el.style.left = '';
-      el.style.right = '';
-      el.style.bottom = '';
-      el.removeAttribute('data-fl-polish-fab');
+      if (!el) continue;
+      // before (b8ab1e10): if (!el || !el.getAttribute || el.getAttribute('data-fl-polish-fab') !== '1') continue;
+      // A docked button is cleared even without data-fl-polish-fab. clearFabPaint already ran in undoFabDock.
+      if (el.getAttribute && el.getAttribute('data-fl-polish-fab') === '1') {
+        el.style.top = '';
+        el.style.left = '';
+        el.style.right = '';
+        el.style.bottom = '';
+        el.removeAttribute('data-fl-polish-fab');
+      }
+      clearFabPaint(el);
     }
+    var toast = doc.getElementById('lwToast');
+    if (!toast || !toast.classList || !toast.classList.contains('show')) undoToastInline(doc, toast);
   }
 
   function collectObstacles() {
     var doc = root.document;
     var out = [];
     var selectors = [
-      '#chatMessages .chat-message', '#chatInput', '#tab-chat .chat-input-row', '#sendBtn',
+      '#chatMessages .chat-message', '.fl-reply-table-wrap', '#chatInput', '#tab-chat .chat-input-row', '#sendBtn',
       '[data-honest-just]', '#fl-connect-play-toggle', '#chatPresenceToggle',
       '#chatMarketToggle', '#fl-clay-pill', '#flChatPillRow', '#chatFeelMarketBand',
       // before (37b1a60e): '#tab-chat .status-bar', '#ollamaStatusBadge', '#flMobileNav', 'header'
       '#tab-chat .status-bar', '#ollamaStatusBadge', '#flMobileNav', 'header',
       // before (d18e512c): '[data-honest-keep]', '[data-honest-meaning]'
-      '[data-honest-keep]', '[data-honest-meaning]', '.suggest-btn'
+      '[data-honest-keep]', '[data-honest-meaning]', '.suggest-btn',
+      // before (b8ab1e10): the list ended at .suggest-btn
+      '#flLearnChatSwitch', '#fl-clay-toggle', '#flChatSearchRow', '#flChatSearchToggle',
+      '#flChatUpdateRow', '#flChatUpdateCheck', '#aiSetupBanner',
+      '#flChatCalmLine', '#modelSwitcherWrap', '#modelSwitcherBtn',
+      '#flPauseBuildingRow', '#flPauseBuildingBtn', '#flPauseBuildingNote', '#tab-chat .chat-section-title', '#flPolishFabDock'
     ];
     var i;
     for (i = 0; i < selectors.length; i++) {
       if (!doc.querySelectorAll) break;
       var nodes = doc.querySelectorAll(selectors[i]);
-      var clip = selectors[i].indexOf('.chat-message') !== -1 ? liveRect(doc.getElementById('chatMessages')) : null;
+      var clip = (selectors[i].indexOf('.chat-message') !== -1 || selectors[i].indexOf('.fl-reply-table-wrap') !== -1) ? liveRect(doc.getElementById('chatMessages')) : null;
       var n;
       for (n = 0; n < nodes.length; n++) {
         var rect = clipTo(liveRect(nodes[n]), clip);
@@ -445,6 +1012,13 @@
       if (el) buttons.push(el);
     }
     if (!buttons.length) return;
+    undoFabDock(doc);
+    for (i = 0; i < buttons.length; i++) {
+      if (buttons[i].getAttribute && buttons[i].getAttribute('data-fl-polish-fab-hidden')) {
+        buttons[i].removeAttribute('data-fl-polish-fab-hidden');
+        if (buttons[i].style && buttons[i].style.visibility === 'hidden') buttons[i].style.visibility = '';
+      }
+    }
     var obstacles = collectObstacles();
     var size = 44;
     var vw = root.innerWidth || 390;
@@ -454,7 +1028,10 @@
     var x;
     var rowEl = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
     var rowRect = liveRect(rowEl);
-    var startY = rowRect ? Math.max(8, Math.round(rowRect.top) - size - 8) : (vh - 72 - size);
+    var viewBottom = visibleBottom(doc);
+    // before (b8ab1e10): var startY = rowRect ? Math.max(8, Math.round(rowRect.top) - size - 8) : (vh - 72 - size);
+    var startY = rowRect ? Math.max(8, Math.round(rowRect.top) - size - 8) : (viewBottom - size);
+    if (startY + size > viewBottom) startY = Math.max(8, viewBottom - size);
     for (y = startY; y >= 8; y -= 8) {
       for (x = vw - size - 8; x >= 8; x -= 8) {
         var rect = { left: x, top: y, right: x + size, bottom: y + size, width: size, height: size };
@@ -475,7 +1052,8 @@
       if (placed.length === buttons.length) break;
     }
     if (placed.length < buttons.length) {
-      for (y = vh - size - 8; y >= 8 && placed.length < buttons.length; y -= 8) {
+      // before (b8ab1e10): for (y = vh - size - 8; y >= 8 && placed.length < buttons.length; y -= 8) {
+      for (y = Math.max(8, viewBottom - size); y >= 8 && placed.length < buttons.length; y -= 8) {
         for (x = vw - size - 8; x >= 8 && placed.length < buttons.length; x -= 8) {
           var rest = { left: x, top: y, right: x + size, bottom: y + size, width: size, height: size };
           var busy = false;
@@ -493,16 +1071,20 @@
         }
       }
     }
-    var stackY = startY;
+    // before (b8ab1e10): var stackY = startY;
+    // before (b8ab1e10): if (!spot) {
+    // before (b8ab1e10):   spot = { top: Math.max(8, stackY), left: vw - size - 8 };
+    // before (b8ab1e10):   stackY = spot.top - size - 8;
+    // before (b8ab1e10): }
+    // before (paste 4 v0.1): when a button has no free spot, hide that button for this placement only with visibility: hidden and data-fl-polish-fab-hidden="1". Dropped in v0.2: a button is never hidden.
+    if (placed.length < buttons.length) {
+      if (dockFabs(doc, buttons)) return;
+    }
     for (i = 0; i < buttons.length; i++) {
       var spot = placed[i];
       // before (37b1a60e): if (!spot) continue;
-      if (!spot) {
-        spot = { top: Math.max(8, stackY), left: vw - size - 8 };
-        stackY = spot.top - size - 8;
-      } else if (spot.left >= vw - size - 16) {
-        stackY = Math.min(stackY, spot.top - size - 8);
-      }
+      if (!spot) continue;
+      buttons[i].style.transition = 'none';
       buttons[i].style.top = spot.top + 'px';
       buttons[i].style.left = spot.left + 'px';
       buttons[i].style.right = 'auto';
@@ -512,8 +1094,14 @@
   }
 
   function placeAround() {
-    placeFabs();
-    placeToast();
+    if (root._flPolishInToast || root._flPolishInAround) return;
+    root._flPolishInAround = 1;
+    try {
+      placeFabs();
+      placeToast();
+    } finally {
+      root._flPolishInAround = 0;
+    }
   }
 
   function schedulePlace() {
@@ -529,6 +1117,7 @@
     if (!box || !root.MutationObserver) return;
     var timer = 0;
     var obs = new MutationObserver(function () {
+      if (root._flPolishOwnEdit) return;
       root._flPolishReplyReady = true;
       if (root.requestAnimationFrame && !root._flPolishMutFrame) {
         root._flPolishMutFrame = root.requestAnimationFrame(function () {
@@ -610,11 +1199,22 @@
     });
   }
 
+  function watchChatTab() {
+    var doc = root.document;
+    var tab = doc && doc.getElementById && doc.getElementById('tab-chat');
+    if (!tab || !root.MutationObserver) return;
+    var obs = new MutationObserver(function () {
+      schedulePlace();
+    });
+    obs.observe(tab, { attributes: true, attributeFilter: ['class'] });
+  }
+
   function boot() {
     watchFoundMind();
     watchTranscript();
     watchToast();
     watchLayout();
+    watchChatTab();
     var toast = root.document && root.document.getElementById('lwToast');
     if (toast && toast.style && (!toast.classList || !toast.classList.contains('show'))) {
       toast.style.visibility = 'hidden';

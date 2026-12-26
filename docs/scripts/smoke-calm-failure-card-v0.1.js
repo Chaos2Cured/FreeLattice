@@ -259,10 +259,12 @@ function details(ctx) {
   // before (242d1dbd): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(swDocs), 'docs cache is freelattice-v5.79.75');
   // before (2fea566a): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(sw), 'root cache is freelattice-v5.79.76');
   // before (65073206): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(sw), 'root cache is freelattice-v5.79.77');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(sw), 'root cache is freelattice-v5.79.78');
+  // before (b8ab1e10): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(sw), 'root cache is freelattice-v5.79.78');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(sw), 'root cache is freelattice-v5.79.79');
   // before (2fea566a): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(swDocs), 'docs cache is freelattice-v5.79.76');
   // before (65073206): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(swDocs), 'docs cache is freelattice-v5.79.77');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(swDocs), 'docs cache is freelattice-v5.79.78');
+  // before (b8ab1e10): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(swDocs), 'docs cache is freelattice-v5.79.78');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(swDocs), 'docs cache is freelattice-v5.79.79');
   assert.ok(sw.indexOf("// before (05b1c039): const CACHE_NAME = 'freelattice-v5.79.71';") !== -1, 'old cache line stays');
   assert.strictEqual(md5('docs/library/AUTONOMY.md'), '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
 
