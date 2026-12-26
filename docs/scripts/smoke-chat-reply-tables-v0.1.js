@@ -21,7 +21,8 @@ var autonomy = crypto.createHash('md5').update(read('docs/library/AUTONOMY.md'))
 if (autonomy !== '09a4f1a286226e37089a93df42df0106') fail('AUTONOMY.md changed');
 var sw = read('sw.js');
 if (!sw.equals(read('docs/sw.js'))) fail('workers differ');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(sw.toString('utf8'))) fail('cache');
+// before (b8ab1e10): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(sw.toString('utf8'))) fail('cache');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(sw.toString('utf8'))) fail('cache');
 if (read('docs/app.html').toString('utf8').indexOf("const FL_VERSION = '5.79.45'") === -1) fail('FL_VERSION');
 
 var pw = require(process.env.FL_PLAYWRIGHT || '/tmp/gc-pw-149/node_modules/playwright-core');

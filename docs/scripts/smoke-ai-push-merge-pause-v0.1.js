@@ -34,7 +34,8 @@ assert.ok(/const BRIDGE_SCOPES = \['read', 'write', 'patch', 'test', 'commit', '
 assert.ok(fs.readFileSync(path.join(repo, 'docs/app.html')).equals(fs.readFileSync(path.join(repo, 'index.html'))), 'page twins');
 assert.ok(fs.readFileSync(path.join(repo, 'docs/sw.js')).equals(fs.readFileSync(path.join(repo, 'sw.js'))), 'worker twins');
 // before (65073206): assert.ok(/const CACHE_NAME = 'freelattice-v5\.79\.77';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'cache 5.79.77');
-assert.ok(/const CACHE_NAME = 'freelattice-v5\.79\.78';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'cache 5.79.78');
+// before (b8ab1e10): assert.ok(/const CACHE_NAME = 'freelattice-v5\.79\.78';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'cache 5.79.78');
+assert.ok(/const CACHE_NAME = 'freelattice-v5\.79\.79';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'cache 5.79.79');
 const autonomy = crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/library/AUTONOMY.md'))).digest('hex');
 assert.strictEqual(autonomy, '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md untouched');
 execFileSync(process.execPath, ['--check', BRIDGE]);

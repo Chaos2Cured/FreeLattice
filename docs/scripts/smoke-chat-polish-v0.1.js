@@ -329,10 +329,12 @@ assert(learn.indexOf('setChatOff') !== -1, 'learn-choice still decides chat-off 
 // before (242d1dbd): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.75');
 // before (2fea566a): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.76');
 // before (65073206): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.77');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.78');
+// before (b8ab1e10): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.78');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.79');
 // before (2fea566a): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.76');
 // before (65073206): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.77');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.78');
+// before (b8ab1e10): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.78');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.79');
 
 function toastHits(top, view, rect) {
   var width = view.toastW;
@@ -596,7 +598,10 @@ function placeLater(name, bandTop, withSlot) {
   if (withSlot) {
     assert(paintedToast(toast), name + ' shows the toast when a clear slot exists');
   } else {
-    assert(!paintedToast(toast), name + ' keeps the toast parked when the transcript fills the screen');
+    // before (b8ab1e10): assert(!paintedToast(toast), name + ' keeps the toast parked when the transcript fills the screen');
+    assert(paintedToast(toast), name + ' shows the toast inline when the transcript fills the screen');
+    assert(toast.style.left !== '-400px', name + ' does not park the toast off screen');
+    assert(toast.parentNode == null, name + ' leaves #lwToast where it was');
   }
 }
 placeLater('390x420 later turn', 128, true);
