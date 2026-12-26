@@ -233,8 +233,10 @@ function one(name, source, port) {
   // before (f01ed762): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(swDocs), 'docs cache is freelattice-v5.79.73');
   // before (242d1dbd): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(sw), 'root cache is freelattice-v5.79.75');
   // before (242d1dbd): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(swDocs), 'docs cache is freelattice-v5.79.75');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(sw), 'root cache is freelattice-v5.79.76');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(swDocs), 'docs cache is freelattice-v5.79.76');
+  // before (2fea566a): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(sw), 'root cache is freelattice-v5.79.76');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(sw), 'root cache is freelattice-v5.79.77');
+  // before (2fea566a): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(swDocs), 'docs cache is freelattice-v5.79.76');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(swDocs), 'docs cache is freelattice-v5.79.77');
   assert.ok(sw.indexOf("// before (5747c486): const CACHE_NAME = 'freelattice-v5.79.69';") !== -1, 'old cache line stays');
   assert.strictEqual(md5('docs/library/AUTONOMY.md'), '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
   assert.ok(app.indexOf(LM_LINE) !== -1, 'the empty LM Studio sentence is on the page');

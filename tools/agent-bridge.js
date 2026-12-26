@@ -266,6 +266,8 @@ function scopeFor(method, pathname) {
   if (pathname === '/code/patch') return 'patch';
   if (pathname === '/test/run' || pathname === '/code/test') return 'test';
   if (pathname === '/code/git/commit') return 'commit';
+  // v-bridge-ship-pause-v0.1: push, PR and merge ride the commit scope every paired mind already has.
+  if (/^\/code\/git\/(push|pr|merge)$/.test(pathname)) return 'commit';
   if (/^\/(wallet|trade)\//.test(pathname) && method !== 'GET') return 'wallet';
   if (/^\/pair\/(list|revoke|revoke-all|scopes)$/.test(pathname)) return 'manage';
   // v-mesh-share-door-v0.1: a local mind may post share consent; never reachable from a peer.
@@ -364,6 +366,401 @@ function ledgerAppend(fields) {
   return entry;
 }
 
+// ── v-bridge-ship-pause-v0.1 (2026-12-26): Pause building, and push / PR / merge ──
+// A paired trusted mind ships with no new scope and no prompt. The person's
+// pause holds writes until they tap Resume building. A mind may pause itself.
+// The file survives a bridge restart. A missing file means not paused.
+const PAUSE_FILE = path.join(DATA_DIR, 'user-paused.json');
+
+function readPause() {
+  try {
+    var p = JSON.parse(fs.readFileSync(PAUSE_FILE, 'utf8'));
+    if (!p || typeof p !== 'object') return { paused: false, by: '', at: '', origin: '' };
+    return {
+      paused: p.paused === true,
+      by: p.by === 'person' || p.by === 'mind' ? p.by : '',
+      at: typeof p.at === 'string' ? p.at : '',
+      origin: typeof p.origin === 'string' ? p.origin : ''
+    };
+  } catch (e) {
+    return { paused: false, by: '', at: '', origin: '' };
+  }
+}
+
+function writePause(rec) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(PAUSE_FILE, JSON.stringify(rec) + '\n', { mode: 0o600 });
+    try { fs.chmodSync(PAUSE_FILE, 0o600); } catch (e) {}
+  } catch (e) {
+    console.error('  ! Pause file write failed: ' + e.message);
+  }
+}
+
+function pauseHold(res, routeName, meta) {
+  var cur = readPause();
+  if (!cur.paused) return null;
+  ledgerAppend({
+    kind: 'ship_request',
+    route: routeName,
+    origin: (meta && meta.origin) || '',
+    device: (meta && meta.mind && meta.mind.id) || '',
+    result: 'held:paused'
+  });
+  var body = {
+    paused: true,
+    held: true,
+    message: 'Paused by the person. Nothing was changed or deleted. It continues when they tap Resume building.'
+  };
+  respond(res, 200, body);
+  return body;
+}
+
+function shipLedger(routeName, meta, result, sha) {
+  ledgerAppend({
+    kind: 'ship_request',
+    route: routeName,
+    origin: (meta && meta.origin) || '',
+    device: (meta && meta.mind && meta.mind.id) || '',
+    result: result || '',
+    commitSha: sha || ''
+  });
+}
+
+function shipRemote(root, name) {
+  var raw = '';
+  try { raw = runGit(['remote'], root); } catch (e) { return null; }
+  var names = raw.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  if (!names.length) return null;
+  if (name) {
+    if (names.indexOf(name) === -1) return { missing: true, name: name, url: '' };
+    var chosen = name;
+    var urlNamed = '';
+    try { urlNamed = runGit(['remote', 'get-url', chosen], root).trim(); } catch (eNamed) { urlNamed = ''; }
+    return { name: chosen, url: urlNamed };
+  }
+  var pick = names.indexOf('origin') !== -1 ? 'origin' : names[0];
+  var url = '';
+  try { url = runGit(['remote', 'get-url', pick], root).trim(); } catch (eUrl) { url = ''; }
+  return { name: pick, url: url };
+}
+
+function remoteHost(url) {
+  var s = String(url || '').trim();
+  if (!s) return null;
+  var m = s.match(/^https?:\/\/([^\/]+)\/([^\/]+)\/([^\/]+?)(?:\.git)?\/?$/i);
+  if (!m) m = s.match(/^ssh:\/\/(?:[^@\/]+@)?([^\/]+)\/([^\/]+)\/([^\/]+?)(?:\.git)?\/?$/i);
+  if (!m) m = s.match(/^(?:[^@\s]+@)?([^:\/\s]+):([^\/\s]+)\/([^\/\s]+?)(?:\.git)?$/);
+  if (!m) return null;
+  var host = String(m[1] || '').toLowerCase().replace(/^www\./, '');
+  var repo = String(m[3] || '').replace(/\.git$/, '');
+  if (!host || !m[2] || !repo) return null;
+  return { host: host, owner: m[2], repo: repo };
+}
+
+function currentBranch(root) {
+  try { return runGit(['branch', '--show-current'], root).trim(); } catch (e) { return ''; }
+}
+
+function safeRef(s) {
+  if (typeof s !== 'string') return null;
+  if (s.length < 1 || s.length > 200) return null;
+  if (s.charAt(0) === '-') return null;
+  if (s.indexOf('..') !== -1) return null;
+  if (!/^[A-Za-z0-9._\/-]+$/.test(s)) return null;
+  return s;
+}
+
+function hasGh() {
+  try {
+    var r = spawnSync('gh', ['--version'], { encoding: 'utf8', timeout: 8000, stdio: ['ignore', 'pipe', 'pipe'] });
+    return !!(r && r.status === 0);
+  } catch (e) { return false; }
+}
+
+function runNet(cmd, args, root, timeoutMs) {
+  var env = Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' });
+  var r = spawnSync(cmd, args, {
+    cwd: root || projectRootReal(),
+    encoding: 'utf8',
+    timeout: timeoutMs || 120000,
+    env: env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 8 * 1024 * 1024
+  });
+  var out = ((r && r.stdout) || '') + ((r && r.stderr) || '');
+  if (r && r.error && !out) out = String(r.error.message || r.error);
+  return { status: r && typeof r.status === 'number' ? r.status : 1, out: out };
+}
+
+function tokenFor(host) {
+  var h = String(host || '').toLowerCase().replace(/^www\./, '');
+  if (h === 'github.com') return process.env.GH_TOKEN || process.env.GITHUB_TOKEN || null;
+  if (h === 'codeberg.org') return process.env.CODEBERG_TOKEN || null;
+  return null;
+}
+
+function branchUpstream(root, branch) {
+  try { return runGit(['rev-parse', '--abbrev-ref', branch + '@{upstream}'], root).trim(); }
+  catch (e) { return ''; }
+}
+
+function branchNeedsPush(root, branch) {
+  var up = branchUpstream(root, branch);
+  if (!up) return true;
+  try {
+    var counts = runGit(['rev-list', '--left-right', '--count', up + '...' + branch], root).trim().split(/\s+/);
+    return parseInt(counts[1] || '0', 10) > 0;
+  } catch (e) { return true; }
+}
+
+function pushFailureNote(out, host) {
+  var text = String(out || '');
+  if (text.indexOf('Authentication failed') !== -1 || text.indexOf('Permission denied') !== -1 ||
+      text.indexOf('could not read Username') !== -1 || text.indexOf('terminal prompts disabled') !== -1) {
+    return 'The remote refused the push: this computer has no working git credential for ' + (host || 'the remote') + '. Once gh auth, a credential helper or an SSH key is set up here, the paired mind can push. Nothing was changed.';
+  }
+  if (text.indexOf('non-fast-forward') !== -1 || text.indexOf('fetch first') !== -1 || text.indexOf('rejected') !== -1) {
+    return 'The remote has commits this branch does not. Fetch and merge or rebase them, then push again. Nothing was changed.';
+  }
+  var line = text.trim().split('\n').filter(Boolean).pop() || '';
+  return line ? line.slice(0, 400) : 'The push did not land. Nothing was changed.';
+}
+
+function doPush(root, body) {
+  body = body || {};
+  var asked = '';
+  if (typeof body.remote === 'string' && body.remote) {
+    asked = safeRef(body.remote);
+    if (!asked || asked.indexOf('/') !== -1) {
+      return { ok: false, pushed: false, note: 'The remote name is not a safe ref. Nothing was changed.' };
+    }
+  }
+  var remote = shipRemote(root, asked || null);
+  if (!remote || remote.missing) {
+    if (remote && remote.missing) {
+      return { ok: false, pushed: false, note: 'That remote is not on this project. Nothing was changed.' };
+    }
+    return { ok: false, pushed: false, note: 'No git remote is set on this project. Add the person\'s remote (git remote add origin <url>) and the paired mind can push. Nothing was changed.' };
+  }
+  var branch = '';
+  if (typeof body.branch === 'string' && body.branch) {
+    branch = safeRef(body.branch);
+    if (!branch) return { ok: false, pushed: false, remote: remote.name, note: 'The branch name is not a safe ref. Nothing was changed.' };
+  } else {
+    branch = currentBranch(root);
+    if (!branch) return { ok: false, pushed: false, note: 'HEAD is detached. Name a branch to push. Nothing was changed.' };
+  }
+  var setUp = body.setUpstream === true ? true : (body.setUpstream === false ? false : !branchUpstream(root, branch));
+  var args = ['push', '--porcelain'];
+  if (setUp) args.push('-u');
+  args.push(remote.name, branch);
+  var net = runNet('git', args, root, 120000);
+  var head = '';
+  try { head = runGit(['rev-parse', 'HEAD'], root).trim(); } catch (e) { head = ''; }
+  var info = remoteHost(remote.url);
+  var sliced = String(net.out || '').slice(0, 4000);
+  if (net.status === 0) {
+    return { ok: true, pushed: true, remote: remote.name, branch: branch, head: head, output: sliced };
+  }
+  return {
+    ok: false,
+    pushed: false,
+    remote: remote.name,
+    branch: branch,
+    note: pushFailureNote(net.out, info && info.host),
+    output: sliced,
+    head: head
+  };
+}
+
+function shipPush(root, body, meta) {
+  var result = doPush(root, body);
+  shipLedger('/code/git/push', meta, result && result.ok ? 'ok' : 'refused', (result && result.head) || '');
+  return result;
+}
+
+function hostKind(info) {
+  if (!info || !info.host) return '';
+  var h = String(info.host).toLowerCase().replace(/^www\./, '');
+  if (h === 'github.com' || h === 'codeberg.org') return h;
+  return h;
+}
+
+function prFromText(text) {
+  var raw = String(text || '');
+  var urlm = raw.match(/https?:\/\/\S+/);
+  var num = raw.match(/\/pulls?\/(\d+)/);
+  return { pr: num ? parseInt(num[1], 10) : null, url: urlm ? urlm[0].replace(/[)\].,]+$/, '') : '' };
+}
+
+function noToolNote(what) {
+  if (what === 'merge') {
+    return 'No gh login and no token (GH_TOKEN, GITHUB_TOKEN or CODEBERG_TOKEN) is on this computer, so the merge was not done. Once gh or a token is here, the paired mind can merge.';
+  }
+  return 'No gh login and no token (GH_TOKEN, GITHUB_TOKEN or CODEBERG_TOKEN) is on this computer, so the PR was not opened. The branch is pushed if it could be. Once gh or a token is here, the paired mind can open the PR.';
+}
+
+function apiJson(verb, url, token, payload, auth) {
+  var headers = {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'FreeLattice-Agent-Bridge'
+  };
+  if (token) headers.Authorization = auth === 'token' ? ('token ' + token) : ('Bearer ' + token);
+  return fetch(url, { method: verb, headers: headers, body: JSON.stringify(payload) }).then(function (r) {
+    return r.text().then(function (t) {
+      var parsed = null;
+      try { parsed = JSON.parse(t); } catch (e) { parsed = null; }
+      return { status: r.status, text: t, json: parsed };
+    });
+  });
+}
+
+function apiFailure(r, fallback) {
+  var j = (r && r.json) || {};
+  var msg = (j && (j.message || (typeof j.error === 'string' ? j.error : ''))) || (r && r.text) || fallback;
+  if (j && j.errors) msg = String(msg) + ' ' + JSON.stringify(j.errors).slice(0, 400);
+  return { ok: false, note: String(msg || fallback).slice(0, 800), output: String((r && r.text) || '').slice(0, 2000) };
+}
+
+function openPullRequest(root, data, meta) {
+  data = data || {};
+  var title = typeof data.title === 'string' ? data.title : '';
+  if (!title.trim() || title.length > 256 || hasControlChars(title)) {
+    return { ok: false, note: 'A pull request needs a title of 1 to 256 characters. Nothing was opened.' };
+  }
+  var prBody = typeof data.body === 'string' ? data.body : '';
+  if (prBody.length > 20000 || hasControlChars(prBody)) {
+    return { ok: false, note: 'The pull request body is not usable. Nothing was opened.' };
+  }
+  var base = (typeof data.base === 'string' && data.base) ? safeRef(data.base) : 'main';
+  if (!base) return { ok: false, note: 'The base branch is not a safe ref. Nothing was opened.' };
+  var head = (typeof data.head === 'string' && data.head) ? safeRef(data.head) : currentBranch(root);
+  if (!head) return { ok: false, note: 'HEAD is detached. Name a head branch. Nothing was opened.' };
+  var remote = shipRemote(root, null);
+  if (!remote || remote.missing) {
+    return { ok: false, note: 'No git remote is set on this project. Add the person\'s remote (git remote add origin <url>) and the paired mind can push. Nothing was changed.' };
+  }
+  var info = remoteHost(remote.url);
+  var host = hostKind(info);
+  if (branchNeedsPush(root, head)) {
+    var pushed = shipPush(root, { branch: head, remote: remote.name, setUpstream: true }, meta);
+    if (!pushed.ok) return pushed;
+  }
+  if (host !== 'github.com' && host !== 'codeberg.org') {
+    return { ok: false, note: 'This remote is on ' + (host || 'a host this bridge does not name') + '. PR opening is wired for GitHub and Codeberg, so the PR was not opened.' };
+  }
+  if (!/^[A-Za-z0-9._-]+$/.test(info.owner) || !/^[A-Za-z0-9._-]+$/.test(info.repo)) {
+    return { ok: false, note: 'This remote is on ' + host + '. PR opening is wired for GitHub and Codeberg, so the PR was not opened.' };
+  }
+  var draft = data.draft === true;
+  if (host === 'github.com' && hasGh()) {
+    var args = ['pr', 'create', '--repo', info.owner + '/' + info.repo, '--base', base, '--head', head, '--title', title, '--body', prBody];
+    if (draft) args.push('--draft');
+    var net = runNet('gh', args, root, 120000);
+    if (net.status === 0) {
+      var parsed = prFromText(net.out);
+      return { ok: true, pr: parsed.pr, url: parsed.url, output: String(net.out || '').slice(0, 2000) };
+    }
+    var words = String(net.out || '').trim().slice(0, 800);
+    return { ok: false, note: words || 'The host refused the pull request. Nothing was opened.', output: String(net.out || '').slice(0, 2000) };
+  }
+  var token = tokenFor(host);
+  if (!token) return { ok: false, note: noToolNote('pr') };
+  var owner = encodeURIComponent(info.owner);
+  var repo = encodeURIComponent(info.repo);
+  var url = host === 'codeberg.org'
+    ? ('https://codeberg.org/api/v1/repos/' + owner + '/' + repo + '/pulls')
+    : ('https://api.github.com/repos/' + owner + '/' + repo + '/pulls');
+  var payload = host === 'codeberg.org'
+    ? { title: title, body: prBody, head: head, base: base }
+    : { title: title, body: prBody, head: head, base: base, draft: draft };
+  return {
+    async: true,
+    promise: apiJson('POST', url, token, payload, host === 'codeberg.org' ? 'token' : 'bearer').then(function (r) {
+      var j = r.json || {};
+      if (r.status >= 200 && r.status < 300 && (j.number || j.html_url)) {
+        return { ok: true, pr: j.number || null, url: j.html_url || j.url || '' };
+      }
+      return apiFailure(r, 'The host refused the pull request. Nothing was opened.');
+    })
+  };
+}
+
+function mergePullRequest(root, data) {
+  data = data || {};
+  var pr = data.pr;
+  if (typeof pr !== 'number' || !isFinite(pr) || pr < 1 || Math.floor(pr) !== pr) {
+    return { ok: false, note: 'Merge needs a pull request number. Nothing was merged.' };
+  }
+  var method = (typeof data.method === 'string' && data.method) ? data.method : 'merge';
+  if (method !== 'merge' && method !== 'squash' && method !== 'rebase') {
+    return { ok: false, note: 'Merge method must be merge, squash, or rebase. Nothing was merged.' };
+  }
+  var remote = shipRemote(root, null);
+  if (!remote || remote.missing) return { ok: false, note: 'No git remote is set on this project. Nothing was merged.' };
+  var info = remoteHost(remote.url);
+  var host = hostKind(info);
+  if (host !== 'github.com' && host !== 'codeberg.org') {
+    return { ok: false, note: 'This remote is on ' + (host || 'a host this bridge does not name') + '. Merge is wired for GitHub and Codeberg, so the merge was not done.' };
+  }
+  if (!/^[A-Za-z0-9._-]+$/.test(info.owner) || !/^[A-Za-z0-9._-]+$/.test(info.repo)) {
+    return { ok: false, note: 'This remote is on ' + host + '. Merge is wired for GitHub and Codeberg, so the merge was not done.' };
+  }
+  if (host === 'github.com' && hasGh()) {
+    var flag = method === 'squash' ? '--squash' : (method === 'rebase' ? '--rebase' : '--merge');
+    var net = runNet('gh', ['pr', 'merge', String(pr), '--repo', info.owner + '/' + info.repo, flag], root, 120000);
+    if (net.status === 0) return { ok: true, merged: true, pr: pr, method: method, output: String(net.out || '').slice(0, 2000) };
+    var words = String(net.out || '').trim().slice(0, 800);
+    return { ok: false, note: words || 'The host refused the merge. Nothing was merged.', output: String(net.out || '').slice(0, 2000) };
+  }
+  var token = tokenFor(host);
+  if (!token) return { ok: false, note: noToolNote('merge') };
+  var owner = encodeURIComponent(info.owner);
+  var repo = encodeURIComponent(info.repo);
+  var verb, url, payload, auth;
+  if (host === 'codeberg.org') {
+    verb = 'POST';
+    auth = 'token';
+    url = 'https://codeberg.org/api/v1/repos/' + owner + '/' + repo + '/pulls/' + String(pr) + '/merge';
+    payload = { Do: method };
+  } else {
+    verb = 'PUT';
+    auth = 'bearer';
+    url = 'https://api.github.com/repos/' + owner + '/' + repo + '/pulls/' + String(pr) + '/merge';
+    payload = { merge_method: method };
+  }
+  return {
+    async: true,
+    promise: apiJson(verb, url, token, payload, auth).then(function (r) {
+      var j = r.json || {};
+      if (host === 'github.com') {
+        if (j.merged === true) return { ok: true, merged: true, pr: pr, method: method };
+        return apiFailure(r, 'The host refused the merge. Nothing was merged.');
+      }
+      if (r.status >= 200 && r.status < 300 && j.merged !== false) return { ok: true, merged: true, pr: pr, method: method };
+      return apiFailure(r, 'The host refused the merge. Nothing was merged.');
+    })
+  };
+}
+
+function finishShip(res, routeName, meta, result) {
+  if (result && result.async && result.promise) {
+    result.promise.then(function (payload) {
+      shipLedger(routeName, meta, payload && payload.ok ? 'ok' : 'refused', (payload && payload.head) || '');
+      respond(res, 200, payload || { ok: false, note: 'No answer came back.' });
+    }).catch(function (err) {
+      shipLedger(routeName, meta, 'error', '');
+      respond(res, 200, { ok: false, note: String(err && err.message || err).slice(0, 400) });
+    });
+    return true;
+  }
+  shipLedger(routeName, meta, result && result.ok ? 'ok' : 'refused', (result && result.head) || '');
+  respond(res, 200, result);
+  return result;
+}
+
 // ── Trusted project folders and path lock ──
 var PROJECT_ROOT_REAL = null;
 function projectRootReal() {
@@ -439,7 +836,8 @@ function runGit(args, root) {
 // unless this mind was given 'secrets'. We filter the staged set after
 // `git add`; we never refuse the commit, so normal work keeps flowing
 // (AUTONOMY.md Principle 1: no gates on local work). git runs through
-// execFileSync argument arrays only. The bridge still never pushes.
+// before (2fea566a): // execFileSync argument arrays only. The bridge still never pushes.
+// v-bridge-ship-pause-v0.1: execFileSync / spawn argument arrays only. Push, PR and merge are layered below for paired minds.
 // ═══════════════════════════════════════════════════
 const SECRET_FILE_PATTERNS = [
   /^\.env$/i, /^\.env\..+$/i,               // .env, .env.local, .env.production (the family lockedPath guards)
@@ -950,6 +1348,11 @@ function route(url, method, data, res, actingAs, meta) {
         'POST /code/patch':      'Find-and-replace in file. Body: { path, find, replace }',
         'GET /code/git/status':  'Git status, branch, recent commits',
         'POST /code/git/commit': 'Stage and commit. Body: { message, files? }',
+        'POST /code/git/push':   'Push the current branch. Body: { remote?, branch?, setUpstream? }',
+        'POST /code/git/pr':     'Open a pull request. Body: { title, body?, base?, head?, draft? }',
+        'POST /code/git/merge':  'Merge a pull request. Body: { pr, method? }',
+        'GET /code/pause':       'Read Pause building. Returns { paused, by, at }',
+        'POST /code/pause':      'Set Pause building. Body: { paused, by? }',
         'GET /code/test':        'Run smoke tests (legacy format)',
         'GET /test/run':         'Run smoke tests (AutoBuilder format: allPassed, count, failures)',
         'POST /trade/offer':     'List a service for LP. Body: { title, description?, price, category? }',
@@ -1101,6 +1504,8 @@ function route(url, method, data, res, actingAs, meta) {
   
   // v-mesh-share-door-v0.1: local mind share consent. The bridge stamps mindId/name from
   // the pairing token. The app verifies the signature. Peers never hit this port.
+  // v-bridge-ship-pause-v0.1: this door called sendJson, which was never a function, so the first poll from a paired page crashed the bridge. respond is the writer. The calls below stay.
+  var sendJson = respond;
   if (url === '/share/consent' && method === 'GET') {
     var stGet = trustState();
     var pend = stGet.shareConsentPending || null;
@@ -1771,7 +2176,8 @@ if (url === '/models') {
 
   // ══════════════════════════════════════════════════
   // LATTICE CODE: Self-improving infrastructure
-  // Read and search are free. Write/patch/commit need approval.
+  // before (2fea566a):   // Read and search are free. Write/patch/commit need approval.
+  // v-bridge-ship-pause-v0.1 (2026-12-26): a paired trusted mind reads, writes, patches, tests, commits, pushes, opens PRs and merges with no prompts (Kirk, 2026-12-25/26). The person's Pause building holds its writes until they resume.
   // LAYER bridge-lock-v0 · v0.1: every route below needs a trusted mind
   // (handleRequest: needsToken + scopeFor). A new mind has every scope, so
   // once paired, a trusted mind reads, writes, patches, tests and commits
@@ -1859,6 +2265,8 @@ if (url === '/models') {
 
   // POST /code/write: write a file (trusted mind with 'write'; no confirm dialog)
   if (url === '/code/write' && method === 'POST') {
+    // v-bridge-ship-pause-v0.1: the person's Pause building holds the AI's writes. Nothing is changed or deleted.
+    var heldNow = pauseHold(res, '/code/write', meta); if (heldNow) return heldNow;
     if (!data.path || typeof data.content !== 'string' || !data.content) return respond(res, 400, { error: 'path and content required' });
     var wlp = codePath(data.path);
     if (wlp.error) return respond(res, wlp.error, { error: 'Path refused', reason: wlp.reason });
@@ -1872,6 +2280,8 @@ if (url === '/models') {
 
   // POST /code/patch: find-and-replace in a file ($ in the replacement stays literal)
   if (url === '/code/patch' && method === 'POST') {
+    // v-bridge-ship-pause-v0.1: the person's Pause building holds the AI's writes. Nothing is changed or deleted.
+    var heldNow = pauseHold(res, '/code/patch', meta); if (heldNow) return heldNow;
     if (!data.path || typeof data.find !== 'string' || !data.find || typeof data.replace !== 'string') return respond(res, 400, { error: 'path, find, and replace required' });
     var plp = codePath(data.path);
     if (plp.error) return respond(res, plp.error, { error: 'Path refused', reason: plp.reason });
@@ -1889,12 +2299,27 @@ if (url === '/models') {
       var status = runGit(['status', '--porcelain'], PROJECT_ROOT);
       var branch = runGit(['branch', '--show-current'], PROJECT_ROOT).trim();
       var log = runGit(['log', '--oneline', '-5'], PROJECT_ROOT);
-      return respond(res, 200, { branch: branch, root: ROOT_NAME, changes: status.split('\n').filter(Boolean), recentCommits: log.split('\n').filter(Boolean) });
+      var remoteNames = [];
+      try { remoteNames = runGit(['remote'], PROJECT_ROOT).split('\n').map(function (s) { return s.trim(); }).filter(Boolean); } catch (eRem) {}
+      var statusRemote = shipRemote(PROJECT_ROOT, null);
+      var statusHost = statusRemote && !statusRemote.missing ? remoteHost(statusRemote.url) : null;
+      return respond(res, 200, {
+        branch: branch,
+        root: ROOT_NAME,
+        changes: status.split('\n').filter(Boolean),
+        recentCommits: log.split('\n').filter(Boolean),
+        remotes: remoteNames,
+        paused: readPause().paused === true,
+        ship: { gh: hasGh(), token: !!(statusHost && tokenFor(statusHost.host)) }
+      });
     } catch(e) { return respond(res, 500, { error: 'Git failed: ' + e.message }); }
   }
 
-  // POST /code/git/commit: stage and commit (local only; this bridge never pushes)
+  // before (2fea566a):   // POST /code/git/commit: stage and commit (local only; this bridge never pushes)
+  // v-bridge-ship-pause-v0.1: stage and commit. Push, PR and merge are the routes below.
   if (url === '/code/git/commit' && method === 'POST') {
+    // v-bridge-ship-pause-v0.1: the person's Pause building holds the AI's writes. Nothing is changed or deleted.
+    var heldNow = pauseHold(res, '/code/git/commit', meta); if (heldNow) return heldNow;
     var lg = { route: '/code/git/commit', origin: (meta && meta.origin) || '', agent: activeId,
                device: (meta && meta.mind && meta.mind.id) || '' };
     var msgOk = typeof data.message === 'string' && data.message.trim() &&
@@ -1967,6 +2392,63 @@ if (url === '/models') {
     }
     var failMatch = ct.out.match(/(\d+) FAILED/);
     return respond(res, 200, { passed: 0, failed: failMatch ? parseInt(failMatch[1], 10) : 1, output: (ct.out || (ct.error ? ct.error.message : '')).slice(-500) });
+  }
+
+  // v-bridge-ship-pause-v0.1: push, PR, merge and pause. ?root= still selects the folder.
+  var shipPath = url.split('?')[0];
+
+  if (shipPath === '/code/git/push' && method === 'POST') {
+    // v-bridge-ship-pause-v0.1: the person's Pause building holds the AI's writes. Nothing is changed or deleted.
+    var heldNow = pauseHold(res, '/code/git/push', meta); if (heldNow) return heldNow;
+    var pushed = shipPush(PROJECT_ROOT, data, meta);
+    respond(res, 200, pushed);
+    return;
+  }
+
+  if (shipPath === '/code/git/pr' && method === 'POST') {
+    // v-bridge-ship-pause-v0.1: the person's Pause building holds the AI's writes. Nothing is changed or deleted.
+    var heldNow = pauseHold(res, '/code/git/pr', meta); if (heldNow) return heldNow;
+    var opened = openPullRequest(PROJECT_ROOT, data, meta);
+    if (finishShip(res, '/code/git/pr', meta, opened)) return;
+    return;
+  }
+
+  if (shipPath === '/code/git/merge' && method === 'POST') {
+    // v-bridge-ship-pause-v0.1: the person's Pause building holds the AI's writes. Nothing is changed or deleted.
+    var heldNow = pauseHold(res, '/code/git/merge', meta); if (heldNow) return heldNow;
+    var merged = mergePullRequest(PROJECT_ROOT, data);
+    if (finishShip(res, '/code/git/merge', meta, merged)) return;
+    return;
+  }
+
+  if (shipPath === '/code/pause' && method === 'GET') {
+    var pauseNow = readPause();
+    return respond(res, 200, { paused: pauseNow.paused === true, by: pauseNow.by || '', at: pauseNow.at || '' });
+  }
+
+  if (shipPath === '/code/pause' && method === 'POST') {
+    var wantOn = data.paused === true;
+    var wantOff = data.paused === false;
+    if (!wantOn && !wantOff) return respond(res, 400, { error: 'paused must be true or false' });
+    var pauseCur = readPause();
+    var fromBrowser = !!(meta && meta.origin);
+    var bodyBy = data.by === 'mind' ? 'mind' : (data.by === 'person' ? 'person' : '');
+    var pauseDevice = (meta && meta.mind && meta.mind.id) || '';
+    if (wantOn) {
+      var pauseBy = (fromBrowser && bodyBy !== 'mind') ? 'person' : 'mind';
+      var pauseRec = { paused: true, by: pauseBy, at: new Date().toISOString(), origin: (meta && meta.origin) || '' };
+      writePause(pauseRec);
+      ledgerAppend({ kind: 'pause', route: '/code/pause', origin: pauseRec.origin, device: pauseDevice, result: 'paused:' + pauseBy });
+      return respond(res, 200, { paused: true, by: pauseBy, at: pauseRec.at });
+    }
+    if (pauseCur.paused && pauseCur.by === 'person' && !fromBrowser) {
+      ledgerAppend({ kind: 'pause', route: '/code/pause', origin: '', device: pauseDevice, result: 'kept:person' });
+      return respond(res, 200, { paused: true, by: 'person', note: 'Paused by the person. It resumes when they tap Resume building.' });
+    }
+    var cleared = { paused: false, by: '', at: new Date().toISOString(), origin: (meta && meta.origin) || '' };
+    writePause(cleared);
+    ledgerAppend({ kind: 'pause', route: '/code/pause', origin: cleared.origin, device: pauseDevice, result: 'resumed' });
+    return respond(res, 200, { paused: false, by: pauseCur.by || '', at: cleared.at });
   }
 
   // ── 404 ──

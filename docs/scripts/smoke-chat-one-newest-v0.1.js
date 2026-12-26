@@ -26,7 +26,8 @@ if (!app.equals(index)) fail('docs/app.html and index.html differ');
 var appText = app.toString('utf8');
 var autonomy = crypto.createHash('md5').update(read('docs/library/AUTONOMY.md')).digest('hex');
 if (autonomy !== '09a4f1a286226e37089a93df42df0106') fail('AUTONOMY.md changed');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
+// before (2fea566a): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
 if (!read('sw.js').equals(read('docs/sw.js'))) fail('workers differ');
 if (appText.indexOf("const FL_VERSION = '5.79.45'") === -1) fail('FL_VERSION moved');
 var versionJson = JSON.parse(read('docs/version.json').toString('utf8'));
@@ -137,7 +138,8 @@ function quietDocument(url, type) {
   var live = await openChat('allow');
   await live.page.waitForFunction(function () {
     var btn = document.getElementById('flChatUpdateCheck');
-    return btn && btn.textContent === 'Version v5.79.76. Get the newest';
+    // before (2fea566a): return btn && btn.textContent === 'Version v5.79.76. Get the newest';
+    return btn && btn.textContent === 'Version v5.79.77. Get the newest';
   }, null, { timeout: 30000 });
   var row = await live.page.evaluate(function () {
     var btn = document.getElementById('flChatUpdateCheck');
@@ -171,7 +173,8 @@ function quietDocument(url, type) {
       quiet: !!document.querySelector('#tab-quiet.tab-content.active, #tab-quiet.active')
     };
   });
-  if (row.text !== 'Version v5.79.76. Get the newest') fail('label ' + row.text);
+  // before (2fea566a): if (row.text !== 'Version v5.79.76. Get the newest') fail('label ' + row.text);
+  if (row.text !== 'Version v5.79.77. Get the newest') fail('label ' + row.text);
   if (row.onclick !== 'flChatAskNewest()') fail('onclick ' + row.onclick);
   if (row.h < 44) fail('height ' + row.h);
   if (!row.headerGone) fail('header button still in the page');
