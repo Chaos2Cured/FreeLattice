@@ -186,7 +186,12 @@ var needles = [
   ['docs/app.html', 'id="flSettingsChatControls"', 'moved settings home'],
   ['docs/modules/chat-controls-settings.js', 'flSettingsSearchSlot', 'moved search slot'],
   ['docs/modules/chat-controls-settings.js', 'flSettingsClaySlot', 'moved clay slot'],
-  ['docs/modules/chat-controls-settings.js', 'flSettingsLearnSlot', 'moved learn slot']
+  ['docs/modules/chat-controls-settings.js', 'flSettingsLearnSlot', 'moved learn slot'],
+  ['docs/modules/pause-building.js', 'flPauseBuildingRow', '59 pause row'],
+  ['docs/modules/pause-building.js', 'flPauseBuildingBtn', '59 pause button'],
+  ['docs/modules/pause-building.js', 'flPauseBuildingNote', '59 pause note'],
+  ['docs/app.html', 'modules/pause-building.js', '59 pause script'],
+  ['docs/modules/chat-reply-heal.js', 'fl-reply-table', 'tables in replies']
 ];
 
 var missing = [];
@@ -291,7 +296,7 @@ function serve(dir) {
       return 'other';
     }
     // before (242d1dbd): var ids = ['flChatSearchToggle', 'fl-clay-toggle', 'flLearnChatSwitch', 'fl-connect-play-toggle', 'chatPresenceToggle', 'chatMarketToggle', 'fl-clay-pill', 'chatInput', 'sendBtn', 'flChatAddBtn', 'modelSwitcherBtn', 'chatTitleModel', 'statusText', 'flRadioFab', 'quickHelpBtn', 'musicToggle', 'flChatUpdateCheck', 'flChatGetNewest', 'offlineBanner', 'aiSetupBanner', 'chatAutoSpeakBtn', 'convSidebar', 'fl-clay-corner', 'fl-box-advanced', 'chatOverflowBtn', 'fl-chat-connect-porch', 'chatMemoryBtn', 'contextModeBtn', 'chatScrollBtn'];
-    var ids = ['flChatSearchToggle', 'fl-clay-toggle', 'flLearnChatSwitch', 'fl-connect-play-toggle', 'chatPresenceToggle', 'chatMarketToggle', 'fl-clay-pill', 'chatInput', 'sendBtn', 'flChatAddBtn', 'modelSwitcherBtn', 'chatTitleModel', 'statusText', 'flRadioFab', 'quickHelpBtn', 'musicToggle', 'flChatUpdateCheck', 'offlineBanner', 'aiSetupBanner', 'chatAutoSpeakBtn', 'convSidebar', 'fl-clay-corner', 'fl-box-advanced', 'chatOverflowBtn', 'fl-chat-connect-porch', 'chatMemoryBtn', 'contextModeBtn', 'chatScrollBtn'];
+    var ids = ['flChatSearchToggle', 'fl-clay-toggle', 'flLearnChatSwitch', 'fl-connect-play-toggle', 'chatPresenceToggle', 'chatMarketToggle', 'fl-clay-pill', 'chatInput', 'sendBtn', 'flChatAddBtn', 'modelSwitcherBtn', 'chatTitleModel', 'statusText', 'flRadioFab', 'quickHelpBtn', 'musicToggle', 'flChatUpdateCheck', 'offlineBanner', 'aiSetupBanner', 'chatAutoSpeakBtn', 'convSidebar', 'fl-clay-corner', 'fl-box-advanced', 'chatOverflowBtn', 'fl-chat-connect-porch', 'chatMemoryBtn', 'contextModeBtn', 'chatScrollBtn', 'flPauseBuildingBtn', 'flPauseBuildingRow'];
     var present = {};
     var i;
     for (i = 0; i < ids.length; i++) present[ids[i]] = !!document.getElementById(ids[i]);

@@ -134,3 +134,31 @@
     min-height: 80px !important;
   }
 }
+
+/* v-chat-reply-tables-v0.1: a wide table scrolls inside its wrapper. The page itself does not grow sideways. */
+.fl-reply-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.fl-reply-table {
+  border-collapse: collapse;
+  white-space: normal;
+  max-width: none;
+}
+.fl-reply-table th,
+.fl-reply-table td {
+  border: 1px solid var(--border, #2a2840);
+  padding: 4px 8px;
+  white-space: normal;
+  vertical-align: top;
+}
+.fl-reply-table th {
+  color: #f8fafc;
+  font-weight: 600;
+}
+.fl-reply-table td {
+  color: var(--text-primary, #e5e7eb);
+}

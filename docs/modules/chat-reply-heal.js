@@ -392,6 +392,102 @@
     return line.slice(1);
   }
 
+  function trimEnds(s) {
+    return String(s || '').replace(/^[ \t]+|[ \t]+$/g, '');
+  }
+
+  function splitTableRow(line) {
+    var s = String(line || '');
+    if (s.charAt(s.length - 1) === '\r') s = s.slice(0, -1);
+    s = trimEnds(s);
+    if (s.charAt(0) === '|') s = s.slice(1);
+    if (s.charAt(s.length - 1) === '|') s = s.slice(0, -1);
+    var parts = s.split('|');
+    var i;
+    for (i = 0; i < parts.length; i++) parts[i] = trimEnds(parts[i]);
+    return parts;
+  }
+
+  function separatorAlign(line) {
+    var raw = String(line || '');
+    if (raw.charAt(raw.length - 1) === '\r') raw = raw.slice(0, -1);
+    if (raw.indexOf('|') < 0 || raw.indexOf('-') < 0) return null;
+    if (!/^[|\-:\t ]+$/.test(raw)) return null;
+    var cells = splitTableRow(raw);
+    if (!cells.length) return null;
+    var align = [];
+    var i;
+    for (i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      if (!/^:?-+:?$/.test(c)) return null;
+      if (c.charAt(0) === ':' && c.charAt(c.length - 1) === ':') align.push('center');
+      else if (c.charAt(c.length - 1) === ':') align.push('right');
+      else align.push('left');
+    }
+    return align;
+  }
+
+  // v-chat-reply-tables-v0.1 (2026-12-26): a header line, a separator, then body lines. Display only. The stored words stay Markdown.
+  function tableAt(text, i) {
+    if (!atLineStart(text, i)) return null;
+    var end = lineEnd(text, i);
+    var headerLine = text.slice(i, end);
+    if (headerLine.indexOf('|') < 0) return null;
+    if (end >= text.length) return null;
+    var sepStart = end + 1;
+    var sepEnd = lineEnd(text, sepStart);
+    var align = separatorAlign(text.slice(sepStart, sepEnd));
+    if (!align) return null;
+    var rows = [splitTableRow(headerLine)];
+    if (!rows[0].length) return null;
+    var cursor = sepEnd < text.length ? sepEnd + 1 : text.length;
+    while (cursor < text.length) {
+      var rowEnd = lineEnd(text, cursor);
+      var rowLine = text.slice(cursor, rowEnd);
+      if (rowLine.charAt(rowLine.length - 1) === '\r') rowLine = rowLine.slice(0, -1);
+      if (!rowLine || rowLine.indexOf('|') < 0) break;
+      if (separatorAlign(rowLine)) break;
+      rows.push(splitTableRow(rowLine));
+      cursor = rowEnd < text.length ? rowEnd + 1 : text.length;
+    }
+    return { rows: rows, align: align, next: cursor };
+  }
+
+  function renderTable(parent, table) {
+    var doc = docOf(parent);
+    var wrap = el(doc, 'div');
+    wrap.className = 'fl-reply-table-wrap';
+    wrap.style.minWidth = '0';
+    wrap.style.maxWidth = '100%';
+    wrap.style.overflowX = 'auto';
+    var tableEl = el(doc, 'table');
+    tableEl.className = 'fl-reply-table';
+    tableEl.style.borderCollapse = 'collapse';
+    tableEl.style.whiteSpace = 'normal';
+    var head = el(doc, 'thead');
+    var body = el(doc, 'tbody');
+    var r;
+    for (r = 0; r < table.rows.length; r++) {
+      var cells = table.rows[r];
+      var tr = el(doc, 'tr');
+      var c;
+      for (c = 0; c < cells.length; c++) {
+        var cell = el(doc, r === 0 ? 'th' : 'td');
+        cell.style.textAlign = table.align[c] || 'left';
+        cell.style.whiteSpace = 'normal';
+        cell.style.verticalAlign = 'top';
+        renderInline(cell, cells[c]);
+        cell.appendChild(textNode(doc, c === cells.length - 1 ? '\n' : '\t'));
+        tr.appendChild(cell);
+      }
+      (r === 0 ? head : body).appendChild(tr);
+    }
+    tableEl.appendChild(head);
+    if (body.childNodes.length) tableEl.appendChild(body);
+    wrap.appendChild(tableEl);
+    parent.appendChild(wrap);
+  }
+
   function renderBlocks(parent, src) {
     var doc = docOf(parent);
     var text = String(src || '');
@@ -489,6 +585,14 @@
         renderInline(h, head.text);
         parent.appendChild(h);
         i = end < text.length ? end + 1 : text.length;
+        if (i < text.length) parent.appendChild(textNode(doc, '\n'));
+        continue;
+      }
+      // v-chat-reply-tables-v0.1: only at a line start, and only after the fence branch has already returned. A table inside a fence stays code.
+      var table = atLineStart(text, i) ? tableAt(text, i) : null;
+      if (table) {
+        renderTable(parent, table);
+        i = table.next;
         if (i < text.length) parent.appendChild(textNode(doc, '\n'));
         continue;
       }
