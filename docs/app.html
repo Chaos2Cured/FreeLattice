@@ -16895,7 +16895,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
       <button class="chat-header-icon-btn" id="chatAutoSpeakBtn" onclick="FLAutoSpeak.toggle()" title="Auto-speak OFF — tap to enable" aria-label="Toggle auto-speak" style="opacity:0.5;">&#x1F50A;</button>
       <!-- v5.79.22-signal-report: mom taps this if chat freezes; produces a diagnostic she can send Kirk without opening DevTools. -->
       <button class="chat-header-icon-btn" onclick="FLSignalReport.open()" title="Signal Report — show what's happening" aria-label="Signal Report">&#128268;</button>
-      <button type="button" id="flChatGetNewest" class="fl-chat-get-newest" onclick="flChatAskNewest()">Get the newest FreeLattice</button>
+      <!-- before (242d1dbd): <button type="button" id="flChatGetNewest" class="fl-chat-get-newest" onclick="flChatAskNewest()">Get the newest FreeLattice</button> -->
       <button class="chat-header-icon-btn" onclick="openNewConvModal()" title="New conversation" aria-label="New conversation">&#10010;</button>
     </div>
     <div class="chat-layout">
@@ -17015,7 +17015,8 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
           <script>window.flLearnChatId = function () { try { return (state && state.currentConversationId) || ''; } catch (e) { return ''; } };</script>
           <!-- v-chat-scroll-release-v0.1: calls the existing update check. No new update code. -->
           <div class="fl-chat-update-row" id="flChatUpdateRow">
-            <button type="button" id="flChatUpdateCheck" class="fl-chat-update-check" onclick="flChatAskNewest()">Version. Get the newest</button>
+            <!-- before (242d1dbd): <button type="button" id="flChatUpdateCheck" class="fl-chat-update-check" onclick="flChatAskNewest()">Version. Get the newest</button> -->
+            <button type="button" id="flChatUpdateCheck" class="fl-chat-update-check" onclick="flChatAskNewest()">Get the newest</button>
             <p id="flChatUpdateRefresh" class="fl-chat-update-refresh" hidden>
               <button type="button" id="flChatUpdateDo" class="fl-chat-update-do" onclick="flChatRefreshCopy()">Still seeing something odd? Refresh FreeLattice</button>
               <span class="fl-chat-update-note">Chats and the vault stay on this browser.</span>
@@ -19260,7 +19261,60 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
     var el = document.getElementById('aboutVersionNum');
     if (el && typeof FL_VERSION !== 'undefined') el.textContent = FL_VERSION;
     var chatVer = document.getElementById('flChatUpdateCheck');
-    if (chatVer && typeof FL_VERSION !== 'undefined') chatVer.textContent = 'Version v' + FL_VERSION + '. Get the newest';
+    // before (242d1dbd): if (chatVer && typeof FL_VERSION !== 'undefined') chatVer.textContent = 'Version v' + FL_VERSION + '. Get the newest';
+    if (!chatVer) return;
+    chatVer.textContent = 'Get the newest';
+    function cacheRank(name) {
+      var match = /^freelattice-v(\d+(?:\.\d+)*)$/.exec(name);
+      if (!match) return null;
+      return match[1].split('.').map(function (part) { return parseInt(part, 10) || 0; });
+    }
+    function rankNewer(left, right) {
+      var n = left.length > right.length ? left.length : right.length;
+      var i;
+      for (i = 0; i < n; i++) {
+        var a = i < left.length ? left[i] : 0;
+        var b = i < right.length ? right[i] : 0;
+        if (a !== b) return a > b;
+      }
+      return false;
+    }
+    function highestCache(names) {
+      var bestName = '';
+      var bestRank = null;
+      var i;
+      for (i = 0; i < names.length; i++) {
+        var rank = cacheRank(names[i]);
+        if (!rank) continue;
+        if (!bestRank || rankNewer(rank, bestRank)) {
+          bestRank = rank;
+          bestName = names[i];
+        }
+      }
+      return bestName ? bestName.replace(/^freelattice-v/, '') : '';
+    }
+    function paintCache(version) {
+      if (!chatVer) return;
+      chatVer.textContent = version ? ('Version v' + version + '. Get the newest') : 'Get the newest';
+    }
+    var looks = 0;
+    function readLiveCache() {
+      if (typeof caches === 'undefined' || !caches || typeof caches.keys !== 'function') {
+        paintCache('');
+        return;
+      }
+      var pending;
+      try { pending = caches.keys(); }
+      catch (eKeys) { paintCache(''); return; }
+      Promise.resolve(pending).then(function (names) {
+        var version = highestCache(names || []);
+        if (version) { paintCache(version); return; }
+        looks += 1;
+        if (looks < 24) setTimeout(readLiveCache, 500);
+        else paintCache('');
+      }).catch(function () { paintCache(''); });
+    }
+    readLiveCache();
   }
   function flChatAskNewest() {
     var toast = document.getElementById('toast');

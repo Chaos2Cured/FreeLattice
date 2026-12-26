@@ -325,8 +325,10 @@ assert(learn.indexOf('setChatOff') !== -1, 'learn-choice still decides chat-off 
 // before (aaf897f5): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.72';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.72');
 // before (f01ed762): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.73');
 // before (f01ed762): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.73';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.73');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.75');
-assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.75');
+// before (242d1dbd): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.75');
+// before (242d1dbd): assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.75';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.75');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(read('sw.js')), 'root cache is freelattice-v5.79.76');
+assert(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(read('docs/sw.js')), 'docs cache is freelattice-v5.79.76');
 
 function toastHits(top, view, rect) {
   var width = view.toastW;

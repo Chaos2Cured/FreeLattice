@@ -8,7 +8,8 @@ var crypto = require('crypto');
 var http = require('http');
 
 var root = path.join(__dirname, '..');
-var clayPin = '2da32883c514e4ad2a3cd8571e7a7b15';
+// before (242d1dbd): var clayPin = '2da32883c514e4ad2a3cd8571e7a7b15';
+var clayPin = 'dc5ef4d7db908b37582e5901dc1bca56';
 var base = process.env.GC046_BASE || 'http://127.0.0.1:8826';
 
 function md5(file) {
@@ -220,6 +221,10 @@ async function wheels(page, n) {
   await page.goto(base + '/app.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(function () { return typeof window.flChatAskNewest === 'function' && document.getElementById('flChatUpdateCheck'); }, null, { timeout: 20000 });
   await page.evaluate(function () { window.switchTab('chat'); });
+  await page.waitForFunction(function () {
+    var btn = document.getElementById('flChatUpdateCheck');
+    return btn && btn.textContent.indexOf('Version v') === 0 && btn.textContent.indexOf('Get the newest') !== -1;
+  }, null, { timeout: 20000 });
   await page.evaluate(function () {
     var s = document.createElement('script');
     s.textContent = 'FlUpdater.check = function () { window.__gc046Checked = true; };';
@@ -227,22 +232,22 @@ async function wheels(page, n) {
   });
   var row = await page.evaluate(function () {
     var btn = document.getElementById('flChatUpdateCheck');
-    var link = document.getElementById('flChatGetNewest');
+    // before (242d1dbd): var link = document.getElementById('flChatGetNewest');
     btn.click();
     var br = btn.getBoundingClientRect();
-    var lr = link.getBoundingClientRect();
+    // before (242d1dbd): var lr = link.getBoundingClientRect();
     return {
       text: btn.textContent,
       h: Math.round(br.height),
-      linkH: Math.round(lr.height),
-      linkText: link.textContent,
       checked: !!window.__gc046Checked,
       scroll: document.documentElement.scrollWidth <= window.innerWidth + 1
     };
   });
   if (row.text.indexOf('Version v') !== 0 || row.text.indexOf('Get the newest') === -1) fail('version row text ' + row.text);
-  if (row.h < 44 || row.linkH < 44) fail('button height ' + row.h + '/' + row.linkH);
-  if (row.linkText !== 'Get the newest FreeLattice') fail('link text');
+  // before (242d1dbd): if (row.h < 44 || row.linkH < 44) fail('button height ' + row.h + '/' + row.linkH);
+  if (row.h < 44) fail('button height ' + row.h);
+  // before (242d1dbd): if (row.linkText !== 'Get the newest FreeLattice') fail('link text');
+  if (row.text.indexOf('Get the newest') === -1) fail('update text');
   if (!row.checked) fail('click did not call FlUpdater.check');
   if (!row.scroll) fail('sideways scroll at 1280');
   await browser.close();

@@ -290,12 +290,15 @@ function serve(dir) {
       if (el.closest && el.closest('#flSettingsChatControls')) return 'settings';
       return 'other';
     }
-    var ids = ['flChatSearchToggle', 'fl-clay-toggle', 'flLearnChatSwitch', 'fl-connect-play-toggle', 'chatPresenceToggle', 'chatMarketToggle', 'fl-clay-pill', 'chatInput', 'sendBtn', 'flChatAddBtn', 'modelSwitcherBtn', 'chatTitleModel', 'statusText', 'flRadioFab', 'quickHelpBtn', 'musicToggle', 'flChatUpdateCheck', 'flChatGetNewest', 'offlineBanner', 'aiSetupBanner', 'chatAutoSpeakBtn', 'convSidebar', 'fl-clay-corner', 'fl-box-advanced', 'chatOverflowBtn', 'fl-chat-connect-porch', 'chatMemoryBtn', 'contextModeBtn', 'chatScrollBtn'];
+    // before (242d1dbd): var ids = ['flChatSearchToggle', 'fl-clay-toggle', 'flLearnChatSwitch', 'fl-connect-play-toggle', 'chatPresenceToggle', 'chatMarketToggle', 'fl-clay-pill', 'chatInput', 'sendBtn', 'flChatAddBtn', 'modelSwitcherBtn', 'chatTitleModel', 'statusText', 'flRadioFab', 'quickHelpBtn', 'musicToggle', 'flChatUpdateCheck', 'flChatGetNewest', 'offlineBanner', 'aiSetupBanner', 'chatAutoSpeakBtn', 'convSidebar', 'fl-clay-corner', 'fl-box-advanced', 'chatOverflowBtn', 'fl-chat-connect-porch', 'chatMemoryBtn', 'contextModeBtn', 'chatScrollBtn'];
+    var ids = ['flChatSearchToggle', 'fl-clay-toggle', 'flLearnChatSwitch', 'fl-connect-play-toggle', 'chatPresenceToggle', 'chatMarketToggle', 'fl-clay-pill', 'chatInput', 'sendBtn', 'flChatAddBtn', 'modelSwitcherBtn', 'chatTitleModel', 'statusText', 'flRadioFab', 'quickHelpBtn', 'musicToggle', 'flChatUpdateCheck', 'offlineBanner', 'aiSetupBanner', 'chatAutoSpeakBtn', 'convSidebar', 'fl-clay-corner', 'fl-box-advanced', 'chatOverflowBtn', 'fl-chat-connect-porch', 'chatMemoryBtn', 'contextModeBtn', 'chatScrollBtn'];
     var present = {};
     var i;
     for (i = 0; i < ids.length; i++) present[ids[i]] = !!document.getElementById(ids[i]);
+    var update = document.getElementById('flChatUpdateCheck');
     return {
       present: present,
+      updateOnclick: update ? (update.getAttribute('onclick') || '') : '',
       search: home('flChatSearchRow'),
       clay: home('fl-clay-toggle'),
       learn: home('flLearnChatSwitch'),
@@ -304,6 +307,7 @@ function serve(dir) {
   });
   var absent = Object.keys(moved.present).filter(function (id) { return !moved.present[id]; });
   if (absent.length) fail('headless missing ' + absent.join(','));
+  if (moved.updateOnclick !== 'flChatAskNewest()') fail('update check onclick ' + moved.updateOnclick);
   if (moved.search !== 'settings' || moved.clay !== 'settings' || moved.learn !== 'settings') {
     fail('moved homes ' + JSON.stringify({ search: moved.search, clay: moved.clay, learn: moved.learn }));
   }
