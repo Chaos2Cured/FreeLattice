@@ -237,12 +237,14 @@ function one(name, source, port) {
   // before (65073206): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(sw), 'root cache is freelattice-v5.79.77');
   // before (b8ab1e10): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(sw), 'root cache is freelattice-v5.79.78');
   // before (d1073be1): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(sw), 'root cache is freelattice-v5.79.79');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(sw), 'root cache is freelattice-v5.79.80');
+  // before (278a4d66): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(sw), 'root cache is freelattice-v5.79.80');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.81';/m.test(sw), 'root cache is freelattice-v5.79.81');
   // before (2fea566a): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.76';/m.test(swDocs), 'docs cache is freelattice-v5.79.76');
   // before (65073206): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(swDocs), 'docs cache is freelattice-v5.79.77');
   // before (b8ab1e10): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(swDocs), 'docs cache is freelattice-v5.79.78');
   // before (d1073be1): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(swDocs), 'docs cache is freelattice-v5.79.79');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(swDocs), 'docs cache is freelattice-v5.79.80');
+  // before (278a4d66): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(swDocs), 'docs cache is freelattice-v5.79.80');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.81';/m.test(swDocs), 'docs cache is freelattice-v5.79.81');
   assert.ok(sw.indexOf("// before (5747c486): const CACHE_NAME = 'freelattice-v5.79.69';") !== -1, 'old cache line stays');
   assert.strictEqual(md5('docs/library/AUTONOMY.md'), '09a4f1a286226e37089a93df42df0106', 'AUTONOMY.md md5 stays');
   assert.ok(app.indexOf(LM_LINE) !== -1, 'the empty LM Studio sentence is on the page');

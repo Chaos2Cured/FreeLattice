@@ -64,6 +64,11 @@
      "sri": "sha256-I0VPky1yBGaNO97xuKsheQgQX7PkcHfjMXpDpleDJ/8=",
      "bytes": 10859
     },
+    "modules/chat-local-repo.js": {
+     "sha256": "fd362b3189b6becf06feba63476b31ff3ea288b6675aafddf8e7c222f3c65e1e",
+     "sri": "sha256-/TYrMYm2vs8G/rpjR2sx/z6iiLZnWq/d+OfCIvPGXh4=",
+     "bytes": 18060
+    },
     "modules/chat-polish.js": {
      "sha256": "31c87de08125d6e16760bf9b711d24a8c105fe5bcd15a78972132ac98fc58d13",
      "sri": "sha256-Mch94IEl1uFnYL+bcR0kqMEF/lvNFaeJchMqyY/FjRM=",

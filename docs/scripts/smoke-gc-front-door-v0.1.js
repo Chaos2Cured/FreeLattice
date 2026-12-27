@@ -221,7 +221,8 @@ function liveCache(rel) {
 // before (65073206): assert.strictEqual(liveCache('sw.js'), '5.79.77', 'root cache name');
 // before (b8ab1e10): assert.strictEqual(liveCache('sw.js'), '5.79.78', 'root cache name');
 // before (d1073be1): assert.strictEqual(liveCache('sw.js'), '5.79.79', 'root cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.80', 'root cache name');
+// before (278a4d66): assert.strictEqual(liveCache('sw.js'), '5.79.80', 'root cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.81', 'root cache name');
 // before (91782737): assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
 // before (f8498665): assert.strictEqual(liveCache('docs/sw.js'), '5.79.57', 'docs cache name');
 // before (68c4ccda): assert.strictEqual(liveCache('docs/sw.js'), '5.79.58', 'docs cache name');
@@ -246,7 +247,8 @@ assert.strictEqual(liveCache('sw.js'), '5.79.80', 'root cache name');
 // before (65073206): assert.strictEqual(liveCache('docs/sw.js'), '5.79.77', 'docs cache name');
 // before (b8ab1e10): assert.strictEqual(liveCache('docs/sw.js'), '5.79.78', 'docs cache name');
 // before (d1073be1): assert.strictEqual(liveCache('docs/sw.js'), '5.79.79', 'docs cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.80', 'docs cache name');
+// before (278a4d66): assert.strictEqual(liveCache('docs/sw.js'), '5.79.80', 'docs cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.81', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {

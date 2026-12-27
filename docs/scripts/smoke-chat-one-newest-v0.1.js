@@ -30,7 +30,8 @@ if (autonomy !== '09a4f1a286226e37089a93df42df0106') fail('AUTONOMY.md changed')
 // before (65073206): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.77';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
 // before (b8ab1e10): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
 // before (d1073be1): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
+// before (278a4d66): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.81';/m.test(read('sw.js').toString('utf8'))) fail('root cache');
 if (!read('sw.js').equals(read('docs/sw.js'))) fail('workers differ');
 if (appText.indexOf("const FL_VERSION = '5.79.45'") === -1) fail('FL_VERSION moved');
 var versionJson = JSON.parse(read('docs/version.json').toString('utf8'));
@@ -145,7 +146,8 @@ function quietDocument(url, type) {
     // before (65073206): return btn && btn.textContent === 'Version v5.79.77. Get the newest';
     // before (b8ab1e10): return btn && btn.textContent === 'Version v5.79.78. Get the newest';
     // before (d1073be1): return btn && btn.textContent === 'Version v5.79.79. Get the newest';
-    return btn && btn.textContent === 'Version v5.79.80. Get the newest';
+    // before (278a4d66): return btn && btn.textContent === 'Version v5.79.80. Get the newest';
+    return btn && btn.textContent === 'Version v5.79.81. Get the newest';
   }, null, { timeout: 30000 });
   var row = await live.page.evaluate(function () {
     var btn = document.getElementById('flChatUpdateCheck');
@@ -183,7 +185,8 @@ function quietDocument(url, type) {
   // before (65073206): if (row.text !== 'Version v5.79.77. Get the newest') fail('label ' + row.text);
   // before (b8ab1e10): if (row.text !== 'Version v5.79.78. Get the newest') fail('label ' + row.text);
   // before (d1073be1): if (row.text !== 'Version v5.79.79. Get the newest') fail('label ' + row.text);
-  if (row.text !== 'Version v5.79.80. Get the newest') fail('label ' + row.text);
+  // before (278a4d66): if (row.text !== 'Version v5.79.80. Get the newest') fail('label ' + row.text);
+  if (row.text !== 'Version v5.79.81. Get the newest') fail('label ' + row.text);
   if (row.onclick !== 'flChatAskNewest()') fail('onclick ' + row.onclick);
   if (row.h < 44) fail('height ' + row.h);
   if (!row.headerGone) fail('header button still in the page');
