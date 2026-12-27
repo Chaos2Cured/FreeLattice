@@ -2254,6 +2254,12 @@ header .mantra {
     scroll-margin-bottom: 168px;
   }
 }
+@media (max-width: 480px) and (max-height: 520px) {
+  /* The 168px margin stays for a tall phone. On a short phone it lifts the panel until the Begin here line sits above the screen. */
+  #fl-connect-play-panel {
+    scroll-margin-bottom: 88px;
+  }
+}
 #fl-play-calm,
 .chat-message.system.fl-calm-card {
   scroll-margin-top: 64px;
@@ -17062,12 +17068,14 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
           </div>
           <!-- v-connect-play-lab-v0 — bottom 🌿 Connect · denser yes/no/please · keep #95 card · flOpenConnectPlay ≠ flOpenConnectWizard -->
           <div id="fl-connect-play" class="fl-connect-play v-connect-play-lab-v0" data-play-open="0">
-            <p class="fl-also-porch v-tree-love-connect-v0.1" id="fl-chat-connect-porch" data-marker="v-tree-love-connect-v0.1">Begin here: Install, then Bridge, then Yes, help, then pick a mind.</p>
+            <!-- before (d1073be1): <p class="fl-also-porch v-tree-love-connect-v0.1" id="fl-chat-connect-porch" data-marker="v-tree-love-connect-v0.1">Begin here: Install, then Bridge, then Yes, help, then pick a mind.</p> -->
             <!-- before (630b145a): onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" -->
             <!-- before (630b145a): <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="(window.FlConnect&amp;&amp;FlConnect.open)?FlConnect.open():(typeof switchTab==='function'&amp;&amp;switchTab('connect'))" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect — mind on this computer">&#127807; Connect</button> -->
             <button type="button" class="fl-connect-play-toggle" id="fl-connect-play-toggle" onclick="flConnectDoor('toggle')" aria-expanded="false" aria-controls="fl-connect-play-panel" title="Connect. A mind on this computer">&#127807; Connect</button>
             <!-- before (2bf91297): <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab"> -->
             <div id="fl-connect-play-panel" hidden role="region" aria-label="Connect Play lab" aria-live="polite">
+              <!-- moved from under the Chat controls (paste 5 v0.3): the same node, now where connecting happens -->
+              <p class="fl-also-porch v-tree-love-connect-v0.1" id="fl-chat-connect-porch" data-marker="v-tree-love-connect-v0.1">Begin here: Install, then Bridge, then Yes, help, then pick a mind.</p>
               <div data-play="welcome">
                 <p>Welcome. FreeLattice can look for a mind already living on this computer. You choose every step.</p>
                 <div id="fl-bridge-chip-row" class="v-bridge-binary-www-local-v0" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;">
