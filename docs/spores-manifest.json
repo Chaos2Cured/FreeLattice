@@ -70,9 +70,9 @@
      "bytes": 18060
     },
     "modules/chat-polish.js": {
-     "sha256": "31c87de08125d6e16760bf9b711d24a8c105fe5bcd15a78972132ac98fc58d13",
-     "sri": "sha256-Mch94IEl1uFnYL+bcR0kqMEF/lvNFaeJchMqyY/FjRM=",
-     "bytes": 52497
+     "sha256": "9327e2267bc697a5a5c36476456c74aa9b836c7d21e6471352e9e33cd6ada194",
+     "sri": "sha256-kyfiJnvGl6Wlw2R2RWx0qpuDbH0h5kcTUunjPNatoZQ=",
+     "bytes": 59400
     },
     "modules/chat-reply-heal.js": {
      "sha256": "6c3844b225dd36d47bbbd2447a070a9fba9f015f3b739c4db59557cf4a095f1d",

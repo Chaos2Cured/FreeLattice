@@ -37,7 +37,8 @@ var swText = sw.toString('utf8');
 // before (b8ab1e10): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.78';/m.test(swText)) fail('live cache is not freelattice-v5.79.78');
 // before (d1073be1): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.79';/m.test(swText)) fail('live cache is not freelattice-v5.79.79');
 // before (278a4d66): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.80';/m.test(swText)) fail('live cache is not freelattice-v5.79.80');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.81';/m.test(swText)) fail('live cache is not freelattice-v5.79.81');
+// before (3382578a): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.81';/m.test(swText)) fail('live cache is not freelattice-v5.79.81');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.82';/m.test(swText)) fail('live cache is not freelattice-v5.79.82');
 [
   './lib/three.min.js',
   './lib/CopyShader.js',
