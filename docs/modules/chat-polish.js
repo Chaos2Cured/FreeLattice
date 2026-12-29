@@ -300,8 +300,10 @@
     return { left: left, top: top, right: right, bottom: bottom, width: width, height: height };
   }
 
+  // before (b8ab1e10): function pushBlock(list, el, hard) {
   function pushBlock(list, el, hard, kind) {
     var rect = liveRect(el);
+    // before (b8ab1e10): if (rect) list.push({ rect: rect, hard: hard });
     if (rect) list.push({ rect: rect, hard: hard, kind: kind || '' });
   }
 
@@ -487,7 +489,117 @@
         el.removeAttribute('data-fl-polish-fab-hidden');
       }
     }
+    // NEXT-6b: once per dock placement, move the page so "Open Connect →" sits above this strip.
+    nudgeDockOffConnect(doc, dock);
     return true;
+  }
+
+  function nudgeDockOffConnect(doc, dock) {
+    if (root._flPolishDockNudged) return;
+    if (!dock || !dock.style || dock.style.display === 'none' || !doc || !doc.querySelector) return;
+    var btn = doc.querySelector('#aiSetupProviders .ai-provider-btn');
+    var btnRect = liveRect(btn);
+    var dockRect = liveRect(dock);
+    if (!btnRect || !dockRect) return;
+    var vh = root.innerHeight || 0;
+    var vw = root.innerWidth || 0;
+    var onScreen = btnRect.bottom > 0 && btnRect.top < vh && btnRect.right > 0 && btnRect.left < vw;
+    if (!onScreen || !overlaps(btnRect, dockRect, 0)) return;
+    var delta = (btnRect.bottom - dockRect.top) + 4;
+    if (delta < 1 || !root.scrollTo) return;
+    var html = doc.documentElement;
+    if (html && html.style && html.style.setProperty) {
+      html.style.setProperty('scroll-behavior', 'auto', 'important');
+      if (html.setAttribute) html.setAttribute('data-fl-polish-scroll', '1');
+    }
+    root._flPolishDockNudged = 1;
+    var y = (root.scrollY || root.pageYOffset || 0) + delta;
+    root.scrollTo(0, Math.max(0, y));
+  }
+
+  function connectPanelOpen(panel) {
+    if (!panel || panel.hidden) return false;
+    if (panel.hasAttribute && panel.hasAttribute('hidden')) return false;
+    return !!liveRect(panel);
+  }
+
+  // The 56px space stays while a button sits in it. Dropping it the moment the line clears would put the line back under the buttons.
+  function syncShortRoom(doc) {
+    var panel = doc && doc.getElementById ? doc.getElementById('fl-connect-play-panel') : null;
+    if (!panel || !panel.setAttribute) return '';
+    var short = (root.innerWidth || 0) <= 480 && (root.innerHeight || 0) <= 520;
+    if (!short || !connectPanelOpen(panel)) {
+      if (panel.getAttribute && panel.getAttribute('data-fl-short-room') === '1' && panel.removeAttribute) {
+        panel.removeAttribute('data-fl-short-room');
+      }
+      return '';
+    }
+    var porch = doc.getElementById('fl-chat-connect-porch');
+    var porchRect = liveRect(porch);
+    var panelRect = liveRect(panel);
+    var ids = ['flRadioFab', 'quickHelpBtn', 'musicToggle'];
+    var hit = false;
+    var inBand = false;
+    var i;
+    for (i = 0; i < ids.length; i++) {
+      var rect = liveRect(doc.getElementById(ids[i]));
+      if (!rect) continue;
+      if (porchRect && overlaps(rect, porchRect, 0)) hit = true;
+      if (porchRect && rect.top < porchRect.top && rect.bottom <= porchRect.top + 8) inBand = true;
+      // A spot on Yes, Not now or Please explain is not a clear spot. Open the same top space.
+      else if (panelRect && overlaps(rect, panelRect, 0)) hit = true;
+    }
+    var already = panel.getAttribute && panel.getAttribute('data-fl-short-room') === '1';
+    if (hit || (already && inBand)) {
+      if (!already) {
+        panel.setAttribute('data-fl-short-room', '1');
+        if (panel.getBoundingClientRect) panel.getBoundingClientRect();
+        return 'opened';
+      }
+      return 'kept';
+    }
+    if (already && panel.removeAttribute) panel.removeAttribute('data-fl-short-room');
+    return '';
+  }
+
+  // Once the top space is open, the three buttons sit in it. The search from the composer would put them on Please explain.
+  function spotsAbovePorch(doc, count, obstacles) {
+    var porch = doc.getElementById('fl-chat-connect-porch');
+    var porchRect = liveRect(porch);
+    if (!porchRect || count < 1) return null;
+    var size = 44;
+    var vw = root.innerWidth || 390;
+    var placed = [];
+    var y;
+    var x;
+    for (y = 8; y + size <= porchRect.top && placed.length < count; y += 8) {
+      for (x = vw - size - 8; x >= 8 && placed.length < count; x -= 8) {
+        var rect = { left: x, top: y, right: x + size, bottom: y + size, width: size, height: size };
+        var blocked = false;
+        var k;
+        for (k = 0; k < obstacles.length; k++) {
+          if (overlaps(rect, obstacles[k], 4)) { blocked = true; break; }
+        }
+        if (!blocked) {
+          for (k = 0; k < placed.length; k++) {
+            if (overlaps(rect, placed[k], 6)) { blocked = true; break; }
+          }
+        }
+        if (blocked) continue;
+        placed.push(rect);
+      }
+    }
+    if (placed.length < count) return null;
+    return placed;
+  }
+
+  function finishPlace(doc) {
+    var opened = syncShortRoom(doc) === 'opened';
+    if (opened && !root._flPolishShortReplay) {
+      root._flPolishShortReplay = 1;
+      try { placeFabs(); }
+      finally { root._flPolishShortReplay = 0; }
+    }
   }
 
   function clearToastPaint(toast) {
@@ -805,11 +917,17 @@
 
   function toastBlocks(doc) {
     var blocks = [];
+    // before (b8ab1e10): pushBlock(blocks, doc.getElementById('chatInput'), true);
     pushBlock(blocks, doc.getElementById('chatInput'), true, 'control');
+    // before (b8ab1e10): if (doc.querySelector) pushBlock(blocks, doc.querySelector('#tab-chat .chat-input-row'), true);
     if (doc.querySelector) pushBlock(blocks, doc.querySelector('#tab-chat .chat-input-row'), true, 'control');
+    // before (b8ab1e10): pushBlock(blocks, doc.getElementById('flMobileNav'), true);
     pushBlock(blocks, doc.getElementById('flMobileNav'), true, 'control');
+    // before (b8ab1e10): pushBlock(blocks, doc.getElementById('flRadioFab'), true);
     pushBlock(blocks, doc.getElementById('flRadioFab'), true, 'control');
+    // before (b8ab1e10): pushBlock(blocks, doc.getElementById('quickHelpBtn'), true);
     pushBlock(blocks, doc.getElementById('quickHelpBtn'), true, 'control');
+    // before (b8ab1e10): pushBlock(blocks, doc.getElementById('musicToggle'), true);
     pushBlock(blocks, doc.getElementById('musicToggle'), true, 'control');
     pushBlock(blocks, doc.getElementById('flPolishFabDock'), true, 'control');
     // Chat update row, setup card, status, Pause building, and a rendered table are controls too. The toast stays off them.
@@ -822,12 +940,14 @@
         var k;
         for (k = 0; k < nodes.length; k++) {
           var kind = hardSels[s] === '.fl-reply-table-wrap' ? 'message' : 'control';
+          // before (b8ab1e10): pushBlock(blocks, nodes[k], true);
           pushBlock(blocks, nodes[k], true, kind);
         }
       }
     }
     var box = doc.getElementById('chatMessages');
     var boxRect = liveRect(box);
+    // before (b8ab1e10): if (boxRect) blocks.push({ rect: boxRect, hard: true });
     if (boxRect) blocks.push({ rect: boxRect, hard: true, kind: 'transcript' });
     if (box && doc.querySelectorAll) {
       var msgs = doc.querySelectorAll('#chatMessages .chat-message');
@@ -844,6 +964,7 @@
       for (m = 0; m < honest.length; m++) {
         var node = honest[m];
         var kept = node && node.hasAttribute && node.hasAttribute('data-honest-keep');
+        // before (b8ab1e10): pushBlock(blocks, node, (root.innerHeight || 0) <= 520 || !!kept);
         pushBlock(blocks, node, (root.innerHeight || 0) <= 520 || !!kept, 'control');
       }
     }
@@ -861,6 +982,7 @@
     var doc = root.document;
     if (!doc || !doc.getElementById) return;
     var toast = doc.getElementById('lwToast');
+    // before (b8ab1e10): if (!toast || !toast.classList || !toast.classList.contains('show')) return;
     if (!toast || !toast.classList || !toast.classList.contains('show')) {
       undoToastInline(doc, toast);
       return;
@@ -964,6 +1086,7 @@
     var doc = root.document;
     var out = [];
     var selectors = [
+      // before (b8ab1e10): '#chatMessages .chat-message', '#chatInput', '#tab-chat .chat-input-row', '#sendBtn',
       '#chatMessages .chat-message', '.fl-reply-table-wrap', '#chatInput', '#tab-chat .chat-input-row', '#sendBtn',
       '[data-honest-just]', '#fl-connect-play-toggle', '#chatPresenceToggle',
       '#chatMarketToggle', '#fl-clay-pill', '#flChatPillRow', '#chatFeelMarketBand',
@@ -975,12 +1098,15 @@
       '#flLearnChatSwitch', '#fl-clay-toggle', '#flChatSearchRow', '#flChatSearchToggle',
       '#flChatUpdateRow', '#flChatUpdateCheck', '#aiSetupBanner',
       '#flChatCalmLine', '#modelSwitcherWrap', '#modelSwitcherBtn',
-      '#flPauseBuildingRow', '#flPauseBuildingBtn', '#flPauseBuildingNote', '#tab-chat .chat-section-title', '#flPolishFabDock'
+      // before (3382578a): '#flPauseBuildingRow', '#flPauseBuildingBtn', '#flPauseBuildingNote', '#tab-chat .chat-section-title', '#flPolishFabDock'
+      '#flPauseBuildingRow', '#flPauseBuildingBtn', '#flPauseBuildingNote', '#tab-chat .chat-section-title', '#flPolishFabDock',
+      '#aiSetupProviders .ai-provider-btn', '#fl-chat-connect-porch'
     ];
     var i;
     for (i = 0; i < selectors.length; i++) {
       if (!doc.querySelectorAll) break;
       var nodes = doc.querySelectorAll(selectors[i]);
+      // before (b8ab1e10): var clip = selectors[i].indexOf('.chat-message') !== -1 ? liveRect(doc.getElementById('chatMessages')) : null;
       var clip = (selectors[i].indexOf('.chat-message') !== -1 || selectors[i].indexOf('.fl-reply-table-wrap') !== -1) ? liveRect(doc.getElementById('chatMessages')) : null;
       var n;
       for (n = 0; n < nodes.length; n++) {
@@ -1002,6 +1128,7 @@
     var phone = root.matchMedia && root.matchMedia('(max-width: 600px)').matches;
     if (!phone) {
       clearFabs();
+      finishPlace(doc);
       return;
     }
     var ids = ['flRadioFab', 'quickHelpBtn', 'musicToggle'];
@@ -1011,7 +1138,10 @@
       var el = doc.getElementById(ids[i]);
       if (el) buttons.push(el);
     }
-    if (!buttons.length) return;
+    if (!buttons.length) {
+      finishPlace(doc);
+      return;
+    }
     undoFabDock(doc);
     for (i = 0; i < buttons.length; i++) {
       if (buttons[i].getAttribute && buttons[i].getAttribute('data-fl-polish-fab-hidden')) {
@@ -1025,6 +1155,11 @@
     var vh = root.innerHeight || 800;
     var placed = [];
     var y;
+    var shortPanel = doc.getElementById('fl-connect-play-panel');
+    if (shortPanel && shortPanel.getAttribute && shortPanel.getAttribute('data-fl-short-room') === '1') {
+      var bandSpots = spotsAbovePorch(doc, buttons.length, obstacles);
+      if (bandSpots) placed = bandSpots;
+    }
     var x;
     var rowEl = doc.querySelector ? doc.querySelector('#tab-chat .chat-input-row') : null;
     var rowRect = liveRect(rowEl);
@@ -1032,8 +1167,10 @@
     // before (b8ab1e10): var startY = rowRect ? Math.max(8, Math.round(rowRect.top) - size - 8) : (vh - 72 - size);
     var startY = rowRect ? Math.max(8, Math.round(rowRect.top) - size - 8) : (viewBottom - size);
     if (startY + size > viewBottom) startY = Math.max(8, viewBottom - size);
-    for (y = startY; y >= 8; y -= 8) {
-      for (x = vw - size - 8; x >= 8; x -= 8) {
+    // before (3382578a): for (y = startY; y >= 8; y -= 8) {
+    for (y = startY; y >= 8 && placed.length < buttons.length; y -= 8) {
+      // before (3382578a): for (x = vw - size - 8; x >= 8; x -= 8) {
+      for (x = vw - size - 8; x >= 8 && placed.length < buttons.length; x -= 8) {
         var rect = { left: x, top: y, right: x + size, bottom: y + size, width: size, height: size };
         var blocked = false;
         var k;
@@ -1076,9 +1213,15 @@
     // before (b8ab1e10):   spot = { top: Math.max(8, stackY), left: vw - size - 8 };
     // before (b8ab1e10):   stackY = spot.top - size - 8;
     // before (b8ab1e10): }
+    // before (b8ab1e10): } else if (spot.left >= vw - size - 16) {
+    // before (b8ab1e10):   stackY = Math.min(stackY, spot.top - size - 8);
+    // before (b8ab1e10): }
     // before (paste 4 v0.1): when a button has no free spot, hide that button for this placement only with visibility: hidden and data-fl-polish-fab-hidden="1". Dropped in v0.2: a button is never hidden.
     if (placed.length < buttons.length) {
-      if (dockFabs(doc, buttons)) return;
+      if (dockFabs(doc, buttons)) {
+        finishPlace(doc);
+        return;
+      }
     }
     for (i = 0; i < buttons.length; i++) {
       var spot = placed[i];
@@ -1091,6 +1234,7 @@
       buttons[i].style.bottom = 'auto';
       buttons[i].setAttribute('data-fl-polish-fab', '1');
     }
+    finishPlace(doc);
   }
 
   function placeAround() {

@@ -2260,6 +2260,12 @@ header .mantra {
     scroll-margin-bottom: 88px;
   }
 }
+@media (max-width: 480px) and (max-height: 520px) {
+  /* NEXT-6b: on a short phone the ✦ ? ♪ buttons sit at y 8 over the first line of Begin here. This space at the top of the panel puts the line below them. */
+  #fl-connect-play-panel[data-fl-short-room="1"] {
+    padding-top: 56px;
+  }
+}
 #fl-play-calm,
 .chat-message.system.fl-calm-card {
   scroll-margin-top: 64px;
