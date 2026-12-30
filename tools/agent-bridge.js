@@ -55,7 +55,8 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 // This bridge (3141) is NOT the Ollama Bridge (bridge/, port 11435).
 // ═══════════════════════════════════════════════════
 // before (7f9b6ae8): const { execFileSync, spawnSync } = require('child_process');
-const { execFile, execFileSync, spawnSync } = require('child_process');
+// before (70a96fe4): const { execFile, execFileSync, spawnSync } = require('child_process');
+const { execFile, execFileSync, spawnSync, spawn } = require('child_process');
 
 const BRIDGE_LOCK_VERSION = 'v0.1';
 const BRIDGE_HOST = '127.0.0.1';
@@ -1177,6 +1178,7 @@ var hwTempWaiters = null;
 var CPU_SENSOR_RANK = { x86_pkg_temp: 0, coretemp: 1, k10temp: 2, 'cpu-thermal': 3, soc_thermal: 4 };
 
 function hwTempBody(note) {
+  // before (70a96fe4): return { ok, marker, at, os, readings, pressure, gpuLoad, note };
   return {
     ok: true,
     marker: HW_TEMP_MARK,
@@ -1185,7 +1187,11 @@ function hwTempBody(note) {
     readings: [],
     pressure: null,
     gpuLoad: null,
-    note: note || ''
+    note: note || '',
+    power: null,
+    energy: null,
+    macmon: null,
+    gauge: 'v-chat-hw-gauge-energy-v0.1'
   };
 }
 
@@ -1445,6 +1451,7 @@ function collectMachineTemperature(cb) {
     if (cpu) out.readings.push(cpu);
     return readNvidia(function (gpu) {
       applyGpu(out, gpu);
+      applyGauge(out);
       finishTempNote(out);
       cb(out);
     });
@@ -1453,6 +1460,7 @@ function collectMachineTemperature(cb) {
     return readMacTemperature(function (cpu, pressure) {
       if (cpu) out.readings.push(cpu);
       out.pressure = pressure;
+      applyGauge(out);
       finishTempNote(out);
       cb(out);
     });
@@ -1462,12 +1470,14 @@ function collectMachineTemperature(cb) {
       if (cpu) out.readings.push(cpu);
       readNvidia(function (gpu) {
         applyGpu(out, gpu);
+        applyGauge(out);
         finishTempNote(out);
         cb(out);
       });
     });
   }
   out.note = 'No temperature sensor was readable on this computer.';
+  applyGauge(out);
   cb(out);
 }
 
@@ -1482,6 +1492,7 @@ function publishMachineTemperature(body) {
 }
 
 function readMachineTemperature(cb) {
+  ensureMacmon();
   var now = Date.now();
   if (hwTempCache && (now - hwTempCache.at) < HW_TEMP_MS) return cb(hwTempCache.body);
   if (hwTempWaiters) { hwTempWaiters.push(cb); return; }
@@ -1489,7 +1500,215 @@ function readMachineTemperature(cb) {
   try {
     collectMachineTemperature(function (body) { publishMachineTemperature(body); });
   } catch (eCollect) {
-    publishMachineTemperature(hwTempBody('No temperature sensor was readable on this computer.'));
+    var fail = hwTempBody('No temperature sensor was readable on this computer.');
+    try { applyGauge(fail); } catch (eGauge) {}
+    publishMachineTemperature(fail);
+  }
+}
+
+// v-chat-hw-gauge-energy-v0.1
+// Power and energy, only when this computer already lets us read them. Never elevate.
+var HW_GAUGE_MARK = 'v-chat-hw-gauge-energy-v0.1';
+var macmonChild = null;
+var macmonSample = null;
+var macmonLastRequest = 0;
+var macmonTimer = null;
+var macmonPathFound = '';
+var macmonLooked = false;
+var macmonRetryAt = 0;
+
+function findMacmon() {
+  if (process.platform !== 'darwin' || process.arch !== 'arm64') return '';
+  if (macmonLooked) return macmonPathFound;
+  macmonLooked = true;
+  var dirs = [];
+  String(process.env.PATH || '').split(path.delimiter).forEach(function (dir) {
+    if (dir) dirs.push(dir);
+  });
+  dirs.push('/opt/homebrew/bin');
+  dirs.push('/usr/local/bin');
+  var i;
+  for (i = 0; i < dirs.length; i++) {
+    var candidate = path.join(dirs[i], 'macmon');
+    try {
+      if (fs.statSync(candidate).isFile()) {
+        macmonPathFound = candidate;
+        return macmonPathFound;
+      }
+    } catch (eStat) {}
+  }
+  macmonPathFound = '';
+  return '';
+}
+
+function stopMacmon() {
+  if (macmonTimer) { clearTimeout(macmonTimer); macmonTimer = null; }
+  if (macmonChild) {
+    try { macmonChild.kill(); } catch (eKill) {}
+    macmonChild = null;
+  }
+  macmonSample = null;
+}
+
+function armMacmonIdle() {
+  if (macmonTimer) clearTimeout(macmonTimer);
+  macmonTimer = setTimeout(function () {
+    macmonTimer = null;
+    if (Date.now() - macmonLastRequest >= 60000) stopMacmon();
+  }, 60000);
+}
+
+function macmonFresh() {
+  if (!macmonChild || !macmonSample) return false;
+  if (Date.now() - macmonSample.at > 5000) return false;
+  return true;
+}
+
+function ensureMacmon() {
+  if (process.platform !== 'darwin' || process.arch !== 'arm64') return;
+  macmonLastRequest = Date.now();
+  armMacmonIdle();
+  if (macmonChild) return;
+  if (Date.now() < macmonRetryAt) return;
+  var bin = findMacmon();
+  if (!bin) return;
+  var child;
+  try {
+    child = spawn(bin, ['pipe', '-i', '1000'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (eSpawn) {
+    macmonRetryAt = Date.now() + 15000;
+    return;
+  }
+  macmonChild = child;
+  var buf = '';
+  child.stdout.on('data', function (chunk) {
+    buf += chunk.toString('utf8');
+    if (buf.length > 200000) buf = buf.slice(-100000);
+    var lines = buf.split(/\n/);
+    buf = lines.pop();
+    var i;
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      try { macmonSample = { at: Date.now(), json: JSON.parse(line) }; } catch (eParse) {}
+    }
+  });
+  function onGone() {
+    if (macmonChild === child) macmonChild = null;
+    if (!macmonSample) macmonRetryAt = Date.now() + 15000;
+  }
+  child.on('exit', onGone);
+  child.on('error', onGone);
+}
+
+process.on('exit', stopMacmon);
+
+function macmonInfo() {
+  if (process.platform !== 'darwin' || process.arch !== 'arm64') return null;
+  var installed = !!findMacmon();
+  return { installed: installed, hint: installed ? null : 'brew install macmon' };
+}
+
+function takeMacmon() {
+  var empty = { readings: [], watts: null };
+  if (!macmonFresh()) return empty;
+  var json = macmonSample.json || {};
+  var temp = json.temp || {};
+  var readings = [];
+  if (celsiusOk(temp.cpu_temp_avg)) {
+    readings.push({ kind: 'cpu', label: 'CPU', celsius: roundTenth(temp.cpu_temp_avg), source: 'macmon' });
+  }
+  if (celsiusOk(temp.gpu_temp_avg)) {
+    readings.push({ kind: 'gpu', label: 'GPU', celsius: roundTenth(temp.gpu_temp_avg), source: 'macmon' });
+  }
+  var watts = null;
+  if (typeof json.chip_power === 'number' && isFinite(json.chip_power) && json.chip_power > 0 && json.chip_power < 1000) {
+    watts = roundTenth(json.chip_power);
+  }
+  return { readings: readings, watts: watts };
+}
+
+function readRapl() {
+  if (process.platform !== 'linux') return null;
+  var names = [];
+  try { names = fs.readdirSync('/sys/class/powercap'); } catch (eDir) { return null; }
+  names.sort();
+  var joules = 0;
+  var range = 0;
+  var found = 0;
+  var i;
+  for (i = 0; i < names.length; i++) {
+    if (!/^(intel-rapl|amd-rapl):\d+$/.test(names[i])) continue;
+    var dir = lexicalUnder('/sys/class/powercap', names[i]);
+    if (!dir || !realStaysOnSys(dir)) continue;
+    var energyFile = lexicalUnder(dir, 'energy_uj');
+    if (!energyFile || !realStaysOnSys(energyFile)) continue;
+    var text = readSmallFile(energyFile);
+    if (!text) continue;
+    var uj = Number(String(text).trim());
+    if (!isFinite(uj) || uj < 0) continue;
+    joules += uj / 1e6;
+    found += 1;
+    var rangeFile = lexicalUnder(dir, 'max_energy_range_uj');
+    if (rangeFile && realStaysOnSys(rangeFile)) {
+      var rangeText = readSmallFile(rangeFile);
+      var rangeUj = Number(String(rangeText || '').trim());
+      if (isFinite(rangeUj) && rangeUj > 0) range += rangeUj / 1e6;
+    }
+  }
+  if (!found) return null;
+  var out = {
+    joules: joules,
+    source: 'rapl',
+    scope: 'cpu-package',
+    label: 'CPU package \u00b7 RAPL',
+    at: Date.now()
+  };
+  if (range > 0) out.rangeJoules = range;
+  return out;
+}
+
+function applyGauge(out) {
+  if (!out) return;
+  out.power = null;
+  out.energy = null;
+  out.macmon = macmonInfo();
+  out.gauge = HW_GAUGE_MARK;
+  var mac = takeMacmon();
+  if (mac.readings.length) {
+    var hasCpu = false;
+    var i;
+    for (i = 0; i < mac.readings.length; i++) {
+      if (mac.readings[i].kind === 'cpu') hasCpu = true;
+    }
+    var kept = [];
+    for (i = 0; i < out.readings.length; i++) {
+      if (hasCpu && out.readings[i].kind === 'cpu') continue;
+      kept.push(out.readings[i]);
+    }
+    out.readings = mac.readings.concat(kept);
+  }
+  if (mac.watts !== null) {
+    out.power = {
+      watts: mac.watts,
+      source: 'macmon chip_power',
+      scope: 'chip',
+      label: 'chip power \u00b7 macmon'
+    };
+    return;
+  }
+  var rapl = readRapl();
+  if (rapl) {
+    out.energy = rapl;
+    return;
+  }
+  if (out.gpuLoad && typeof out.gpuLoad.powerW === 'number' && isFinite(out.gpuLoad.powerW) && out.gpuLoad.powerW > 0) {
+    out.power = {
+      watts: out.gpuLoad.powerW,
+      source: 'nvidia-smi',
+      scope: 'gpu-board',
+      label: 'GPU board \u00b7 nvidia-smi'
+    };
   }
 }
 
@@ -1638,7 +1857,8 @@ function route(url, method, data, res, actingAs, meta) {
       endpoints: {
         'GET /':                  'Heartbeat',
         'GET /help':              'This help document',
-        'GET /machine/temperature': 'Read-only temperature of this computer. No token.',
+        // before (70a96fe4): 'GET /machine/temperature': 'Read-only temperature of this computer. No token.',
+        'GET /machine/temperature': 'Read-only temperature of this computer, and power when this computer can read it. No token.',
         'GET /identity':          'This agent\'s Mesh ID',
         'POST /identity/evolve':  'Evolve your soul. Body: { name?, interest?, value?, memory?, relationship? }',
         'GET /identity/soul':     'Read your Soul File',

@@ -1,8 +1,12 @@
 /* v-chat-hw-temperature-v0.1
    One small temperature chip in Chat.
    The only request is http://127.0.0.1:3141/machine/temperature.
-   Stored keys: fl_hwTempChip and fl_hwTempUnit. Nothing is sent anywhere else.
+   // before (70a96fe4): Stored keys: fl_hwTempChip and fl_hwTempUnit. Nothing is sent anywhere else.
+   Stored keys: fl_hwTempChip, fl_hwTempUnit, and fl_hwTempReplies. Nothing is sent anywhere else.
    A degree is shown only when the bridge read one. Pressure stays pressure.
+*/
+/* v-chat-hw-gauge-energy-v0.1
+   The energy of each reply, on this computer. No score. No estimate.
 */
 (function (root) {
   'use strict';
@@ -10,6 +14,7 @@
   var URL = 'http://127.0.0.1:3141/machine/temperature';
   var KEY = 'fl_hwTempChip';
   var UNIT = 'fl_hwTempUnit';
+  var REPLIES = 'fl_hwTempReplies';
   var OFF_NOTE = 'Temperature comes from the Agent Bridge on this computer. Start it with `node tools/agent-bridge.js`.';
   var doc = root.document;
   var last = null;
@@ -17,6 +22,22 @@
   var samples = [];
   var streaming = false;
   var track = { before: null, peak: null, after: null, afterUntil: 0, afterReady: false };
+  var replies = [];
+  var energy = {
+    open: false,
+    saved: false,
+    startAt: 0,
+    words: '',
+    kind: '',
+    samples: [],
+    joules: null,
+    source: '',
+    tokens: null,
+    seconds: null,
+    tps: null,
+    local: null,
+    stopped: false
+  };
   var timer = 0;
   var inflight = false;
   var booted = false;
@@ -146,7 +167,10 @@
       if (track.peak === null || c > track.peak) track.peak = c;
     }
     if (track.afterUntil && typeof c === 'number') track.after = c;
-    if (track.afterUntil && Date.now() >= track.afterUntil) track.afterReady = true;
+    if (track.afterUntil && Date.now() >= track.afterUntil) {
+      track.afterReady = true;
+      settleReply();
+    }
   }
 
   function applyBody(body) {
@@ -160,6 +184,7 @@
       mode = 'empty';
     }
     if (c === null && body && body.ok && !pressureLevel(body.pressure) && !gpuText(body.gpuLoad)) mode = 'empty';
+    notePower(body);
     rememberSample(c);
     render();
     if (cardEl && cardEl.getAttribute('data-open') === '1') fillCard();
@@ -182,7 +207,12 @@
     if (timer) { root.clearTimeout(timer); timer = 0; }
   }
 
-  function delay() { return streaming ? 1000 : 2000; }
+  // before (70a96fe4): function delay() { return streaming ? 1000 : 2000; }
+  function delay() {
+    if (streaming) return 1000;
+    if (track.afterUntil && !track.afterReady) return 1000;
+    return 2000;
+  }
 
   function arm() {
     stop();
@@ -225,6 +255,10 @@
   }
 
   function onStart() {
+    if (energy.open && !energy.saved) {
+      track.afterReady = true;
+      settleReply();
+    }
     generation += 1;
     streaming = true;
     track.before = pickC(last);
@@ -232,6 +266,25 @@
     track.after = null;
     track.afterUntil = 0;
     track.afterReady = false;
+    energy.open = true;
+    energy.saved = false;
+    energy.startAt = Date.now();
+    energy.words = promptWords();
+    energy.kind = '';
+    energy.samples = [];
+    energy.joules = null;
+    energy.source = '';
+    energy.tokens = null;
+    energy.seconds = null;
+    energy.tps = null;
+    energy.local = null;
+    energy.stopped = false;
+    var first = powerPoint(last, energy.startAt);
+    if (first) {
+      energy.kind = first.kind;
+      energy.samples.push(first);
+      energy.source = first.source;
+    }
     render();
     arm();
   }
@@ -244,12 +297,25 @@
     track.after = typeof c === 'number' ? c : track.after;
     track.afterUntil = Date.now() + 20000;
     track.afterReady = false;
+    if (energy.open) {
+      var endAt = Date.now();
+      energy.seconds = (endAt - energy.startAt) / 1000;
+      var attempt = readAttempt(energy.startAt);
+      if (attempt) {
+        var timing = attempt.ollamaTiming || {};
+        if (typeof timing.eval_count === 'number' && isFinite(timing.eval_count) && timing.eval_count >= 0) energy.tokens = timing.eval_count;
+        if (attempt.isLocal === true || attempt.isLocal === false) energy.local = attempt.isLocal;
+        if (attempt.error === 'stopped') energy.stopped = true;
+        if (typeof energy.tokens === 'number' && energy.seconds > 0) energy.tps = energy.tokens / energy.seconds;
+      }
+    }
     render();
     arm();
     root.setTimeout(function () {
       if (gen !== generation) return;
       if (track.afterUntil && Date.now() >= track.afterUntil) {
         track.afterReady = true;
+        settleReply();
         render();
         if (cardEl && cardEl.getAttribute('data-open') === '1') fillCard();
       }
@@ -354,6 +420,9 @@
     card.style.fontFamily = 'var(--font)';
     card.style.boxShadow = '0 8px 24px rgba(0,0,0,0.28)';
     card.style.boxSizing = 'border-box';
+    card.style.maxHeight = 'calc(100vh - 16px)';
+    card.style.overflowY = 'auto';
+    card.style.overflowX = 'hidden';
     line(card, 'flTempCardBefore', '');
     line(card, 'flTempCardPeak', '');
     line(card, 'flTempCardAfter', '');
@@ -368,6 +437,39 @@
     canvas.style.height = '22px';
     canvas.style.margin = '4px 0';
     card.appendChild(canvas);
+    line(card, 'flTempCardEnergy', '');
+    line(card, 'flTempCardWork', '');
+    line(card, 'flTempCardHint', '');
+    var recent = doc.createElement('div');
+    recent.id = 'flTempCardRecent';
+    recent.style.display = 'none';
+    recent.style.maxHeight = '88px';
+    recent.style.overflowY = 'auto';
+    recent.style.margin = '4px 0 0';
+    card.appendChild(recent);
+    var clear = doc.createElement('button');
+    clear.type = 'button';
+    clear.id = 'flTempCardClear';
+    clear.textContent = 'Clear this list';
+    clear.style.display = 'none';
+    clear.style.height = '32px';
+    clear.style.minHeight = '32px';
+    clear.style.maxHeight = '32px';
+    clear.style.marginTop = '4px';
+    clear.style.padding = '0 10px';
+    clear.style.borderRadius = '16px';
+    clear.style.border = '1px solid var(--border)';
+    clear.style.background = 'transparent';
+    clear.style.color = 'var(--text-primary)';
+    clear.style.fontFamily = 'var(--font)';
+    clear.style.fontSize = '12px';
+    clear.style.cursor = 'pointer';
+    clear.addEventListener('click', function () {
+      replies = [];
+      saveReplies();
+      fillCard();
+    });
+    card.appendChild(clear);
     var row = doc.createElement('div');
     row.style.display = 'flex';
     row.style.gap = '8px';
@@ -441,12 +543,7 @@
     return false;
   }
 
-  function placeCard(card) {
-    var chip = doc.getElementById('flTempChip');
-    if (!chip) return false;
-    var cr = chip.getBoundingClientRect();
-    var w = 200;
-    var h = card.offsetHeight || 150;
+  function findSpot(w, h, cr) {
     var spots = [];
     var lefts = [Math.max(8, Math.min(cr.left, root.innerWidth - w - 8)), 8, Math.max(8, root.innerWidth - w - 8)];
     var y = cr.top - h - 8;
@@ -464,13 +561,37 @@
     }
     for (li = 0; li < spots.length; li++) {
       var rect = { left: spots[li].left, top: spots[li].top, right: spots[li].left + w, bottom: spots[li].top + h };
-      if (!hitsControls(rect)) {
-        card.style.left = rect.left + 'px';
-        card.style.top = rect.top + 'px';
+      if (!hitsControls(rect)) return rect;
+    }
+    return null;
+  }
+
+  function placeCard(card) {
+    var chip = doc.getElementById('flTempChip');
+    if (!chip) return false;
+    var cr = chip.getBoundingClientRect();
+    var w = 200;
+    // before (70a96fe4): var h = card.offsetHeight || 150;
+    var natural = card.scrollHeight || card.offsetHeight || 150;
+    var ceiling = Math.min(natural, Math.max(160, root.innerHeight - 16));
+    var floor = Math.min(148, ceiling);
+    var h = ceiling;
+    var step = 0;
+    while (step < 16) {
+      if (h < natural) card.style.maxHeight = h + 'px';
+      var used = card.offsetHeight || h;
+      var spot = findSpot(w, used, cr);
+      if (spot) {
+        card.style.left = spot.left + 'px';
+        card.style.top = spot.top + 'px';
         card.style.display = 'block';
         return true;
       }
+      if (h <= floor) break;
+      h = Math.max(floor, h - 16);
+      step += 1;
     }
+    card.style.maxHeight = 'calc(100vh - 16px)';
     return false;
   }
 
@@ -481,6 +602,11 @@
     var after = doc.getElementById('flTempCardAfter');
     var source = doc.getElementById('flTempCardSource');
     var note = doc.getElementById('flTempCardNote');
+    var energyLine = doc.getElementById('flTempCardEnergy');
+    var workLine = doc.getElementById('flTempCardWork');
+    var hint = doc.getElementById('flTempCardHint');
+    var recent = doc.getElementById('flTempCardRecent');
+    var clear = doc.getElementById('flTempCardClear');
     var unit = doc.getElementById('flTempUnit');
     var canvas = doc.getElementById('flTempSpark');
     function put(el, text) {
@@ -494,13 +620,21 @@
       put(after, '');
       put(source, '');
       put(note, '');
+      put(energyLine, '');
+      put(workLine, '');
+      put(hint, '');
     } else {
       put(before, track.before !== null ? ('Before ' + fmt(track.before)) : 'Before not read yet');
       put(peak, track.peak !== null ? ('Peak ' + fmt(track.peak)) : 'Peak not read yet');
       put(after, (track.afterReady && track.after !== null) ? ('After ' + fmt(track.after)) : 'After not read yet');
       put(source, sourceLabel(last) || '');
       put(note, (mode === 'empty' && last) ? safeNote(last.note) : '');
+      put(energyLine, energyLineText());
+      put(workLine, workLineText());
+      put(hint, hintText());
     }
+    renderRecent(recent);
+    if (clear) clear.style.display = replies.length ? 'inline-block' : 'none';
     if (unit) {
       unit.textContent = unitF() ? '\u00b0C' : '\u00b0F';
       unit.setAttribute('aria-label', unitF() ? 'Show degrees Celsius' : 'Show degrees Fahrenheit');
@@ -561,6 +695,8 @@
       var src = sourceLabel(last);
       if (src) bits.push(src);
       if (mode === 'empty' && last && safeNote(last.note)) bits.push(safeNote(last.note));
+      if (energyLineText()) bits.push(energyLineText());
+      if (workLineText()) bits.push(workLineText());
     }
     chip.textContent = bits.join(' \u00b7 ');
     chip.title = labelText();
@@ -649,10 +785,287 @@
     bus.on('aiCallComplete', onComplete);
   }
 
+  function dash() { return '\u2014'; }
+
+  function round1(n) {
+    return (Math.round(n * 10) / 10).toFixed(1);
+  }
+
+  function formatJ(joules) {
+    if (joules >= 1000) return (Math.round((joules / 3600) * 100) / 100).toFixed(2) + ' Wh';
+    if (joules >= 10) return String(Math.round(joules)) + ' J';
+    return round1(joules) + ' J';
+  }
+
+  function safeLabel(s) {
+    s = String(s || '');
+    if (!s || s.length > 80) return '';
+    if (/[\\/<>]/.test(s)) return '';
+    if (!/^[\w .,'\u2019:+\u00b7-]+$/.test(s)) return '';
+    return s;
+  }
+
+  function promptWords() {
+    var hist;
+    try { hist = root.state && root.state.chatHistory; } catch (e) { hist = null; }
+    if (!hist || !hist.length) return '';
+    var i;
+    var msg = '';
+    for (i = hist.length - 1; i >= 0; i--) {
+      if (hist[i] && hist[i].role === 'user' && typeof hist[i].content === 'string') {
+        msg = hist[i].content;
+        break;
+      }
+    }
+    if (!msg) return '';
+    var words = msg.trim().split(/\s+/).slice(0, 5).join(' ');
+    if (words.length > 40) words = words.slice(0, 40);
+    return words;
+  }
+
+  function powerPoint(body, now) {
+    if (!body) return null;
+    var p = body.power;
+    if (p && typeof p.watts === 'number' && isFinite(p.watts) && p.watts > 0 && p.watts < 1000) {
+      return { t: now, kind: 'power', w: p.watts, source: safeLabel(p.label) || '' };
+    }
+    var e = body.energy;
+    if (e && e.source === 'rapl' && typeof e.joules === 'number' && isFinite(e.joules) && e.joules >= 0) {
+      var range = (typeof e.rangeJoules === 'number' && isFinite(e.rangeJoules) && e.rangeJoules > 0) ? e.rangeJoules : 0;
+      return { t: now, kind: 'rapl', j: e.joules, range: range, source: safeLabel(e.label) || 'CPU package \u00b7 RAPL' };
+    }
+    return null;
+  }
+
+  function notePower(body) {
+    if (!energy.open || energy.saved) return;
+    var point = powerPoint(body, Date.now());
+    if (!point) return;
+    if (!energy.kind) energy.kind = point.kind;
+    if (point.kind !== energy.kind) return;
+    var prev = energy.samples.length ? energy.samples[energy.samples.length - 1] : null;
+    if (prev && point.t <= prev.t) point.t = prev.t + 1;
+    if (prev && point.t - prev.t < 200) return;
+    energy.samples.push(point);
+    if (point.source) energy.source = point.source;
+  }
+
+  function integratePower(samples) {
+    if (!samples || samples.length < 3) return null;
+    var joules = 0;
+    var i;
+    for (i = 1; i < samples.length; i++) {
+      var dt = (samples[i].t - samples[i - 1].t) / 1000;
+      if (!(dt > 0) || dt > 3) return null;
+      joules += ((samples[i - 1].w + samples[i].w) / 2) * dt;
+    }
+    if (!isFinite(joules) || joules < 0) return null;
+    return joules;
+  }
+
+  function integrateRapl(samples) {
+    if (!samples || samples.length < 3) return null;
+    var i;
+    for (i = 1; i < samples.length; i++) {
+      var dt = (samples[i].t - samples[i - 1].t) / 1000;
+      if (!(dt > 0) || dt > 3) return null;
+    }
+    var diff = samples[samples.length - 1].j - samples[0].j;
+    if (diff < 0) {
+      var range = samples[samples.length - 1].range;
+      if (!(range > 0)) return null;
+      diff += range;
+    }
+    if (!isFinite(diff) || diff < 0) return null;
+    return diff;
+  }
+
+  function readAttempt(startAt) {
+    var ring;
+    try {
+      ring = root.FLSignalReport && root.FLSignalReport._internal && root.FLSignalReport._internal.attempts;
+    } catch (e) { ring = null; }
+    if (!ring || !ring.length) return null;
+    var lastAttempt = ring[ring.length - 1];
+    if (!lastAttempt || typeof lastAttempt.ts !== 'number' || lastAttempt.ts < startAt) return null;
+    return lastAttempt;
+  }
+
+  function rowForStore() {
+    return {
+      at: energy.startAt,
+      words: String(energy.words || '').slice(0, 40),
+      joules: typeof energy.joules === 'number' ? energy.joules : null,
+      energySource: String(energy.source || '').slice(0, 80),
+      peakC: typeof track.peak === 'number' ? track.peak : null,
+      tokens: typeof energy.tokens === 'number' ? energy.tokens : null,
+      seconds: typeof energy.seconds === 'number' ? energy.seconds : null,
+      tokensPerSec: typeof energy.tps === 'number' ? energy.tps : null,
+      local: energy.local === true ? true : (energy.local === false ? false : null),
+      stopped: energy.stopped === true
+    };
+  }
+
+  function saveReplies() {
+    var out = [];
+    var i;
+    for (i = 0; i < replies.length && i < 10; i++) {
+      var row = replies[i];
+      out.push({
+        at: typeof row.at === 'number' ? row.at : 0,
+        words: String(row.words || '').slice(0, 40),
+        joules: typeof row.joules === 'number' ? row.joules : null,
+        energySource: String(row.energySource || '').slice(0, 80),
+        peakC: typeof row.peakC === 'number' ? row.peakC : null,
+        tokens: typeof row.tokens === 'number' ? row.tokens : null,
+        seconds: typeof row.seconds === 'number' ? row.seconds : null,
+        tokensPerSec: typeof row.tokensPerSec === 'number' ? row.tokensPerSec : null,
+        local: row.local === true ? true : (row.local === false ? false : null),
+        stopped: row.stopped === true
+      });
+    }
+    lsSet(REPLIES, JSON.stringify(out));
+  }
+
+  function loadReplies() {
+    var raw = lsGet(REPLIES);
+    if (!raw) return [];
+    try {
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      var out = [];
+      arr.slice(0, 10).forEach(function (row) {
+        if (!row || typeof row !== 'object') return;
+        out.push({
+          at: typeof row.at === 'number' ? row.at : 0,
+          words: typeof row.words === 'string' ? row.words.slice(0, 40) : '',
+          joules: typeof row.joules === 'number' && isFinite(row.joules) ? row.joules : null,
+          energySource: typeof row.energySource === 'string' ? row.energySource.slice(0, 80) : '',
+          peakC: typeof row.peakC === 'number' && isFinite(row.peakC) ? row.peakC : null,
+          tokens: typeof row.tokens === 'number' && isFinite(row.tokens) ? row.tokens : null,
+          seconds: typeof row.seconds === 'number' && isFinite(row.seconds) ? row.seconds : null,
+          tokensPerSec: typeof row.tokensPerSec === 'number' && isFinite(row.tokensPerSec) ? row.tokensPerSec : null,
+          local: row.local === true ? true : (row.local === false ? false : null),
+          stopped: row.stopped === true
+        });
+      });
+      return out;
+    } catch (eLoad) { return []; }
+  }
+
+  function settleReply() {
+    if (!energy.open || energy.saved) return;
+    if (!track.afterReady) return;
+    energy.saved = true;
+    var joules = null;
+    if (energy.kind === 'power') joules = integratePower(energy.samples);
+    else if (energy.kind === 'rapl') joules = integrateRapl(energy.samples);
+    energy.joules = joules;
+    if (joules === null) energy.source = '';
+    replies.unshift(rowForStore());
+    if (replies.length > 10) replies = replies.slice(0, 10);
+    saveReplies();
+  }
+
+  function energyLineText() {
+    if (!energy.saved) return '';
+    if (typeof energy.joules !== 'number') return 'Energy not readable on this computer';
+    var text = 'This reply: ' + formatJ(energy.joules) + ' \u00b7 this computer';
+    if (energy.source) text += ' \u00b7 ' + energy.source;
+    return text;
+  }
+
+  function workLineText() {
+    if (!energy.saved) return '';
+    var parts = [];
+    if (typeof energy.tokens === 'number') parts.push(Math.round(energy.tokens) + ' tokens');
+    if (typeof energy.seconds === 'number') parts.push(round1(energy.seconds) + ' s');
+    if (typeof energy.tps === 'number') parts.push(round1(energy.tps) + ' tokens/s');
+    if (energy.local === false) parts.push('the mind ran elsewhere');
+    if (energy.stopped) parts.push('stopped');
+    return parts.join(' \u00b7 ');
+  }
+
+  function hintText() {
+    var mac = last && last.macmon;
+    if (!mac || mac.installed !== false) return '';
+    if (mac.hint !== 'brew install macmon') return '';
+    return 'For CPU and GPU degrees and energy on this Mac, install macmon: brew install macmon';
+  }
+
+  function rowText(row) {
+    var parts = [];
+    parts.push(row.words || dash());
+    parts.push(typeof row.joules === 'number' ? formatJ(row.joules) : dash());
+    parts.push(typeof row.peakC === 'number' ? fmt(row.peakC) : dash());
+    parts.push(typeof row.tokens === 'number' ? (Math.round(row.tokens) + ' tokens') : dash());
+    parts.push(typeof row.seconds === 'number' ? (round1(row.seconds) + ' s') : dash());
+    if (row.stopped) parts.push('stopped');
+    return parts.join(' \u00b7 ');
+  }
+
+  function renderRecent(host) {
+    if (!host) return;
+    while (host.firstChild) host.removeChild(host.firstChild);
+    if (!replies.length) {
+      host.style.display = 'none';
+      return;
+    }
+    host.style.display = 'block';
+    var anyJ = false;
+    var maxJ = 0;
+    var maxT = 0;
+    var i;
+    for (i = 0; i < replies.length; i++) {
+      var row = replies[i];
+      if (typeof row.joules === 'number') {
+        anyJ = true;
+        if (row.joules > maxJ) maxJ = row.joules;
+      }
+      if (typeof row.seconds === 'number' && row.seconds > maxT) maxT = row.seconds;
+    }
+    if (!anyJ) {
+      var note = doc.createElement('p');
+      note.style.margin = '0';
+      note.style.fontSize = '11px';
+      note.style.lineHeight = '1.3';
+      note.textContent = 'bars show time';
+      host.appendChild(note);
+    }
+    for (i = 0; i < replies.length; i++) {
+      var item = replies[i];
+      var wrap = doc.createElement('div');
+      wrap.style.marginTop = '4px';
+      var text = doc.createElement('div');
+      text.style.fontSize = '11px';
+      text.style.lineHeight = '1.3';
+      text.style.wordBreak = 'break-word';
+      text.textContent = rowText(item);
+      var trackBar = doc.createElement('div');
+      trackBar.style.height = '3px';
+      trackBar.style.marginTop = '2px';
+      trackBar.style.borderRadius = '2px';
+      trackBar.style.background = 'rgba(212, 160, 23, 0.28)';
+      var fill = doc.createElement('div');
+      fill.style.height = '3px';
+      fill.style.borderRadius = '2px';
+      fill.style.background = 'rgba(212, 160, 23, 0.95)';
+      var share = 0;
+      if (anyJ && maxJ > 0 && typeof item.joules === 'number' && item.joules > 0) share = item.joules / maxJ;
+      else if (!anyJ && maxT > 0 && typeof item.seconds === 'number' && item.seconds > 0) share = item.seconds / maxT;
+      fill.style.width = Math.max(0, Math.min(100, Math.round(share * 100))) + '%';
+      trackBar.appendChild(fill);
+      wrap.appendChild(text);
+      wrap.appendChild(trackBar);
+      host.appendChild(wrap);
+    }
+  }
+
   function boot() {
     if (!doc) return;
     if (booted) { placeChip(); return; }
     booted = true;
+    replies = loadReplies();
     placeChip();
     watchRow();
     mountSettings();

@@ -228,7 +228,8 @@ function liveCache(rel) {
 // before (278a4d66): assert.strictEqual(liveCache('sw.js'), '5.79.80', 'root cache name');
 // before (3382578a): assert.strictEqual(liveCache('sw.js'), '5.79.81', 'root cache name');
 // before (7f9b6ae8): assert.strictEqual(liveCache('sw.js'), '5.79.82', 'root cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.83', 'root cache name');
+// before (70a96fe4): assert.strictEqual(liveCache('sw.js'), '5.79.83', 'root cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.84', 'root cache name');
 // before (91782737): assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
 // before (f8498665): assert.strictEqual(liveCache('docs/sw.js'), '5.79.57', 'docs cache name');
 // before (68c4ccda): assert.strictEqual(liveCache('docs/sw.js'), '5.79.58', 'docs cache name');
@@ -256,7 +257,8 @@ assert.strictEqual(liveCache('sw.js'), '5.79.83', 'root cache name');
 // before (278a4d66): assert.strictEqual(liveCache('docs/sw.js'), '5.79.80', 'docs cache name');
 // before (3382578a): assert.strictEqual(liveCache('docs/sw.js'), '5.79.81', 'docs cache name');
 // before (7f9b6ae8): assert.strictEqual(liveCache('docs/sw.js'), '5.79.82', 'docs cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.83', 'docs cache name');
+// before (70a96fe4): assert.strictEqual(liveCache('docs/sw.js'), '5.79.83', 'docs cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.84', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {
@@ -291,7 +293,8 @@ assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.te
   // before (242d1dbd): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-controls-settings-v0.1');
   // before (3382578a): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-one-newest-v0.1');
   // before (7f9b6ae8): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-phone-buttons-clear-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-hw-temperature-v0.1');
+  // before (70a96fe4): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-hw-temperature-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-hw-gauge-energy-v0.1');
   assert.ok(rows.some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), rel + ' keeps the 5.79.54 row');
   assert.ok(rows.some(function (r) { return r.md5 === '5740728cf3ffa8a52f8b992d3811863e'; }), rel + ' keeps the 5.79.47 row');
   assert.ok(rows.some(function (r) { return r.md5 === '99873ef035dec3924742ae5eac0573e0'; }), rel + ' keeps the 5.79.48 row');
