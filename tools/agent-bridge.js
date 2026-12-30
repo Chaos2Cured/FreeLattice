@@ -54,7 +54,8 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 //    content-free ledger: ~/.freelattice/bridge-ledger.jsonl
 // This bridge (3141) is NOT the Ollama Bridge (bridge/, port 11435).
 // ═══════════════════════════════════════════════════
-const { execFileSync, spawnSync } = require('child_process');
+// before (7f9b6ae8): const { execFileSync, spawnSync } = require('child_process');
+const { execFile, execFileSync, spawnSync } = require('child_process');
 
 const BRIDGE_LOCK_VERSION = 'v0.1';
 const BRIDGE_HOST = '127.0.0.1';
@@ -1166,6 +1167,332 @@ function handleRequest(req, res) {
   });
 }
 
+// v-chat-hw-temperature-v0.1
+// Read-only hardware temperature. No ledger, no query input, no paths in the answer.
+// A degree is reported only when a sensor or a fixed command actually printed one.
+var HW_TEMP_MARK = 'v-chat-hw-temperature-v0.1';
+var HW_TEMP_MS = 1000;
+var hwTempCache = null;
+var hwTempWaiters = null;
+var CPU_SENSOR_RANK = { x86_pkg_temp: 0, coretemp: 1, k10temp: 2, 'cpu-thermal': 3, soc_thermal: 4 };
+
+function hwTempBody(note) {
+  return {
+    ok: true,
+    marker: HW_TEMP_MARK,
+    at: Date.now(),
+    os: process.platform,
+    readings: [],
+    pressure: null,
+    gpuLoad: null,
+    note: note || ''
+  };
+}
+
+function celsiusOk(n) {
+  return typeof n === 'number' && isFinite(n) && n >= 0 && n <= 125;
+}
+
+function roundTenth(n) {
+  return Math.round(n * 10) / 10;
+}
+
+function cleanSensor(raw) {
+  var s = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (!s || s.length > 40) return '';
+  if (!/^[A-Za-z0-9_.: +-]+$/.test(s)) return '';
+  if (s.indexOf('..') !== -1) return '';
+  return s;
+}
+
+function sensorRank(name) {
+  if (Object.prototype.hasOwnProperty.call(CPU_SENSOR_RANK, name)) return CPU_SENSOR_RANK[name];
+  return 100;
+}
+
+function readSmallFile(file) {
+  try {
+    var st = fs.statSync(file);
+    if (!st.isFile() || st.size > 128) return '';
+    return fs.readFileSync(file).toString('utf8');
+  } catch (eRead) { return ''; }
+}
+
+function lexicalUnder(prefix, name) {
+  if (!/^[A-Za-z0-9_.-]+$/.test(name)) return '';
+  var root = path.resolve(prefix);
+  var joined = path.resolve(path.join(prefix, name));
+  if (joined !== root && joined.indexOf(root + path.sep) !== 0) return '';
+  return joined;
+}
+
+function realStaysOnSys(file) {
+  var real;
+  try { real = fs.realpathSync(file); } catch (eReal) { return false; }
+  return real === '/sys' || real.indexOf('/sys' + path.sep) === 0;
+}
+
+function milliToC(text) {
+  var m = String(text || '').match(/-?\d+/);
+  if (!m) return null;
+  var c = roundTenth(Number(m[0]) / 1000);
+  if (!celsiusOk(c)) return null;
+  return c;
+}
+
+function considerCpu(found, source, celsius) {
+  if (!source || celsius === null) return;
+  found.push({ source: source, celsius: celsius, rank: sensorRank(source), order: found.length });
+}
+
+function readLinuxCpu() {
+  var found = [];
+  var zones = [];
+  try { zones = fs.readdirSync('/sys/class/thermal'); } catch (eZones) { zones = []; }
+  zones.sort();
+  zones.forEach(function (name) {
+    if (!/^thermal_zone\d+$/.test(name)) return;
+    var dir = lexicalUnder('/sys/class/thermal', name);
+    if (!dir || !realStaysOnSys(dir)) return;
+    var typeFile = lexicalUnder(dir, 'type');
+    var tempFile = lexicalUnder(dir, 'temp');
+    if (!typeFile || !tempFile || !realStaysOnSys(typeFile) || !realStaysOnSys(tempFile)) return;
+    considerCpu(found, cleanSensor(readSmallFile(typeFile)), milliToC(readSmallFile(tempFile)));
+  });
+  var mons = [];
+  try { mons = fs.readdirSync('/sys/class/hwmon'); } catch (eMons) { mons = []; }
+  mons.sort();
+  mons.forEach(function (name) {
+    if (!/^hwmon\d+$/.test(name)) return;
+    var dir = lexicalUnder('/sys/class/hwmon', name);
+    if (!dir || !realStaysOnSys(dir)) return;
+    var nameFile = lexicalUnder(dir, 'name');
+    if (!nameFile || !realStaysOnSys(nameFile)) return;
+    var sensor = cleanSensor(readSmallFile(nameFile));
+    var files = [];
+    try { files = fs.readdirSync(dir); } catch (eFiles) { files = []; }
+    files.sort();
+    files.forEach(function (fn) {
+      if (!/^temp\d+_input$/.test(fn)) return;
+      var input = lexicalUnder(dir, fn);
+      if (!input || !realStaysOnSys(input)) return;
+      var labelFile = lexicalUnder(dir, fn.replace(/_input$/, '_label'));
+      var label = '';
+      if (labelFile && realStaysOnSys(labelFile)) label = cleanSensor(readSmallFile(labelFile));
+      var source = sensor;
+      if (sensorRank(label) < sensorRank(sensor)) source = label;
+      if (!source) source = label;
+      considerCpu(found, source, milliToC(readSmallFile(input)));
+    });
+  });
+  if (!found.length) return null;
+  found.sort(function (a, b) {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.order - b.order;
+  });
+  return { kind: 'cpu', label: 'CPU', celsius: found[0].celsius, source: found[0].source };
+}
+
+function parseCelsiusText(text) {
+  var s = String(text || '');
+  if (/°\s*F\b|º\s*F\b/i.test(s) && !/°\s*C\b|º\s*C\b/i.test(s)) return null;
+  var m = s.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  var n = roundTenth(Number(m[0]));
+  if (!celsiusOk(n)) return null;
+  return n;
+}
+
+function parsePressureText(text) {
+  var s = String(text || '');
+  if (!s.trim()) return null;
+  var named = s.match(/\b(nominal|fair|serious|critical)\b/i);
+  if (named) return named[1].toLowerCase();
+  if (/no thermal warning/i.test(s)) return 'nominal';
+  var speed = s.match(/CPU_Speed_Limit\s*=\s*(\d{1,3})/);
+  if (speed) return speed[1];
+  return null;
+}
+
+function parseTenthsKelvin(text) {
+  var lines = String(text || '').split(/\r?\n/);
+  var i;
+  for (i = 0; i < lines.length; i++) {
+    if (/denied|not found|invalid class|not supported/i.test(lines[i])) continue;
+    var m = lines[i].match(/-?\d+(?:\.\d+)?/);
+    if (!m) continue;
+    var c = roundTenth(Number(m[0]) / 10 - 273.15);
+    if (celsiusOk(c)) return c;
+  }
+  return null;
+}
+
+function parseNvidiaLine(text) {
+  var line = '';
+  var lines = String(text || '').split(/\r?\n/);
+  var i;
+  for (i = 0; i < lines.length; i++) {
+    if (lines[i].trim()) { line = lines[i].trim(); break; }
+  }
+  if (!line) return null;
+  var parts = line.split(',');
+  function num(part) {
+    var t = String(part || '').trim();
+    if (!t || /n\/a|not supported/i.test(t)) return null;
+    var n = Number(t);
+    if (!isFinite(n)) return null;
+    return roundTenth(n);
+  }
+  var c = num(parts[0]);
+  if (c !== null && !celsiusOk(c)) c = null;
+  return { celsius: c, powerW: num(parts[1]), utilization: num(parts[2]) };
+}
+
+function runFixed(cmd, args, cb) {
+  execFile(cmd, args, {
+    timeout: 1500,
+    windowsHide: true,
+    encoding: 'utf8',
+    maxBuffer: 65536,
+    shell: false
+  }, function (err, stdout) {
+    var missing = !!(err && (err.code === 'ENOENT' || err.code === 'ENOTDIR'));
+    cb({ missing: missing, stdout: String(stdout || '').slice(0, 4000) });
+  });
+}
+
+function applyGpu(out, parsed) {
+  if (!parsed) return;
+  if (parsed.celsius !== null) {
+    out.readings.push({ kind: 'gpu', label: 'GPU', celsius: parsed.celsius, source: 'nvidia-smi' });
+  }
+  if (parsed.powerW !== null || parsed.utilization !== null) {
+    out.gpuLoad = { powerW: parsed.powerW, utilization: parsed.utilization, source: 'nvidia-smi' };
+  }
+}
+
+function finishTempNote(out) {
+  var hasC = false;
+  var i;
+  for (i = 0; i < out.readings.length; i++) {
+    if (out.readings[i].celsius !== null) hasC = true;
+  }
+  if (hasC) { out.note = ''; return; }
+  if (out.pressure) {
+    out.note = 'No degree reading on this computer. The level is thermal pressure, not a temperature.';
+    return;
+  }
+  if (out.gpuLoad) {
+    out.note = 'No degree reading. The numbers are GPU power and load, not a temperature.';
+    return;
+  }
+  out.note = 'No temperature sensor was readable on this computer.';
+}
+
+function readMacTemperature(cb) {
+  var cpu = null;
+  var pressure = null;
+  var left = 2;
+  function done() {
+    left -= 1;
+    if (left === 0) cb(cpu, pressure);
+  }
+  runFixed('pmset', ['-g', 'therm'], function (r) {
+    if (!r.missing) {
+      var level = parsePressureText(r.stdout);
+      if (level) pressure = { level: level, source: 'pmset -g therm' };
+    }
+    done();
+  });
+  runFixed('smctemp', [], function (r1) {
+    var c = r1.missing ? null : parseCelsiusText(r1.stdout);
+    if (c !== null) {
+      cpu = { kind: 'cpu', label: 'CPU', celsius: c, source: 'smctemp' };
+      done();
+      return;
+    }
+    runFixed('osx-cpu-temp', [], function (r2) {
+      var c2 = r2.missing ? null : parseCelsiusText(r2.stdout);
+      if (c2 !== null) cpu = { kind: 'cpu', label: 'CPU', celsius: c2, source: 'osx-cpu-temp' };
+      done();
+    });
+  });
+}
+
+function readWindowsCpu(cb) {
+  var ps = 'Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Select-Object -ExpandProperty CurrentTemperature';
+  runFixed('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], function (r) {
+    if (r.missing) return cb(null);
+    var c = parseTenthsKelvin(r.stdout);
+    if (c === null) return cb(null);
+    cb({ kind: 'cpu', label: 'CPU', celsius: c, source: 'MSAcpi_ThermalZoneTemperature' });
+  });
+}
+
+function readNvidia(cb) {
+  runFixed('nvidia-smi', ['--query-gpu=temperature.gpu,power.draw,utilization.gpu', '--format=csv,noheader,nounits'], function (r) {
+    if (r.missing) return cb(null);
+    cb(parseNvidiaLine(r.stdout));
+  });
+}
+
+function collectMachineTemperature(cb) {
+  var out = hwTempBody('');
+  var osName = process.platform;
+  if (osName === 'linux') {
+    var cpu = null;
+    try { cpu = readLinuxCpu(); } catch (eLinux) { cpu = null; }
+    if (cpu) out.readings.push(cpu);
+    return readNvidia(function (gpu) {
+      applyGpu(out, gpu);
+      finishTempNote(out);
+      cb(out);
+    });
+  }
+  if (osName === 'darwin') {
+    return readMacTemperature(function (cpu, pressure) {
+      if (cpu) out.readings.push(cpu);
+      out.pressure = pressure;
+      finishTempNote(out);
+      cb(out);
+    });
+  }
+  if (osName === 'win32') {
+    return readWindowsCpu(function (cpu) {
+      if (cpu) out.readings.push(cpu);
+      readNvidia(function (gpu) {
+        applyGpu(out, gpu);
+        finishTempNote(out);
+        cb(out);
+      });
+    });
+  }
+  out.note = 'No temperature sensor was readable on this computer.';
+  cb(out);
+}
+
+function publishMachineTemperature(body) {
+  hwTempCache = { at: Date.now(), body: body };
+  var waiters = hwTempWaiters || [];
+  hwTempWaiters = null;
+  var i;
+  for (i = 0; i < waiters.length; i++) {
+    try { waiters[i](body); } catch (eWait) {}
+  }
+}
+
+function readMachineTemperature(cb) {
+  var now = Date.now();
+  if (hwTempCache && (now - hwTempCache.at) < HW_TEMP_MS) return cb(hwTempCache.body);
+  if (hwTempWaiters) { hwTempWaiters.push(cb); return; }
+  hwTempWaiters = [cb];
+  try {
+    collectMachineTemperature(function (body) { publishMachineTemperature(body); });
+  } catch (eCollect) {
+    publishMachineTemperature(hwTempBody('No temperature sensor was readable on this computer.'));
+  }
+}
+
 function route(url, method, data, res, actingAs, meta) {
   // actingAs allows demo scripts to simulate multiple agents through one bridge
   var activeId = actingAs || activeId;
@@ -1297,12 +1624,21 @@ function route(url, method, data, res, actingAs, meta) {
     });
   }
 
+  // v-chat-hw-temperature-v0.1: read-only. The path is exact, so a query never reaches a command or a file.
+  if (url === '/machine/temperature' && method === 'GET') {
+    readMachineTemperature(function (body) {
+      try { respond(res, 200, body); } catch (eTemp) {}
+    });
+    return;
+  }
+
   // ── Help ──
   if (url === '/help') {
     return respond(res, 200, {
       endpoints: {
         'GET /':                  'Heartbeat',
         'GET /help':              'This help document',
+        'GET /machine/temperature': 'Read-only temperature of this computer. No token.',
         'GET /identity':          'This agent\'s Mesh ID',
         'POST /identity/evolve':  'Evolve your soul. Body: { name?, interest?, value?, memory?, relationship? }',
         'GET /identity/soul':     'Read your Soul File',

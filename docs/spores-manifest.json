@@ -64,6 +64,11 @@
      "sri": "sha256-I0VPky1yBGaNO97xuKsheQgQX7PkcHfjMXpDpleDJ/8=",
      "bytes": 10859
     },
+    "modules/chat-hw-temperature.js": {
+     "sha256": "12d05a7bbc0c4341187f68b90a69127ed734e07a9a3307a9d2eb3f36ee9d77b3",
+     "sri": "sha256-EtBae7wMQ0EYf2i5CmkSftc04HqaMwep0us/Nu6dd7M=",
+     "bytes": 22974
+    },
     "modules/chat-local-repo.js": {
      "sha256": "fd362b3189b6becf06feba63476b31ff3ea288b6675aafddf8e7c222f3c65e1e",
      "sri": "sha256-/TYrMYm2vs8G/rpjR2sx/z6iiLZnWq/d+OfCIvPGXh4=",
