@@ -69,7 +69,10 @@
   // before (3382578a): var MANIFEST_SHA256 = '9adcb79cedc6b84414b6bc9082bd7645f654880355af7216ced2e364face1683'; // spores-manifest-pin
   // before (3382578a): var MANIFEST_SHA256 = '9fbb60b75960dc91046bf64e391cd230ea4c51cac71d2a00c5268f9902ebb0c1'; // spores-manifest-pin
   // before (7f9b6ae8): var MANIFEST_SHA256 = 'b76e1fbbb2ab75a94372663dcbe2db41c86e97975d21f011c27e74b15e7f34fa'; // spores-manifest-pin
-  var MANIFEST_SHA256 = '508abf239a79b7172108c3a9bd600bfabb2f8d80ff89be09ccdf049f1b8296fc'; // spores-manifest-pin
+  // before (70a96fe4): var MANIFEST_SHA256 = '508abf239a79b7172108c3a9bd600bfabb2f8d80ff89be09ccdf049f1b8296fc'; // spores-manifest-pin
+  // before (70a96fe4): var MANIFEST_SHA256 = '865ac3fa65422af72c369186d3b5e1bd754d25196998c3a2aa8c0348e700d55e'; // spores-manifest-pin
+  // before (70a96fe4): var MANIFEST_SHA256 = 'ea4ec3f27b161bc1156929093fdfabaedafdf8c2e7c72aa4e63282f377e28cb6'; // spores-manifest-pin
+  var MANIFEST_SHA256 = '97982860aa8f075c43b1c51e023db7d55ac954e4aa5d3be197cd2089a9e7307a'; // spores-manifest-pin
   var RECEIPT_KEY = 'fl_sporeReceipts';
   var OFF_KEY = 'fl_spores';
   var MANIFEST_URL = 'spores-manifest.json';

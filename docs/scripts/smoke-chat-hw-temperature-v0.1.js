@@ -20,12 +20,15 @@ assert.ok(markerAt > 0 && routeAt > markerAt, 'temperature helper sits before ro
 var block = src.slice(markerAt, routeAt);
 assert.ok(block.indexOf('ledgerAppend') === -1, 'temperature read does not write the ledger');
 assert.ok(block.indexOf('powermetrics') === -1 && block.indexOf('sudo') === -1, 'no sudo and no powermetrics');
+assert.ok(block.indexOf('v-chat-hw-gauge-energy-v0.1') !== -1, 'gauge helper sits in the temperature block');
 assert.ok(block.indexOf('execFile(cmd, args') !== -1, 'commands run through execFile argument arrays');
 assert.ok(src.indexOf("url === '/machine/temperature' && method === 'GET'") !== -1, 'exact GET path');
 assert.ok(src.indexOf("'GET /machine/temperature'") !== -1, 'help lists the route');
 
 var chip = fs.readFileSync(path.join(repo, 'docs/modules/chat-hw-temperature.js'), 'utf8');
 assert.ok(chip.indexOf('v-chat-hw-temperature-v0.1') !== -1, 'chip marker');
+assert.ok(chip.indexOf('v-chat-hw-gauge-energy-v0.1') !== -1, 'gauge marker');
+assert.ok(chip.indexOf('fl_hwTempReplies') !== -1, 'reply list stays on this computer');
 assert.ok(chip.indexOf('http://127.0.0.1:3141/machine/temperature') !== -1, 'chip calls only the loopback route');
 assert.ok(chip.indexOf('fl_hwTempChip') !== -1 && chip.indexOf('fl_hwTempUnit') !== -1, 'only the two storage keys');
 assert.ok(chip.indexOf('innerHTML') === -1, 'chip does not use innerHTML');
@@ -38,7 +41,8 @@ assert.strictEqual(index, app, 'pages are byte-identical');
 assert.ok(app.indexOf('<script src="modules/chat-hw-temperature.js" defer></script><!-- v-chat-hw-temperature-v0.1 -->') !== -1, 'page loads the chip');
 assert.ok(app.indexOf('modules/chat-local-repo.js') < app.indexOf('modules/chat-hw-temperature.js'), 'chip loads after the local repo door');
 assert.strictEqual(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8'), fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8'), 'workers are byte-identical');
-assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.83';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
+// before (70a96fe4): assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.83';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
+assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.84';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
 assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/library/AUTONOMY.md'))).digest('hex'), '09a4f1a286226e37089a93df42df0106', 'autonomy unchanged');
 
 function freePort() {
@@ -97,6 +101,27 @@ function assertShape(body) {
   if (body.gpuLoad) assert.strictEqual(body.gpuLoad.source, 'nvidia-smi');
   else assert.strictEqual(body.gpuLoad, null);
   assert.strictEqual(typeof body.note, 'string');
+  assert.strictEqual(body.gauge, 'v-chat-hw-gauge-energy-v0.1');
+  if (body.power) {
+    assert.ok(typeof body.power.watts === 'number' && body.power.watts > 0 && body.power.watts < 1000, 'power.watts is a positive number');
+    assert.ok(body.power.source === 'macmon chip_power' || body.power.source === 'nvidia-smi', 'power source is a named reader');
+    assert.ok(typeof body.power.label === 'string' && body.power.label.indexOf('/') === -1 && body.power.label.indexOf('\\') === -1);
+  } else {
+    assert.strictEqual(body.power, null);
+  }
+  if (body.energy) {
+    assert.strictEqual(body.energy.source, 'rapl');
+    assert.ok(typeof body.energy.joules === 'number' && body.energy.joules >= 0);
+    assert.ok(body.energy.label.indexOf('/') === -1);
+  } else {
+    assert.strictEqual(body.energy, null);
+  }
+  if (process.platform === 'darwin' && process.arch === 'arm64') {
+    assert.strictEqual(typeof body.macmon.installed, 'boolean');
+    assert.strictEqual(body.macmon.hint, body.macmon.installed ? null : 'brew install macmon');
+  } else {
+    assert.strictEqual(body.macmon, null);
+  }
   var packed = JSON.stringify(body);
   assert.ok(packed.indexOf('/sys') === -1 && packed.indexOf('/Users') === -1 && packed.indexOf('passwd') === -1, 'no paths in the answer');
 }
@@ -157,6 +182,7 @@ function assertShape(body) {
     var help = await req(port, { path: '/help', headers: origin });
     assert.strictEqual(help.status, 200);
     assert.ok(help.json.endpoints['GET /machine/temperature'], 'help names the route');
+    assert.ok(/power/i.test(help.json.endpoints['GET /machine/temperature']), 'help says the route can report power');
     console.log('smoke-chat-hw-temperature-v0.1 ok');
     console.log(JSON.stringify({ os: got.json.os, readings: got.json.readings, pressure: got.json.pressure, gpuLoad: got.json.gpuLoad, note: got.json.note }));
   } finally {
