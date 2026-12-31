@@ -89,11 +89,57 @@
       return Promise.resolve(pending ? [String(pending)] : []);
     } catch (e2) { return Promise.resolve([]); }
   }
+  var hideWait = null;
+  var HIDE_FAIL = 'Key hiding could not load. Nothing was written.';
+  function loadBackupKeys() {
+    if (root.FLBackupKeysHome && typeof root.FLBackupKeysHome.hideChatKeys === 'function') {
+      return Promise.resolve(root.FLBackupKeysHome);
+    }
+    if (hideWait) return hideWait;
+    hideWait = new Promise(function (resolve, reject) {
+      var doc = root.document;
+      if (!doc || !doc.createElement) {
+        hideWait = null;
+        reject(new Error(HIDE_FAIL));
+        return;
+      }
+      var s = doc.createElement('script');
+      s.src = 'modules/backup-keys-home.js';
+      s.async = true;
+      s.onload = function () {
+        if (root.FLBackupKeysHome && typeof root.FLBackupKeysHome.hideChatKeys === 'function') resolve(root.FLBackupKeysHome);
+        else { hideWait = null; reject(new Error(HIDE_FAIL)); }
+      };
+      s.onerror = function () { hideWait = null; reject(new Error(HIDE_FAIL)); };
+      (doc.head || doc.documentElement).appendChild(s);
+    });
+    return hideWait;
+  }
+  function hideChatKeys(value) {
+    return loadBackupKeys().then(function (home) { return home.hideChatKeys(value); });
+  }
+  function hideOldEnergyWords(value) {
+    return loadBackupKeys().then(function (home) { return home.hideOldEnergyWords(value); });
+  }
   function archiveOpts(download) {
     return runningFps().then(function (fps) {
-      var opts = { chat: chatRows(), download: download };
-      if (fps.length) opts.mindFp = fps;
-      return opts;
+      var rows = chatRows();
+      return hideChatKeys(rows).then(function (hidden) {
+        var chat = [];
+        var i;
+        for (i = 0; i < rows.length; i++) {
+          var src = rows[i];
+          var got = hidden && hidden[i] ? hidden[i] : {};
+          chat.push({
+            role: src.role,
+            content: typeof got.content === 'string' ? got.content : '',
+            hash: src.hash
+          });
+        }
+        var opts = { chat: chat, download: download };
+        if (fps.length) opts.mindFp = fps;
+        return opts;
+      });
     });
   }
   function openDb() {
@@ -308,6 +354,8 @@
     pickAndImport: pickAndImport,
     mergeChat: mergeChat,
     chatRows: chatRows,
+    hideChatKeys: hideChatKeys,
+    hideOldEnergyWords: hideOldEnergyWords,
     boot: boot,
     release: function () { held = null; return null; },
     heldName: function () { return held && held.name ? held.name : ''; }

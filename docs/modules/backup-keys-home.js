@@ -1225,6 +1225,135 @@
     return true;
   }
 
+  function pageState() {
+    try { if (root.state) return root.state; } catch (e) { /* the page has not published state */ }
+    return null;
+  }
+  function pushSecret(out, v) {
+    if (typeof v !== 'string') return;
+    var t = v.trim();
+    if (t.length >= 8 && out.indexOf(t) === -1) out.push(t);
+  }
+  function namedSecrets() {
+    var out = [];
+    var st = pageState();
+    if (st) {
+      pushSecret(out, st.apiKey);
+      pushSecret(out, st.ghToken);
+      pushSecret(out, st.hfToken);
+      pushSecret(out, st.ghSyncToken);
+    }
+    try {
+      var custom = JSON.parse(root.localStorage.getItem('fl_customEndpoint') || 'null');
+      if (custom && typeof custom === 'object') pushSecret(out, custom.key);
+    } catch (e) { /* unreadable custom config */ }
+    try {
+      var kin = JSON.parse(root.localStorage.getItem('fl_kindroidConfig') || 'null');
+      if (kin && typeof kin === 'object') pushSecret(out, kin.apiKey);
+    } catch (e2) { /* unreadable kindroid config */ }
+    return out;
+  }
+  function collectedSecrets(K) {
+    var values = liveSecrets(K).slice();
+    namedSecrets().forEach(function (v) { if (values.indexOf(v) === -1) values.push(v); });
+    return values;
+  }
+  function collectIds(v, bag, depth) {
+    if (!v || typeof v !== 'object' || depth > 64) return;
+    if (Array.isArray(v)) {
+      for (var i = 0; i < v.length; i++) collectIds(v[i], bag, depth + 1);
+      return;
+    }
+    if (own(v, 'id')) bag.push(v.id);
+    if (own(v, 'conversationId')) bag.push(v.conversationId);
+    ownKeys(v).forEach(function (k) { collectIds(v[k], bag, depth + 1); });
+  }
+  function idsHoldKey(v, K, values, depth) {
+    if (!v || typeof v !== 'object' || depth > 64) return false;
+    if (Array.isArray(v)) {
+      for (var i = 0; i < v.length; i++) if (idsHoldKey(v[i], K, values, depth + 1)) return true;
+      return false;
+    }
+    if (own(v, 'id') && idHoldsKey('id', v.id, K, values)) return true;
+    if (own(v, 'conversationId') && idHoldsKey('conversationId', v.conversationId, K, values)) return true;
+    var keys = ownKeys(v);
+    for (var j = 0; j < keys.length; j++) if (idsHoldKey(v[keys[j]], K, values, depth + 1)) return true;
+    return false;
+  }
+  function secretRemains(node, K, values) {
+    if (typeof node === 'string') {
+      for (var i = 0; i < values.length; i++) if (values[i] && K.containsSecret(node, values[i])) return true;
+      return false;
+    }
+    if (!node || typeof node !== 'object') return false;
+    if (Array.isArray(node)) {
+      for (var a = 0; a < node.length; a++) if (secretRemains(node[a], K, values)) return true;
+      return false;
+    }
+    var keys = ownKeys(node);
+    for (var k = 0; k < keys.length; k++) {
+      if (secretRemains(keys[k], K, values)) return true;
+      if (secretRemains(node[keys[k]], K, values)) return true;
+    }
+    return false;
+  }
+  var HIDE_FAIL = 'Key hiding could not load. Nothing was written.';
+  var ID_FAIL = 'A record name holds a key. Nothing was written.';
+  var LEFT_FAIL = 'A key was still in the copy. Nothing was written.';
+  function finishHide(value, K) {
+    var copy;
+    try { copy = JSON.parse(JSON.stringify(value)); }
+    catch (e) { throw new Error(HIDE_FAIL); }
+    var values = collectedSecrets(K);
+    if (idsHoldKey(copy, K, values, 0)) throw new Error(ID_FAIL);
+    var beforeIds = [];
+    collectIds(copy, beforeIds, 0);
+    var counts = { hidden: { n: 0 }, fields: { n: 0 }, shapes: { n: 0 } };
+    var out = walk(copy, K, values, counts, 0);
+    var afterIds = [];
+    collectIds(out, afterIds, 0);
+    if (JSON.stringify(beforeIds) !== JSON.stringify(afterIds)) throw new Error(ID_FAIL);
+    var left = [];
+    leftPlaces(out, [], left, 0);
+    if (typeof out === 'string' && (hasKeyShape(out) || secretRemains(out, K, values))) left.push('text');
+    if (left.length || secretRemains(out, K, values)) throw new Error(LEFT_FAIL);
+    return out;
+  }
+  function hideChatKeys(value) {
+    return ensureKit().then(function (K) {
+      if (!K) throw new Error(HIDE_FAIL);
+      return finishHide(value, K);
+    });
+  }
+  var CUT_STARTS = ['sk-', 'sk_', 'pk_live_', 'pk_test_', 'rk_live_', 'rk_test_', 'ghp_', 'gho_', 'ghu_', 'ghs_', 'ghr_', 'github_pat_', 'hf_', 'gsk_', 'xai-', 'AIza', 'ya29.', 'xox', 'glpat-', 'r8_', 'pplx-', 'nvapi-', 'AKIA', 'ASIA', 'eyJ'];
+  function pieceRisky(piece, secrets) {
+    if (!piece || piece === KEPT) return false;
+    if (/^[0-9]{8,10}:AA/.test(piece)) return true;
+    var i;
+    for (i = 0; i < CUT_STARTS.length; i++) if (piece.indexOf(CUT_STARTS[i]) === 0) return true;
+    if (piece.length >= 8 && /[A-Za-z]/.test(piece) && /[0-9]/.test(piece)) return true;
+    for (i = 0; i < secrets.length; i++) {
+      var s = secrets[i];
+      if (piece.length >= 4 && piece.length < s.length && s.indexOf(piece) === 0) return true;
+    }
+    return false;
+  }
+  function maskForty(original, hidden, secrets) {
+    if (typeof original !== 'string' || original.length !== 40 || typeof hidden !== 'string') return hidden;
+    var m = hidden.match(/^(.*?)(\s+)(\S+)$/);
+    var piece = m ? m[3] : hidden;
+    if (!pieceRisky(piece, secrets)) return hidden;
+    if (!m) return KEPT;
+    return m[1] + m[2] + KEPT;
+  }
+  function hideOldEnergyWords(value) {
+    return ensureKit().then(function (K) {
+      if (!K) throw new Error(HIDE_FAIL);
+      var hidden = finishHide(value, K);
+      return maskForty(value, hidden, collectedSecrets(K));
+    });
+  }
+
   var api = {
     VERSION: VERSION,
     install: install,
@@ -1248,7 +1377,10 @@
       // before (c8a11891): fitChatVersion: fitChatVersion, checkChats: checkChats, chatWords: chatWords, RESTORE_NOTE_KEY: RESTORE_NOTE_KEY, renderRestoreNote: renderRestoreNote }
       openExisting: openExisting, OPEN_WAIT_MS: OPEN_WAIT_MS, leftPlaces: leftPlaces, wrapImport: wrapImport, appSchemaFirst: appSchemaFirst,
       fitChatVersion: fitChatVersion, checkChats: checkChats, chatWords: chatWords, RESTORE_NOTE_KEY: RESTORE_NOTE_KEY, renderRestoreNote: renderRestoreNote,
-      dropRestoreNote: dropRestoreNote, chatDbVersion: chatDbVersion, navSafeBottom: navSafeBottom }
+      // before (79454de3): dropRestoreNote: dropRestoreNote, chatDbVersion: chatDbVersion, navSafeBottom: navSafeBottom }
+      dropRestoreNote: dropRestoreNote, chatDbVersion: chatDbVersion, navSafeBottom: navSafeBottom },
+    hideChatKeys: hideChatKeys,
+    hideOldEnergyWords: hideOldEnergyWords
   };
   root.FLBackupKeysHome = api;
 

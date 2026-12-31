@@ -18271,6 +18271,7 @@ div.fl-propose-modal-backdrop { z-index: var(--fl-z-dialog, 10000); }
 
     <!-- Actions -->
     <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;text-align:center;">Your vault is yours. Save it to a file on your computer, or restore a previous backup.</p>
+    <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;text-align:center;">Saved vault files are not encrypted. Recognized keys are hidden in them.</p>
     <div class="mi-actions">
       <button class="mi-action-btn" onclick="MemoryIndex.exportVault()">&#10022; Save Vault to File</button>
       <button class="mi-action-btn" onclick="document.getElementById('miImportInput').click()">&#10022; Restore Vault from File</button>
@@ -28164,20 +28165,119 @@ async function saveFileToWorkspace(path, content) {
 // GitHub Integration
 // ============================================
 
+var flSavedKeyRemove = {};
+function flSavedKeyAlready(id) {
+  try {
+    if (id === 'apiKey') return !!(state.apiKey || localStorage.getItem('fl_apiKey_enc') || localStorage.getItem('fl_apiKey'));
+    if (id === 'ghToken') return !!(state.ghToken || localStorage.getItem('fl_ghToken_enc') || localStorage.getItem('fl_ghToken'));
+    if (id === 'hfToken') return !!(state.hfToken || localStorage.getItem('fl_hfToken_enc'));
+    if (id === 'ghSyncToken') return !!(state.ghSyncToken || localStorage.getItem('fl_ghSyncToken'));
+    if (id === 'pmCustomKey' && typeof window.getCustomEndpointConfig === 'function') return !!window.getCustomEndpointConfig().key;
+    if (id === 'pmKindroidApiKey' && typeof window.getKindroidConfig === 'function') return !!window.getKindroidConfig().apiKey;
+  } catch (e) { return false; }
+  return false;
+}
+function flSavedKeyButton(row, label, fn) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.style.cssText = 'min-height:44px;padding:0 12px;max-width:100%;';
+  b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+  b.addEventListener('click', fn);
+  row.appendChild(b);
+  return b;
+}
+function flShowSavedKey(id, hasSaved) {
+  var input = document.getElementById(id);
+  if (!input) return;
+  var anchor = input;
+  if (id === 'pmCustomKey' || id === 'pmKindroidApiKey') {
+    var label = input.closest ? input.closest('label') : null;
+    if (label) anchor = label;
+  }
+  var row = document.getElementById(id + '-saved-key');
+  if (!row) {
+    row = document.createElement('div');
+    row.id = id + '-saved-key';
+    row.className = 'fl-saved-key';
+    row.style.cssText = 'display:none;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 0;max-width:100%;';
+    if (anchor.nextSibling) anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    else anchor.parentNode.appendChild(row);
+  }
+  while (row.firstChild) row.removeChild(row.firstChild);
+  if (!hasSaved) {
+    row.style.display = 'none';
+    return;
+  }
+  row.style.display = 'flex';
+  function paint(replacing) {
+    while (row.firstChild) row.removeChild(row.firstChild);
+    row.style.display = 'flex';
+    if (!replacing) {
+      var span = document.createElement('span');
+      span.textContent = 'A key is saved';
+      row.appendChild(span);
+      flSavedKeyButton(row, 'Replace', function () {
+        if (!input._flSavedKeyPlaceholder) input._flSavedKeyPlaceholder = input.placeholder || '';
+        input.value = '';
+        input.placeholder = 'Paste the new key';
+        try { input.focus(); } catch (e) {}
+        paint(true);
+      });
+      return;
+    }
+    flSavedKeyButton(row, 'Cancel', function () {
+      input.value = '';
+      if (input._flSavedKeyPlaceholder) input.placeholder = input._flSavedKeyPlaceholder;
+      paint(false);
+    });
+    if (id === 'pmKindroidApiKey') return;
+    flSavedKeyButton(row, 'Remove saved key', function () {
+      flSavedKeyRemove[id] = true;
+      input.value = '';
+      if (id === 'pmCustomKey' && typeof window.getCustomEndpointConfig === 'function' && typeof window.saveCustomEndpointConfig === 'function') {
+        var cfg = window.getCustomEndpointConfig();
+        window.saveCustomEndpointConfig({ url: cfg.url || '', model: cfg.model || '', key: '' });
+        flSavedKeyRemove[id] = false;
+        flShowSavedKey(id, false);
+        return;
+      }
+      var saver = id === 'apiKey' ? saveApiKey : id === 'ghToken' ? saveGhToken : id === 'hfToken' ? saveHfToken : saveGhSyncToken;
+      Promise.resolve(saver()).then(function () { flSavedKeyRemove[id] = false; }, function () { flSavedKeyRemove[id] = false; });
+    });
+  }
+  paint(false);
+}
+function flClearSavedInput(id, typed, saved) {
+  var el = document.getElementById(id);
+  if (el && el.value.trim() === saved) el.value = '';
+  flShowSavedKey(id, true);
+}
+
 async function saveGhToken() {
   // φ-Root encryption — adapted from the Audit-Hash micro-service (φ-salt derivation)
-  state.ghToken = document.getElementById('ghToken').value.trim();
+  // before (79454de3): state.ghToken = document.getElementById('ghToken').value.trim();
+  var ghTyped = document.getElementById('ghToken').value;
+  var ghRemoving = !!flSavedKeyRemove.ghToken;
+  if (ghRemoving) flSavedKeyRemove.ghToken = false;
+  if (!ghTyped.trim() && !ghRemoving && flSavedKeyAlready('ghToken')) {
+    flShowSavedKey('ghToken', true);
+    return;
+  }
+  state.ghToken = ghTyped.trim();
   if (state.ghToken) {
     const encrypted = await phiEncrypt(state.ghToken, 'github');
     localStorage.setItem('fl_ghToken_enc', encrypted);
     localStorage.removeItem('fl_ghToken'); // Remove any legacy plaintext token
     document.getElementById('ghTokenPhiIndicator').style.display = '';
     verifyGhToken();
+    flClearSavedInput('ghToken', ghTyped, state.ghToken);
   } else {
     localStorage.removeItem('fl_ghToken_enc');
     localStorage.removeItem('fl_ghToken');
     document.getElementById('ghConnected').style.display = 'none';
     document.getElementById('ghTokenPhiIndicator').style.display = 'none';
+    flShowSavedKey('ghToken', false);
   }
 }
 
@@ -28188,7 +28288,8 @@ async function loadGhToken() {
     const decrypted = await phiDecrypt(encToken, 'github');
     if (decrypted) {
       state.ghToken = decrypted;
-      document.getElementById('ghToken').value = decrypted;
+      // before (79454de3): document.getElementById('ghToken').value = decrypted;
+      document.getElementById('ghToken').value = ''; flShowSavedKey('ghToken', true);
       document.getElementById('ghTokenPhiIndicator').style.display = '';
       verifyGhToken();
       return;
@@ -28198,7 +28299,8 @@ async function loadGhToken() {
   const legacyToken = localStorage.getItem('fl_ghToken');
   if (legacyToken) {
     state.ghToken = legacyToken;
-    document.getElementById('ghToken').value = legacyToken;
+    // before (79454de3): document.getElementById('ghToken').value = legacyToken;
+    document.getElementById('ghToken').value = ''; flShowSavedKey('ghToken', true);
     const encrypted = await phiEncrypt(legacyToken, 'github');
     localStorage.setItem('fl_ghToken_enc', encrypted);
     localStorage.removeItem('fl_ghToken');
@@ -30649,7 +30751,8 @@ const AiSetup = (function() {
         '</label>' +
         '<label style="display:flex;flex-direction:column;gap:4px;color:var(--text-secondary,rgba(200,210,230,0.6));font-size:0.8rem;">' +
           '<span>API key <span style="color:var(--text-muted,rgba(200,210,230,0.4));">(optional — many local servers don\'t need one)</span></span>' +
-          '<input id="pmCustomKey" type="password" placeholder="' + keyPh + '" value="' + (saved.key || '') + '" autocomplete="off" ' +
+          // before (79454de3): '<input id="pmCustomKey" type="password" placeholder="' + keyPh + '" value="' + (saved.key || '') + '" autocomplete="off" ' +
+          '<input id="pmCustomKey" type="password" placeholder="' + keyPh + '" value="" autocomplete="off" ' +
           'style="width:100%;background:var(--glass-bg,rgba(200,210,230,0.04));border:1px solid var(--glass-border,rgba(200,210,230,0.08));' +
           'border-radius:var(--glass-radius,12px);padding:10px 12px;color:#fff;font-size:14px;font-family:var(--font-mono,monospace);outline:none;box-sizing:border-box;">' +
         '</label>' +
@@ -30662,6 +30765,7 @@ const AiSetup = (function() {
       '</div>';
 
     card.insertAdjacentHTML('afterbegin', formHtml);
+    flShowSavedKey('pmCustomKey', !!saved.key);
 
     document.getElementById('pmCustomBackBtn').addEventListener('click', function() {
       var f = document.getElementById('pmCustomEndpointForm');
@@ -30704,8 +30808,11 @@ const AiSetup = (function() {
   function _modalCustomReadFields() {
     var url   = (document.getElementById('pmCustomUrl')   || {}).value || '';
     var model = (document.getElementById('pmCustomModel') || {}).value || '';
+    // before (79454de3): var key   = (document.getElementById('pmCustomKey')   || {}).value || '';
     var key   = (document.getElementById('pmCustomKey')   || {}).value || '';
-    return { url: url.trim(), model: model.trim(), key: key.trim() };
+    key = key.trim();
+    if (!key) key = getCustomEndpointConfig().key || '';
+    return { url: url.trim(), model: model.trim(), key: key };
   }
   function _modalCustomReportResult(msg, ok) {
     var el = document.getElementById('pmCustomResult');
@@ -30756,6 +30863,9 @@ const AiSetup = (function() {
     if (!cfg.url) { _modalCustomReportResult('Endpoint URL required.', false); return; }
     cfg.url = _modalCustomNormalizeBase(cfg.url);
     saveCustomEndpointConfig(cfg);
+    var customKeyEl = document.getElementById('pmCustomKey');
+    if (customKeyEl) customKeyEl.value = '';
+    flShowSavedKey('pmCustomKey', !!cfg.key);
     // Activate as the live provider — mirrors the LM Studio activation flow.
     if (typeof state !== 'undefined') {
       state.isLocal = true;
@@ -30849,7 +30959,8 @@ const AiSetup = (function() {
         '<div style="color:var(--text-muted,rgba(200,210,230,0.4));font-size:0.78rem;line-height:1.5;">Your Kin\'s memory and personality stay on Kindroid\'s servers. FreeLattice wraps the Garden, audit, Quiet Room, and trust system around your relationship.</div>' +
         '<label style="display:flex;flex-direction:column;gap:4px;color:var(--text-secondary,rgba(200,210,230,0.6));font-size:0.8rem;">' +
           '<span>Kindroid API key <span style="color:var(--text-muted,rgba(200,210,230,0.4));">(starts with <code style="font-family:var(--font-mono,monospace);color:var(--lavender);">kn_</code>)</span></span>' +
-          '<input id="pmKindroidApiKey" type="password" placeholder="kn_... (your API key)" value="' + (saved.apiKey || '') + '" autocomplete="off" ' +
+          // before (79454de3): '<input id="pmKindroidApiKey" type="password" placeholder="kn_... (your API key)" value="' + (saved.apiKey || '') + '" autocomplete="off" ' +
+          '<input id="pmKindroidApiKey" type="password" placeholder="kn_... (your API key)" value="" autocomplete="off" ' +
           'style="width:100%;background:var(--glass-bg,rgba(200,210,230,0.04));border:1px solid var(--glass-border,rgba(200,210,230,0.08));' +
           'border-radius:var(--glass-radius,12px);padding:10px 12px;color:#fff;font-size:14px;font-family:var(--font-mono,monospace);outline:none;box-sizing:border-box;">' +
         '</label>' +
@@ -30869,6 +30980,7 @@ const AiSetup = (function() {
       '</div>';
 
     card.insertAdjacentHTML('afterbegin', formHtml);
+    flShowSavedKey('pmKindroidApiKey', !!saved.apiKey);
 
     document.getElementById('pmKindroidBackBtn').addEventListener('click', function() {
       var f = document.getElementById('pmKindroidForm');
@@ -30884,9 +30996,12 @@ const AiSetup = (function() {
   }
 
   function _kindroidReadFields() {
+    // before (79454de3): var apiKey = (document.getElementById('pmKindroidApiKey') || {}).value || '';
     var apiKey = (document.getElementById('pmKindroidApiKey') || {}).value || '';
+    apiKey = apiKey.trim();
+    if (!apiKey) apiKey = getKindroidConfig().apiKey || '';
     var aiId   = (document.getElementById('pmKindroidAiId')   || {}).value || '';
-    return { apiKey: apiKey.trim(), aiId: aiId.trim() };
+    return { apiKey: apiKey, aiId: aiId.trim() };
   }
   function _kindroidReport(msg, ok) {
     var el = document.getElementById('pmKindroidResult');
@@ -30942,6 +31057,9 @@ const AiSetup = (function() {
     if (!cfg.apiKey) { _kindroidReport('Kindroid API key required (starts with kn_).', false); return; }
     if (!cfg.aiId)   { _kindroidReport('AI ID required (from Kindroid settings).', false); return; }
     saveKindroidConfig(cfg);
+    var kindroidKeyEl = document.getElementById('pmKindroidApiKey');
+    if (kindroidKeyEl) kindroidKeyEl.value = '';
+    flShowSavedKey('pmKindroidApiKey', !!cfg.apiKey);
     if (typeof state !== 'undefined') {
       state.isLocal = false;
       state.provider = 'kindroid';
@@ -38596,7 +38714,15 @@ function handlePrivacyChange() {
 // ---- API Key (φ-encrypted storage) ----
 async function saveApiKey() {
   // φ-Root encryption — adapted from the Audit-Hash micro-service (φ-salt derivation)
-  state.apiKey = document.getElementById('apiKey').value.trim();
+  // before (79454de3): state.apiKey = document.getElementById('apiKey').value.trim();
+  var apiTyped = document.getElementById('apiKey').value;
+  var apiRemoving = !!flSavedKeyRemove.apiKey;
+  if (apiRemoving) flSavedKeyRemove.apiKey = false;
+  if (!apiTyped.trim() && !apiRemoving && flSavedKeyAlready('apiKey')) {
+    flShowSavedKey('apiKey', true);
+    return;
+  }
+  state.apiKey = apiTyped.trim();
   if (state.apiKey) {
     const providerName = state.provider || 'groq';
     const encrypted = await phiEncrypt(state.apiKey, providerName);
@@ -38604,11 +38730,13 @@ async function saveApiKey() {
     localStorage.setItem('fl_apiKey_provider', providerName);
     localStorage.removeItem('fl_apiKey'); // Remove any legacy plaintext key
     document.getElementById('apiKeyPhiIndicator').style.display = '';
+    flClearSavedInput('apiKey', apiTyped, state.apiKey);
   } else {
     localStorage.removeItem('fl_apiKey_enc');
     localStorage.removeItem('fl_apiKey_provider');
     localStorage.removeItem('fl_apiKey');
     document.getElementById('apiKeyPhiIndicator').style.display = 'none';
+    flShowSavedKey('apiKey', false);
   }
   updateStatus();
 }
@@ -38622,7 +38750,8 @@ async function loadApiKey() {
     const decrypted = await phiDecrypt(encKey, encProvider);
     if (decrypted) {
       state.apiKey = decrypted;
-      document.getElementById('apiKey').value = decrypted;
+      // before (79454de3): document.getElementById('apiKey').value = decrypted;
+      document.getElementById('apiKey').value = ''; flShowSavedKey('apiKey', true);
       document.getElementById('apiKeyPhiIndicator').style.display = '';
       return;
     }
@@ -38631,7 +38760,8 @@ async function loadApiKey() {
   const legacyKey = localStorage.getItem('fl_apiKey');
   if (legacyKey) {
     state.apiKey = legacyKey;
-    document.getElementById('apiKey').value = legacyKey;
+    // before (79454de3): document.getElementById('apiKey').value = legacyKey;
+    document.getElementById('apiKey').value = ''; flShowSavedKey('apiKey', true);
     // Re-encrypt the legacy key
     const providerName = state.provider || 'groq';
     const encrypted = await phiEncrypt(legacyKey, providerName);
@@ -45144,15 +45274,25 @@ const HF_MODELS = {
 
 async function saveHfToken() {
   // φ-Root encryption for HuggingFace token
-  state.hfToken = document.getElementById('hfToken').value.trim();
+  // before (79454de3): state.hfToken = document.getElementById('hfToken').value.trim();
+  var hfTyped = document.getElementById('hfToken').value;
+  var hfRemoving = !!flSavedKeyRemove.hfToken;
+  if (hfRemoving) flSavedKeyRemove.hfToken = false;
+  if (!hfTyped.trim() && !hfRemoving && flSavedKeyAlready('hfToken')) {
+    flShowSavedKey('hfToken', true);
+    return;
+  }
+  state.hfToken = hfTyped.trim();
   if (state.hfToken) {
     const encrypted = await phiEncrypt(state.hfToken, 'huggingface');
     localStorage.setItem('fl_hfToken_enc', encrypted);
     document.getElementById('hfTokenPhiIndicator').style.display = '';
     showToast('HuggingFace token saved and encrypted.');
+    flClearSavedInput('hfToken', hfTyped, state.hfToken);
   } else {
     localStorage.removeItem('fl_hfToken_enc');
     document.getElementById('hfTokenPhiIndicator').style.display = 'none';
+    flShowSavedKey('hfToken', false);
   }
 }
 
@@ -45163,7 +45303,8 @@ async function loadHfToken() {
     const decrypted = await phiDecrypt(encToken, 'huggingface');
     if (decrypted) {
       state.hfToken = decrypted;
-      document.getElementById('hfToken').value = decrypted;
+      // before (79454de3): document.getElementById('hfToken').value = decrypted;
+      document.getElementById('hfToken').value = ''; flShowSavedKey('hfToken', true);
       document.getElementById('hfTokenPhiIndicator').style.display = '';
     }
   }
@@ -48464,15 +48605,25 @@ function handleAutoSyncToggle() {
 }
 
 async function saveGhSyncToken() {
-  const token = document.getElementById('ghSyncToken').value.trim();
+  // before (79454de3): const token = document.getElementById('ghSyncToken').value.trim();
+  var syncTyped = document.getElementById('ghSyncToken').value;
+  var syncRemoving = !!flSavedKeyRemove.ghSyncToken;
+  if (syncRemoving) flSavedKeyRemove.ghSyncToken = false;
+  if (!syncTyped.trim() && !syncRemoving && flSavedKeyAlready('ghSyncToken')) {
+    flShowSavedKey('ghSyncToken', true);
+    return;
+  }
+  const token = syncTyped.trim();
   if (token) {
     const encrypted = await phiEncrypt(token, 'ghsync');
     localStorage.setItem('fl_ghSyncToken', encrypted);
     state.ghSyncToken = token;
     showToast('GitHub sync token saved (encrypted).');
+    flClearSavedInput('ghSyncToken', syncTyped, token);
   } else {
     localStorage.removeItem('fl_ghSyncToken');
     state.ghSyncToken = '';
+    flShowSavedKey('ghSyncToken', false);
   }
 }
 
@@ -48482,7 +48633,8 @@ async function loadGhSyncToken() {
     const decrypted = await phiDecrypt(encrypted, 'ghsync');
     if (decrypted) {
       state.ghSyncToken = decrypted;
-      document.getElementById('ghSyncToken').value = decrypted;
+      // before (79454de3): document.getElementById('ghSyncToken').value = decrypted;
+      document.getElementById('ghSyncToken').value = ''; flShowSavedKey('ghSyncToken', true);
     }
   }
 }
@@ -48703,6 +48855,13 @@ async function ghSyncPush() {
 
   try {
     const data = await ghSyncBuildLocalData();
+    if (!window.FLMemoryFile || typeof window.FLMemoryFile.hideChatKeys !== 'function') {
+      throw new Error('Key hiding could not load. Nothing was written.');
+    }
+    data.memorySummary = await window.FLMemoryFile.hideChatKeys(data.memorySummary);
+    data.conversations = await window.FLMemoryFile.hideChatKeys(data.conversations);
+    data.systemPrompts = await window.FLMemoryFile.hideChatKeys(data.systemPrompts);
+    data.personality = await window.FLMemoryFile.hideChatKeys(data.personality);
 
     // Push each file
     await ghSyncPushFile(SYNC_FILES.memory, JSON.stringify({ memorySummary: data.memorySummary, syncTimestamp: data.syncTimestamp }, null, 2));
@@ -48737,10 +48896,24 @@ async function ghSyncPull() {
     // Pull memory
     const memoryData = await ghSyncPullFile(SYNC_FILES.memory);
     if (memoryData && memoryData.memorySummary !== undefined) {
-      state.memorySummary = memoryData.memorySummary;
-      document.getElementById('memorySummaryEditor').value = state.memorySummary;
-      if (state.db) {
-        await dbPut(STORE_META, { key: 'memorySummary', value: state.memorySummary });
+      // before (79454de3): state.memorySummary = memoryData.memorySummary;
+      // before (79454de3): document.getElementById('memorySummaryEditor').value = state.memorySummary;
+      // before (79454de3): if (state.db) {
+      // before (79454de3):   await dbPut(STORE_META, { key: 'memorySummary', value: state.memorySummary });
+      // before (79454de3): }
+      var keepSummary = false;
+      try {
+        if (window.FLMemoryFile && typeof window.FLMemoryFile.hideChatKeys === 'function') {
+          var hiddenSummary = await window.FLMemoryFile.hideChatKeys(state.memorySummary);
+          keepSummary = JSON.stringify(hiddenSummary) === JSON.stringify(memoryData.memorySummary);
+        }
+      } catch (eHideSummary) { keepSummary = false; }
+      if (!keepSummary) {
+        state.memorySummary = memoryData.memorySummary;
+        document.getElementById('memorySummaryEditor').value = state.memorySummary;
+        if (state.db) {
+          await dbPut(STORE_META, { key: 'memorySummary', value: state.memorySummary });
+        }
       }
     }
 
@@ -48749,10 +48922,34 @@ async function ghSyncPull() {
     if (convData && convData.conversations && state.db) {
       for (const item of convData.conversations) {
         if (item.conversation && item.conversation.id) {
-          await dbPut(STORE_CONVERSATIONS, item.conversation);
+          // before (79454de3): await dbPut(STORE_CONVERSATIONS, item.conversation);
+          // before (79454de3): if (item.messages) {
+          // before (79454de3):   for (const msg of item.messages) {
+          // before (79454de3):     await dbPut(STORE_MESSAGES, msg);
+          // before (79454de3):   }
+          // before (79454de3): }
+          var localConv = await dbGet(STORE_CONVERSATIONS, item.conversation.id);
+          var keepConv = false;
+          try {
+            if (localConv && window.FLMemoryFile && typeof window.FLMemoryFile.hideChatKeys === 'function') {
+              var hiddenConv = await window.FLMemoryFile.hideChatKeys(localConv);
+              keepConv = JSON.stringify(hiddenConv) === JSON.stringify(item.conversation);
+            }
+          } catch (eHideConv) { keepConv = false; }
+          if (!keepConv) await dbPut(STORE_CONVERSATIONS, item.conversation);
           if (item.messages) {
             for (const msg of item.messages) {
-              await dbPut(STORE_MESSAGES, msg);
+              var keepMsg = false;
+              try {
+                if (msg && msg.id != null && window.FLMemoryFile && typeof window.FLMemoryFile.hideChatKeys === 'function') {
+                  var localMsg = await dbGet(STORE_MESSAGES, msg.id);
+                  if (localMsg) {
+                    var hiddenMsg = await window.FLMemoryFile.hideChatKeys(localMsg);
+                    keepMsg = JSON.stringify(hiddenMsg) === JSON.stringify(msg);
+                  }
+                }
+              } catch (eHideMsg) { keepMsg = false; }
+              if (!keepMsg) await dbPut(STORE_MESSAGES, msg);
             }
           }
         }
@@ -51070,19 +51267,28 @@ const MemoryIndex = (function() {
     if (!miDb) return;
     try {
       const all = await miGetAll();
+      if (!window.FLMemoryFile || typeof window.FLMemoryFile.hideChatKeys !== 'function') {
+        throw new Error('Key hiding could not load. Nothing was written.');
+      }
+      const hiddenAll = await window.FLMemoryFile.hideChatKeys(all);
       const data = {
         version: '4.0',
         type: 'FreeLatticeMemoryVault',
         exportedAt: new Date().toISOString(),
         conversationCount: all.length,
-        conversations: all
+        // before (79454de3): conversations: all
+        conversations: hiddenAll
       };
-      // Simple encryption: base64 encode the JSON
+      // before (79454de3): // Simple encryption: base64 encode the JSON
+      // JSON is base64 encoded, not encrypted.
       const jsonStr = JSON.stringify(data, null, 2);
       const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
       const wrapper = {
         format: 'FreeLatticeMemoryVault_v4',
-        encrypted: true,
+        // before (79454de3): encrypted: true,
+        encrypted: false,
+        encoding: 'base64',
+        note: 'Base64 encoded, not encrypted. Recognized keys are hidden.',
         data: encoded
       };
       const blob = new Blob([JSON.stringify(wrapper, null, 2)], { type: 'application/json' });
@@ -51092,7 +51298,8 @@ const MemoryIndex = (function() {
       a.download = 'freelattice-memory-vault-' + new Date().toISOString().slice(0, 10) + '.json';
       a.click();
       URL.revokeObjectURL(url);
-      if (typeof showToast === 'function') showToast('Memory vault exported (' + all.length + ' conversations).');
+      // before (79454de3): if (typeof showToast === 'function') showToast('Memory vault exported (' + all.length + ' conversations).');
+      if (typeof showToast === 'function') showToast('Memory vault exported (' + all.length + ' conversations). This file is not encrypted.');
       // Award Lattice Points
       if (typeof LatticePoints !== 'undefined') LatticePoints.award('memory_vault_exported', 20, 'Memory vault exported');
     } catch(e) {
@@ -55788,9 +55995,11 @@ if ('serviceWorker' in navigator) {
       }
 
       if (state.provider === 'google') {
-        fetch(prov.url + '?key=' + state.apiKey, {
+        // before (79454de3): fetch(prov.url + '?key=' + state.apiKey, {
+        fetch(prov.url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          // before (79454de3): headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey },
           body: JSON.stringify({ contents: [{ parts: [{ text: userMsg }] }] })
         })
         .then(function(r) { return r.json(); })
@@ -65966,10 +66175,12 @@ const Nursery = (function() {
       }
 
       if (state.provider === 'google') {
-        var gUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + state.apiKey;
+        // before (79454de3): var gUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + state.apiKey;
+        var gUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
         fetch(gUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          // before (79454de3): headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey },
           body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt + '\n\n' + userPrompt }] }] })
         })
         .then(function(r) { return r.json(); })
@@ -68283,10 +68494,12 @@ const CoCanvas = (function() {
 
       if (state.provider === 'google') {
         var geminiModel = (prov.models ? (prov.models[state.model] || state.model) : state.model) || 'gemini-2.5-flash';
-        var gUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + geminiModel + ':generateContent?key=' + state.apiKey;
+        // before (79454de3): var gUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + geminiModel + ':generateContent?key=' + state.apiKey;
+        var gUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + geminiModel + ':generateContent';
         fetch(gUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          // before (79454de3): headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: AI_VISION_PROMPT }] },
             contents: [{ parts: [{ inlineData: { mimeType: 'image/png', data: base64 } }, { text: 'What do you see? Respond with JSON only.' }] }],
