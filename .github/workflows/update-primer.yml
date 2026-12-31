@@ -34,7 +34,10 @@ jobs:
           npx --prefix /tmp/gc-pw-local playwright-core install --with-deps chromium
 
       - name: Run smoke tests (90 checks)
-        run: node tests/smoke.js
+        # before (d77ca069): run: node tests/smoke.js
+        run: |
+          export FL_CHROME="$(node -e "process.stdout.write(require('/tmp/gc-pw-local/node_modules/playwright-core').chromium.executablePath())")"
+          node tests/smoke.js
 
       - name: Update Primer deployment state
         run: |
