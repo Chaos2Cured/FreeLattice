@@ -23,6 +23,11 @@
   var streaming = false;
   var track = { before: null, peak: null, after: null, afterUntil: 0, afterReady: false };
   var replies = [];
+  var listEpoch = 0;
+  var replySeq = 0;
+  var WORDS_FALLBACK = 'Prompt kept on this device';
+  var WORDS_PENDING = '\u2026';
+  var WORDS_LIMIT = 120;
   var energy = {
     open: false,
     saved: false,
@@ -269,7 +274,10 @@
     energy.open = true;
     energy.saved = false;
     energy.startAt = Date.now();
-    energy.words = promptWords();
+    // before (79454de3): energy.words = promptWords();
+    energy.words = '';
+    energy.wordsReady = false;
+    energy.wordsPromise = promptWords();
     energy.kind = '';
     energy.samples = [];
     energy.joules = null;
@@ -465,6 +473,7 @@
     clear.style.fontSize = '12px';
     clear.style.cursor = 'pointer';
     clear.addEventListener('click', function () {
+      listEpoch += 1;
       replies = [];
       saveReplies();
       fillCard();
@@ -805,10 +814,16 @@
     return s;
   }
 
+  function shortenWords(text) {
+    var words = String(text || '').trim().split(/\s+/).slice(0, 5).join(' ');
+    if (words === '') return '';
+    if (words.length > 40) words = words.slice(0, 40);
+    return words;
+  }
   function promptWords() {
     var hist;
     try { hist = root.state && root.state.chatHistory; } catch (e) { hist = null; }
-    if (!hist || !hist.length) return '';
+    if (!hist || !hist.length) return Promise.resolve('');
     var i;
     var msg = '';
     for (i = hist.length - 1; i >= 0; i--) {
@@ -817,10 +832,16 @@
         break;
       }
     }
-    if (!msg) return '';
-    var words = msg.trim().split(/\s+/).slice(0, 5).join(' ');
-    if (words.length > 40) words = words.slice(0, 40);
-    return words;
+    if (!msg) return Promise.resolve('');
+    if (!root.FLMemoryFile || typeof root.FLMemoryFile.hideChatKeys !== 'function') {
+      return Promise.resolve(WORDS_FALLBACK);
+    }
+    return root.FLMemoryFile.hideChatKeys(msg).then(function (hidden) {
+      var text = typeof hidden === 'string' ? hidden : '';
+      return shortenWords(text);
+    }, function () {
+      return WORDS_FALLBACK;
+    });
   }
 
   function powerPoint(body, now) {
@@ -894,7 +915,8 @@
   function rowForStore() {
     return {
       at: energy.startAt,
-      words: String(energy.words || '').slice(0, 40),
+      // before (79454de3): words: String(energy.words || '').slice(0, 40),
+      words: energy.wordsReady === false ? WORDS_FALLBACK : String(energy.words || '').slice(0, WORDS_LIMIT),
       joules: typeof energy.joules === 'number' ? energy.joules : null,
       energySource: String(energy.source || '').slice(0, 80),
       peakC: typeof track.peak === 'number' ? track.peak : null,
@@ -913,7 +935,8 @@
       var row = replies[i];
       out.push({
         at: typeof row.at === 'number' ? row.at : 0,
-        words: String(row.words || '').slice(0, 40),
+        // before (79454de3): words: String(row.words || '').slice(0, 40),
+        words: row.wordsReady === false ? WORDS_FALLBACK : String(row.words || '').slice(0, WORDS_LIMIT),
         joules: typeof row.joules === 'number' ? row.joules : null,
         energySource: String(row.energySource || '').slice(0, 80),
         peakC: typeof row.peakC === 'number' ? row.peakC : null,
@@ -938,7 +961,8 @@
         if (!row || typeof row !== 'object') return;
         out.push({
           at: typeof row.at === 'number' ? row.at : 0,
-          words: typeof row.words === 'string' ? row.words.slice(0, 40) : '',
+          // before (79454de3): words: typeof row.words === 'string' ? row.words.slice(0, 40) : '',
+          words: typeof row.words === 'string' ? row.words.slice(0, WORDS_LIMIT) : '',
           joules: typeof row.joules === 'number' && isFinite(row.joules) ? row.joules : null,
           energySource: typeof row.energySource === 'string' ? row.energySource.slice(0, 80) : '',
           peakC: typeof row.peakC === 'number' && isFinite(row.peakC) ? row.peakC : null,
@@ -953,6 +977,19 @@
     } catch (eLoad) { return []; }
   }
 
+  function insertReply(row) {
+    var placed = false;
+    var i;
+    for (i = 0; i < replies.length; i++) {
+      if ((replies[i].seq || 0) < row.seq) {
+        replies.splice(i, 0, row);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) replies.push(row);
+    if (replies.length > 10) replies = replies.slice(0, 10);
+  }
   function settleReply() {
     if (!energy.open || energy.saved) return;
     if (!track.afterReady) return;
@@ -962,9 +999,41 @@
     else if (energy.kind === 'rapl') joules = integrateRapl(energy.samples);
     energy.joules = joules;
     if (joules === null) energy.source = '';
-    replies.unshift(rowForStore());
-    if (replies.length > 10) replies = replies.slice(0, 10);
-    saveReplies();
+    // before (79454de3): replies.unshift(rowForStore());
+    // before (79454de3): if (replies.length > 10) replies = replies.slice(0, 10);
+    // before (79454de3): saveReplies();
+    var epoch = listEpoch;
+    var seq = ++replySeq;
+    var pending = energy.wordsPromise || Promise.resolve(WORDS_FALLBACK);
+    var row = {
+      seq: seq,
+      at: energy.startAt,
+      words: '',
+      wordsReady: false,
+      joules: typeof joules === 'number' ? joules : null,
+      energySource: String(energy.source || '').slice(0, 80),
+      peakC: typeof track.peak === 'number' ? track.peak : null,
+      tokens: typeof energy.tokens === 'number' ? energy.tokens : null,
+      seconds: typeof energy.seconds === 'number' ? energy.seconds : null,
+      tokensPerSec: typeof energy.tps === 'number' ? energy.tps : null,
+      local: energy.local === true ? true : (energy.local === false ? false : null),
+      stopped: energy.stopped === true
+    };
+    Promise.resolve(pending).then(function (words) {
+      if (epoch !== listEpoch) return;
+      row.words = typeof words === 'string' ? words : WORDS_FALLBACK;
+      row.wordsReady = true;
+      insertReply(row);
+      saveReplies();
+      fillCard();
+    }, function () {
+      if (epoch !== listEpoch) return;
+      row.words = WORDS_FALLBACK;
+      row.wordsReady = true;
+      insertReply(row);
+      saveReplies();
+      fillCard();
+    });
   }
 
   function energyLineText() {
@@ -995,7 +1064,8 @@
 
   function rowText(row) {
     var parts = [];
-    parts.push(row.words || dash());
+    // before (79454de3): parts.push(row.words || dash());
+    parts.push(row.wordsReady === false ? (row.wordsShown || WORDS_PENDING) : (row.words || dash()));
     parts.push(typeof row.joules === 'number' ? formatJ(row.joules) : dash());
     parts.push(typeof row.peakC === 'number' ? fmt(row.peakC) : dash());
     parts.push(typeof row.tokens === 'number' ? (Math.round(row.tokens) + ' tokens') : dash());
@@ -1061,11 +1131,46 @@
     }
   }
 
+  function veilStoredWords() {
+    var i;
+    for (i = 0; i < replies.length; i++) {
+      (function (row) {
+        var raw = row.words;
+        var epoch = listEpoch;
+        row.words = '';
+        row.wordsReady = false;
+        row.wordsShown = WORDS_PENDING;
+        var pending;
+        if (!root.FLMemoryFile || typeof root.FLMemoryFile.hideOldEnergyWords !== 'function') {
+          pending = Promise.reject(new Error('Key hiding could not load. Nothing was written.'));
+        } else {
+          pending = root.FLMemoryFile.hideOldEnergyWords(raw);
+        }
+        Promise.resolve(pending).then(function (hidden) {
+          if (epoch !== listEpoch) return;
+          if (replies.indexOf(row) < 0) return;
+          row.words = typeof hidden === 'string' ? hidden : WORDS_FALLBACK;
+          row.wordsReady = true;
+          row.wordsShown = row.words;
+          fillCard();
+        }, function () {
+          if (epoch !== listEpoch) return;
+          if (replies.indexOf(row) < 0) return;
+          row.words = WORDS_FALLBACK;
+          row.wordsReady = true;
+          row.wordsShown = row.words;
+          fillCard();
+        });
+      })(replies[i]);
+    }
+  }
+
   function boot() {
     if (!doc) return;
     if (booted) { placeChip(); return; }
     booted = true;
     replies = loadReplies();
+    veilStoredWords();
     placeChip();
     watchRow();
     mountSettings();

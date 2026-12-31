@@ -699,7 +699,8 @@ function sendOllama(base64) {
 
 function sendGoogle(base64, useFallback) {
   var baseUrl = useFallback ? PROVIDERS.google.fallbackUrl : PROVIDERS.google.url;
-  var url = baseUrl + '?key=' + apiKey;
+  // before (79454de3): var url = baseUrl + '?key=' + apiKey;
+  var url = baseUrl;
   var requestBody = JSON.stringify({
     systemInstruction: {parts: [{text: SYSTEM_PROMPT}]},
     contents: [{parts: [
@@ -709,7 +710,8 @@ function sendGoogle(base64, useFallback) {
     generationConfig: {temperature: 0.7, maxOutputTokens: 1024}
   });
   console.log('[Chalkboard] Sending to Gemini' + (useFallback ? ' (fallback)' : '') + ', base64 length:', base64.length);
-  fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: requestBody })
+  // before (79454de3): fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: requestBody })
+  fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey}, body: requestBody })
   .then(function(r) {
     if (r.status === 404 && !useFallback) {
       console.log('[Chalkboard] Model not found, trying fallback...');

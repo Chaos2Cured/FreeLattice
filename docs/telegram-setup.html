@@ -195,7 +195,8 @@ select{
     <a href="https://t.me/BotFather" target="_blank" class="step-link">Open @BotFather &rarr;</a>
     <div style="margin-top:12px">
       <label for="tgBotToken">Bot Token</label>
-      <input type="text" id="tgBotToken" placeholder="123456:ABC-DEF1234ghIkl..." autocomplete="off">
+      <!-- before (79454de3): <input type="text" id="tgBotToken" placeholder="123456:ABC-DEF1234ghIkl..." autocomplete="off"> -->
+      <input type="password" id="tgBotToken" placeholder="123456:ABC-DEF1234ghIkl..." autocomplete="off">
     </div>
   </div>
 
@@ -230,7 +231,8 @@ select{
     <div class="step-title">Set your Webhook</div>
     <div class="step-desc">
       One <code>curl</code> command connects Telegram to your worker.<br>
-      <code>DEPLOY.md</code> shows you exactly how. Or just click Connect below &mdash; we'll show you the URL.
+      <!-- before (79454de3): <code>DEPLOY.md</code> shows you exactly how. Or just click Connect below &mdash; we'll show you the URL. -->
+      <code>DEPLOY.md</code> shows you exactly how. Connect will give a button to activate the webhook.
     </div>
   </div>
 
@@ -331,15 +333,21 @@ async function connectTelegram() {
       localStorage.setItem('fl-telegram-config', JSON.stringify(config));
       if (botToken) localStorage.setItem('fl-telegram-token', botToken);
 
-      // Build webhook URL
-      var webhookUrl = 'https://api.telegram.org/bot' +
-        (botToken || 'YOUR_TOKEN') + '/setWebhook?url=' + encodeURIComponent(workerUrl);
+      // before (79454de3): // Build webhook URL
+      // before (79454de3): var webhookUrl = 'https://api.telegram.org/bot' +
+      // before (79454de3):   (botToken || 'YOUR_TOKEN') + '/setWebhook?url=' + encodeURIComponent(workerUrl);
 
       status.className = 'status success';
-      status.innerHTML = '\u2726 Connected! ' + (data.message || '') +
-        '<br><br><strong>Now activate your webhook:</strong><br>' +
-        '<a href="' + webhookUrl + '" target="_blank" style="color:#2AABEE;">Click here to set webhook</a>' +
-        '<br><span style="font-size:0.75rem;color:#64748b;">Or open this URL in your browser.</span>';
+      // before (79454de3): status.innerHTML = '\u2726 Connected! ' + (data.message || '') +
+      // before (79454de3):   '<br><br><strong>Now activate your webhook:</strong><br>' +
+      // before (79454de3):   '<a href="' + webhookUrl + '" target="_blank" style="color:#2AABEE;">Click here to set webhook</a>' +
+      // before (79454de3):   '<br><span style="font-size:0.75rem;color:#64748b;">Or open this URL in your browser.</span>';
+      tgShowWebhookStatus(status, botToken, workerUrl, data.message || '');
+
+      var tokenEl = document.getElementById('tgBotToken');
+      var keyEl = document.getElementById('tgApiKey');
+      if (tokenEl) tokenEl.value = '';
+      if (keyEl) keyEl.value = '';
 
       btn.textContent = 'Connected \u2726';
     } else {
@@ -351,6 +359,68 @@ async function connectTelegram() {
     btn.disabled = false;
     btn.textContent = 'Connect \u2726';
   }
+}
+
+function tgManualWebhookLine() {
+  return 'No bot token was entered. DEPLOY.md says to run curl with the placeholders YOUR_BOT_TOKEN and YOUR_WORKER_URL: curl -X POST "https://api.telegram.org/botYOUR_BOT_TOKEN/setWebhook" -H "Content-Type: application/json" -d \'{"url": "YOUR_WORKER_URL"}\'';
+}
+
+function tgShowWebhookStatus(status, botToken, workerUrl, message) {
+  while (status.firstChild) status.removeChild(status.firstChild);
+  var lead = document.createElement('div');
+  lead.textContent = '\u2726 Connected! ' + (message || '');
+  status.appendChild(lead);
+  status.appendChild(document.createElement('br'));
+  var strong = document.createElement('strong');
+  strong.textContent = 'Now activate your webhook:';
+  status.appendChild(strong);
+  status.appendChild(document.createElement('br'));
+  if (!botToken) {
+    var manual = document.createElement('div');
+    manual.textContent = tgManualWebhookLine();
+    status.appendChild(manual);
+    return;
+  }
+  var hookBtn = document.createElement('button');
+  hookBtn.type = 'button';
+  hookBtn.id = 'tgSetWebhookBtn';
+  hookBtn.className = 'btn btn-primary';
+  hookBtn.textContent = 'Click here to set webhook';
+  status.appendChild(hookBtn);
+  var result = document.createElement('div');
+  result.id = 'tgWebhookResult';
+  status.appendChild(result);
+  hookBtn.addEventListener('click', function () {
+    tgActivateWebhook(botToken, workerUrl, hookBtn, result);
+  });
+}
+
+function tgActivateWebhook(botToken, workerUrl, hookBtn, result) {
+  var token = botToken || '';
+  try {
+    if (!token) token = localStorage.getItem('fl-telegram-token') || '';
+  } catch (e) { token = token || ''; }
+  if (!token) {
+    result.textContent = tgManualWebhookLine();
+    return;
+  }
+  hookBtn.disabled = true;
+  fetch('https://api.telegram.org/bot' + token + '/setWebhook', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: workerUrl }),
+    referrerPolicy: 'no-referrer'
+  }).then(function (r) { return r.json(); }).then(function (data) {
+    if (data && data.ok === true) {
+      result.textContent = 'Webhook activated \u2726';
+    } else {
+      result.textContent = 'Could not activate the webhook. Try again, or use the curl command in DEPLOY.md.';
+      hookBtn.disabled = false;
+    }
+  }).catch(function () {
+    result.textContent = 'Could not activate the webhook. Try again, or use the curl command in DEPLOY.md.';
+    hookBtn.disabled = false;
+  });
 }
 </script>
 </body>

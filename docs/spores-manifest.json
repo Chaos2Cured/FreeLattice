@@ -65,14 +65,14 @@
      "bytes": 10859
     },
     "modules/chat-hw-temperature.js": {
-     "sha256": "e691d4111924414c9603a05defff28884a4e9efd185f7c9bd6269787582c35de",
-     "sri": "sha256-5pHUERkkQUyWA6Bd7/8oiEpOnv0YX3yb1iaXh1gsNd4=",
-     "bytes": 38213
+     "sha256": "7cad87398249d8a854a7fe32cb82a27467391786940b78f634eaa0b4526c0ba1",
+     "sri": "sha256-fK2HOYJJ2KhUp/4yy4KidGc5F4aUC3j2NOqgtFJsC6E=",
+     "bytes": 42294
     },
     "modules/chat-local-repo.js": {
-     "sha256": "fd362b3189b6becf06feba63476b31ff3ea288b6675aafddf8e7c222f3c65e1e",
-     "sri": "sha256-/TYrMYm2vs8G/rpjR2sx/z6iiLZnWq/d+OfCIvPGXh4=",
-     "bytes": 18060
+     "sha256": "b9cb45dc803cbf05f29bbd6eb0e7ca842ba64706ff52c81640a0eb0f8ae20fd7",
+     "sri": "sha256-uctF3IA8vwXym71usOfKhCumRwb/UsgWQKDrD4riD9c=",
+     "bytes": 19995
     },
     "modules/chat-polish.js": {
      "sha256": "9327e2267bc697a5a5c36476456c74aa9b836c7d21e6471352e9e33cd6ada194",
@@ -305,9 +305,9 @@
      "bytes": 41022
     },
     "modules/memory-file.js": {
-     "sha256": "3a790f81bec3a162e2deb6430afb0f265d4ebf7a3573574146ee24d54e41f1f1",
-     "sri": "sha256-OnkPgb7DoWLi3rZDCvsPJl1Ov3o1c1dBRu4k1U5B8fE=",
-     "bytes": 12459
+     "sha256": "20c86bc9e891cde164484904e0235e786a24fe81993347bf450d2ed65cdad2fc",
+     "sri": "sha256-IMhryeiRzeFkSEkE4CNeeGok/oGZM0e/RQ0u1lza0vw=",
+     "bytes": 14271
     },
     "modules/mind-canvas-art.js": {
      "sha256": "afb62b5c07f807baa6c3ca7aa2d71ccba094cc26f9e49abe17fdc1f122bd2313",

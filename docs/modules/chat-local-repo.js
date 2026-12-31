@@ -292,6 +292,37 @@
     placeNote(textSpan, DOOR_LINE);
   }
 
+  function replyHash(text) {
+    var h = 2166136261;
+    var s = String(text || '');
+    var i;
+    for (i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  function hideBlock(block) {
+    var payload = {};
+    if (typeof block.text === 'string') payload.text = block.text;
+    if (typeof block.note === 'string') payload.note = block.note;
+    if (typeof block.path === 'string') payload.path = block.path;
+    if (!window.FLMemoryFile || typeof window.FLMemoryFile.hideChatKeys !== 'function') {
+      return Promise.reject(new Error('Key hiding could not load. Nothing was written.'));
+    }
+    return window.FLMemoryFile.hideChatKeys(payload).then(function (hidden) {
+      var out = { pair: !!block.pair };
+      if (typeof block.text === 'string') out.text = hidden && typeof hidden.text === 'string' ? hidden.text : '';
+      else if (block.text !== undefined) out.text = block.text;
+      if (typeof block.note === 'string') out.note = hidden && typeof hidden.note === 'string' ? hidden.note : '';
+      else if (block.note !== undefined) out.note = block.note;
+      if (typeof block.path === 'string') out.path = hidden && typeof hidden.path === 'string' ? hidden.path : '';
+      else if (block.path !== undefined) out.path = block.path;
+      return out;
+    });
+  }
+
   function askMind(blocks, textSpan) {
     var parts = [];
     var i;
@@ -336,7 +367,8 @@
     var source = typeof visible === 'string' ? visible : aiText;
     paintClean(textSpan, source);
     if (textSpan && textSpan.dataset) {
-      var sig = String(aiText).slice(0, 400);
+      // before (79454de3): var sig = String(aiText).slice(0, 400);
+      var sig = replyHash(aiText);
       if (textSpan.dataset.flLocalRepoDone === sig) return;
       textSpan.dataset.flLocalRepoDone = sig;
     }
@@ -350,10 +382,21 @@
       var tag = tags[i++];
       runOne(tag).then(function (block) {
         block = block || { note: BRIDGE_LINE };
-        blocks.push(block);
-        placeNote(textSpan, block.note);
-        if (block.pair) showPair(textSpan);
-        next();
+        // before (79454de3): blocks.push(block);
+        // before (79454de3): placeNote(textSpan, block.note);
+        // before (79454de3): if (block.pair) showPair(textSpan);
+        // before (79454de3): next();
+        var pair = !!block.pair;
+        return hideBlock(block).then(function (hidden) {
+          blocks.push(hidden);
+          placeNote(textSpan, hidden.note);
+          if (pair) showPair(textSpan);
+          next();
+        }, function () {
+          placeNote(textSpan, 'Key hiding could not load. This local repo text was not shown or sent.');
+          if (pair) showPair(textSpan);
+          next();
+        });
       }).catch(function () {
         placeNote(textSpan, BRIDGE_LINE);
         next();

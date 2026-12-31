@@ -42,7 +42,8 @@ assert.ok(app.indexOf('<script src="modules/chat-hw-temperature.js" defer></scri
 assert.ok(app.indexOf('modules/chat-local-repo.js') < app.indexOf('modules/chat-hw-temperature.js'), 'chip loads after the local repo door');
 assert.strictEqual(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8'), fs.readFileSync(path.join(repo, 'docs/sw.js'), 'utf8'), 'workers are byte-identical');
 // before (70a96fe4): assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.83';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
-assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.84';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
+// before (79454de3): assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.84';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
+assert.ok(/\nconst CACHE_NAME = 'freelattice-v5\.79\.85';/.test(fs.readFileSync(path.join(repo, 'sw.js'), 'utf8')), 'live cache');
 assert.strictEqual(crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs/library/AUTONOMY.md'))).digest('hex'), '09a4f1a286226e37089a93df42df0106', 'autonomy unchanged');
 
 function freePort() {
