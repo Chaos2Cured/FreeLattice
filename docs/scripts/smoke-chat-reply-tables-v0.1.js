@@ -29,7 +29,8 @@ if (!sw.equals(read('docs/sw.js'))) fail('workers differ');
 // before (70a96fe4): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.83';/m.test(sw.toString('utf8'))) fail('cache');
 // before (79454de3): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.84';/m.test(sw.toString('utf8'))) fail('cache');
 // before (9ab5847b): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.85';/m.test(sw.toString('utf8'))) fail('cache');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(sw.toString('utf8'))) fail('cache');
+// before (b31ab882): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(sw.toString('utf8'))) fail('cache');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.87';/m.test(sw.toString('utf8'))) fail('cache');
 if (read('docs/app.html').toString('utf8').indexOf("const FL_VERSION = '5.79.45'") === -1) fail('FL_VERSION');
 
 var pw = require(process.env.FL_PLAYWRIGHT || '/tmp/gc-pw-149/node_modules/playwright-core');

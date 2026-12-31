@@ -240,7 +240,21 @@
       if (res.status === 401) return { note: BRIDGE_LINE, pair: true };
       if (!res.ok || res.status === 0) {
         var why = res.data && (res.data.error || res.data.reason);
-        return { note: why ? ('Looked in the local repo: ' + String(why)) : BRIDGE_LINE };
+        // before (b31ab882): return { note: why ? ('Looked in the local repo: ' + String(why)) : BRIDGE_LINE };
+        return bridgeGet('/code/tree?path=' + enc(rd.path)).then(function (tree) {
+          if (tree && tree.ok && Array.isArray(tree.data)) {
+            var lines = [];
+            flattenTree(tree.data, lines);
+            return {
+              note: 'Looked in the local repo: listed folder ' + rd.path + ' (' + lines.length + ' entries)',
+              path: rd.path,
+              text: lines.join('\n')
+            };
+          }
+          return { note: why ? ('Looked in the local repo: ' + String(why)) : BRIDGE_LINE };
+        }, function () {
+          return { note: why ? ('Looked in the local repo: ' + String(why)) : BRIDGE_LINE };
+        });
       }
       var where = rd.path + ((rd.start || rd.end) ? (' lines ' + rd.start + '-' + rd.end) : '');
       return {

@@ -725,7 +725,8 @@ FL.sha256Hex('abc').then(function (hex) {
   // before (70a96fe4): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.83';/m.test(sw.toString('utf8')), 'cache 5.79.83');
   // before (79454de3): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.84';/m.test(sw.toString('utf8')), 'cache 5.79.84');
   // before (9ab5847b): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.85';/m.test(sw.toString('utf8')), 'cache 5.79.85');
-  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(sw.toString('utf8')), 'cache 5.79.86');
+  // before (b31ab882): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(sw.toString('utf8')), 'cache 5.79.86');
+  assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.87';/m.test(sw.toString('utf8')), 'cache 5.79.87');
   var app = fs.readFileSync(path.join(docs, 'app.html'));
   var index = fs.readFileSync(path.join(repo, 'index.html'));
   assert.ok(app.equals(index), 'twins match');

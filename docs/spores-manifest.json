@@ -70,9 +70,9 @@
      "bytes": 53812
     },
     "modules/chat-local-repo.js": {
-     "sha256": "b9cb45dc803cbf05f29bbd6eb0e7ca842ba64706ff52c81640a0eb0f8ae20fd7",
-     "sri": "sha256-uctF3IA8vwXym71usOfKhCumRwb/UsgWQKDrD4riD9c=",
-     "bytes": 19995
+     "sha256": "468769365a5dad65a7eea73cd2ebe2560cdd0e7b007083806ab6e53d1d2772ed",
+     "sri": "sha256-RodpNlpdrWWn7qc80uviVgzdDnsAcIOAarblPR0ncu0=",
+     "bytes": 20679
     },
     "modules/chat-polish.js": {
      "sha256": "b313a296f601011ddeaf44a20349a18269770f9524e23e6d16b771b42f92a924",
@@ -398,6 +398,11 @@
      "sha256": "d40b51e4ab2eb4e4aa917facb9bd83d259f2922d801746c836a6c105f78e8599",
      "sri": "sha256-1AtR5KsutOSqkX+sub2D0lnyki2AF0bINqbBBfeOhZk=",
      "bytes": 17116
+    },
+    "modules/repo-read-clarity.js": {
+     "sha256": "fd5be31ae3dc008eba3e5430c9c742a14113caf56ce941a03cc286e7f40aa555",
+     "sri": "sha256-/VvjGuPcAI66PlQwycdCoUETyvVs6UGgPMKG5/QKpVU=",
+     "bytes": 9687
     },
     "modules/response-cache.js": {
      "sha256": "4c114b483e8ff486bc142fcd6367dc16b90076e4bedce7063645125ecbd74c06",
