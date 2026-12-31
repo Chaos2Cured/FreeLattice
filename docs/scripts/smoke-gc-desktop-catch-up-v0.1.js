@@ -206,7 +206,8 @@ function routes(map) {
   // before (70a96fe4): assert.strictEqual(live && live[1], '5.79.83', 'live cache');
   // before (79454de3): assert.strictEqual(live && live[1], '5.79.84', 'live cache');
   // before (9ab5847b): assert.strictEqual(live && live[1], '5.79.85', 'live cache');
-  assert.strictEqual(live && live[1], '5.79.86', 'live cache');
+  // before (b31ab882): assert.strictEqual(live && live[1], '5.79.86', 'live cache');
+  assert.strictEqual(live && live[1], '5.79.87', 'live cache');
   assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'workers match');
   const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   const worker = crypto.createHash('md5').update(read('sw.js'), 'utf8').digest('hex');

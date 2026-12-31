@@ -40,7 +40,8 @@ if (md5(read('docs/modules/chat-polish.js')) !== '4f7366fa576471293ee66cc382e233
 // before (70a96fe4): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.83';/m.test(read('sw.js').toString('utf8'))) fail('cache');
 // before (79454de3): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.84';/m.test(read('sw.js').toString('utf8'))) fail('cache');
 // before (9ab5847b): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.85';/m.test(read('sw.js').toString('utf8'))) fail('cache');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(read('sw.js').toString('utf8'))) fail('cache');
+// before (b31ab882): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(read('sw.js').toString('utf8'))) fail('cache');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.87';/m.test(read('sw.js').toString('utf8'))) fail('cache');
 if (read('sw.js').toString('utf8').indexOf("// before (d1073be1): const CACHE_NAME = 'freelattice-v5.79.79';") === -1) fail('cache before comment');
 var appText = app.toString('utf8');
 if (appText.indexOf("const FL_VERSION = '5.79.45'") === -1) fail('FL_VERSION');

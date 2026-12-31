@@ -192,7 +192,8 @@ assert.ok(sw.equals(docsSw), 'workers match');
 // before (70a96fe4): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.83';/m.test(sw.toString('utf8')), 'cache 5.79.83');
 // before (79454de3): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.84';/m.test(sw.toString('utf8')), 'cache 5.79.84');
 // before (9ab5847b): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.85';/m.test(sw.toString('utf8')), 'cache 5.79.85');
-assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(sw.toString('utf8')), 'cache 5.79.86');
+// before (b31ab882): assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(sw.toString('utf8')), 'cache 5.79.86');
+assert.ok(/^\s*const CACHE_NAME = 'freelattice-v5\.79\.87';/m.test(sw.toString('utf8')), 'cache 5.79.87');
 var autonomy = crypto.createHash('md5').update(fs.readFileSync(path.join(repo, 'docs', 'library', 'AUTONOMY.md'))).digest('hex');
 assert.strictEqual(autonomy, '09a4f1a286226e37089a93df42df0106');
 
