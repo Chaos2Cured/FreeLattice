@@ -956,6 +956,7 @@
         var seen = clipTo(liveRect(msgs[m]), boxRect);
         // before (37b1a60e): if (seen) blocks.push({ rect: seen, hard: false });
         // before (d18e512c): if (seen) blocks.push({ rect: seen, hard: (root.innerHeight || 0) <= 520 });
+        // before (b8ab1e10): if (seen) blocks.push({ rect: seen, hard: true });
         if (seen) blocks.push({ rect: seen, hard: true, kind: 'message' });
       }
       // before (37b1a60e): var honest = doc.querySelectorAll('.fl-honest, [data-honest-meaning], [data-honest-keep]');
@@ -1138,6 +1139,7 @@
       var el = doc.getElementById(ids[i]);
       if (el) buttons.push(el);
     }
+    // before (3382578a): if (!buttons.length) return;
     if (!buttons.length) {
       finishPlace(doc);
       return;
@@ -1218,6 +1220,7 @@
     // before (b8ab1e10): }
     // before (paste 4 v0.1): when a button has no free spot, hide that button for this placement only with visibility: hidden and data-fl-polish-fab-hidden="1". Dropped in v0.2: a button is never hidden.
     if (placed.length < buttons.length) {
+      // before (3382578a): if (dockFabs(doc, buttons)) return;
       if (dockFabs(doc, buttons)) {
         finishPlace(doc);
         return;

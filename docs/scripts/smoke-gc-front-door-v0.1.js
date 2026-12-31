@@ -71,7 +71,8 @@ const appMd5 = md5(app);
 // before (3382578a): assert.strictEqual(appMd5, 'a8d1cfd8abdc2b4ae77bae96a8d43bba', 'front door twin md5');
 // before (7f9b6ae8): assert.strictEqual(appMd5, '5c632594c3a4ac05ccdf762aef00ca1d', 'front door twin md5');
 // before (79454de3): assert.strictEqual(appMd5, 'd077d208b4c0d163cfdb5b782c7c9549', 'front door twin md5');
-assert.strictEqual(appMd5, 'acfbd69c9be27ac24b04ce147b6b3856', 'front door twin md5');
+// before (9ab5847b): assert.strictEqual(appMd5, 'acfbd69c9be27ac24b04ce147b6b3856', 'front door twin md5');
+assert.strictEqual(appMd5, '09bebf572e7e72287835b901e1c31c1e', 'front door twin md5');
 
 const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
 ['docs/app.html', 'index.html'].forEach(function (rel) {
@@ -113,7 +114,8 @@ const lock = JSON.parse(read('docs/library/LOCK_MANIFEST_v0.1.json'));
   // before (3382578a): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-one-newest-v0.1');
   // before (7f9b6ae8): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-phone-buttons-clear-v0.1');
   // before (79454de3): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-hw-temperature-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-keys-never-seen-v0.1');
+  // before (9ab5847b): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-keys-never-seen-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'layer/gauge-and-ci-fixes-v0.1');
   assert.strictEqual(rows[rows.length - 1].by, 'GC');
   assert.ok(rows.some(function (r) {
     return r.md5 === '7ba3c92f924c9db1c9a71f1c7519c34d' && r.since === 'v-gc-front-door-v0.1';
@@ -232,7 +234,8 @@ function liveCache(rel) {
 // before (7f9b6ae8): assert.strictEqual(liveCache('sw.js'), '5.79.82', 'root cache name');
 // before (70a96fe4): assert.strictEqual(liveCache('sw.js'), '5.79.83', 'root cache name');
 // before (79454de3): assert.strictEqual(liveCache('sw.js'), '5.79.84', 'root cache name');
-assert.strictEqual(liveCache('sw.js'), '5.79.85', 'root cache name');
+// before (9ab5847b): assert.strictEqual(liveCache('sw.js'), '5.79.85', 'root cache name');
+assert.strictEqual(liveCache('sw.js'), '5.79.86', 'root cache name');
 // before (91782737): assert.strictEqual(liveCache('docs/sw.js'), '5.79.56', 'docs cache name');
 // before (f8498665): assert.strictEqual(liveCache('docs/sw.js'), '5.79.57', 'docs cache name');
 // before (68c4ccda): assert.strictEqual(liveCache('docs/sw.js'), '5.79.58', 'docs cache name');
@@ -262,7 +265,8 @@ assert.strictEqual(liveCache('sw.js'), '5.79.85', 'root cache name');
 // before (7f9b6ae8): assert.strictEqual(liveCache('docs/sw.js'), '5.79.82', 'docs cache name');
 // before (70a96fe4): assert.strictEqual(liveCache('docs/sw.js'), '5.79.83', 'docs cache name');
 // before (79454de3): assert.strictEqual(liveCache('docs/sw.js'), '5.79.84', 'docs cache name');
-assert.strictEqual(liveCache('docs/sw.js'), '5.79.85', 'docs cache name');
+// before (9ab5847b): assert.strictEqual(liveCache('docs/sw.js'), '5.79.85', 'docs cache name');
+assert.strictEqual(liveCache('docs/sw.js'), '5.79.86', 'docs cache name');
 assert.strictEqual(read('sw.js'), read('docs/sw.js'), 'the workers match');
 assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.test(read('sw.js')), 'the old cache name stays as a before comment');
 ['sw.js', 'docs/sw.js'].forEach(function (rel) {
@@ -299,7 +303,8 @@ assert.ok(/before \(cee5cbe1\): const CACHE_NAME = 'freelattice-v5\.79\.47';/.te
   // before (7f9b6ae8): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-phone-buttons-clear-v0.1');
   // before (70a96fe4): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-hw-temperature-v0.1');
   // before (79454de3): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-hw-gauge-energy-v0.1');
-  assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-keys-never-seen-v0.1');
+  // before (9ab5847b): assert.strictEqual(rows[rows.length - 1].since, 'layer/chat-keys-never-seen-v0.1');
+  assert.strictEqual(rows[rows.length - 1].since, 'layer/gauge-and-ci-fixes-v0.1');
   assert.ok(rows.some(function (r) { return r.md5 === '82b04a2f05efcaad7e9f53bd3880780c'; }), rel + ' keeps the 5.79.54 row');
   assert.ok(rows.some(function (r) { return r.md5 === '5740728cf3ffa8a52f8b992d3811863e'; }), rel + ' keeps the 5.79.47 row');
   assert.ok(rows.some(function (r) { return r.md5 === '99873ef035dec3924742ae5eac0573e0'; }), rel + ' keeps the 5.79.48 row');

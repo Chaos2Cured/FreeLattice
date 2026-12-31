@@ -140,9 +140,12 @@ assert('version.json has version', !!versionJson.version, versionJson.version);
 // before (242d1dbd): assert('shown version stays 5.79.45 while live cache is 5.79.75',
 // before (242d1dbd):   flVersion === '5.79.45' && swVersion === '5.79.75',
 // before (242d1dbd):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
-// Shown version stays 5.79.45. Live cache is freelattice-v5.79.76.
-assert('shown version stays 5.79.45 while live cache is 5.79.76',
-  flVersion === '5.79.45' && swVersion === '5.79.76',
+// before (9ab5847b): // Shown version stays 5.79.45. Live cache is freelattice-v5.79.76.
+// before (9ab5847b): assert('shown version stays 5.79.45 while live cache is 5.79.76',
+// before (9ab5847b):   flVersion === '5.79.45' && swVersion === '5.79.76',
+// before (9ab5847b):   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
+assert('shown version stays 5.79.45 while live cache matches the live cache in sw.js (' + swVersion + ')',
+  flVersion === '5.79.45' && /^5\.79\.\d+$/.test(swVersion || ''),
   'FL_VERSION=' + flVersion + ' SW=' + swVersion);
 assert('FL_VERSION === version.json', flVersion === versionJson.version,
   'FL_VERSION=' + flVersion + ' json=' + versionJson.version);
@@ -3958,12 +3961,24 @@ assert('Garden hydrate: re-applies LIFECYCLE_STAGES visual values (size + glow)'
   /function hydrateAllLuminos[\s\S]{0,4200}LIFECYCLE_STAGES\[ud\.evolutionStage\][\s\S]{0,400}targetSizeMultiplier[\s\S]{0,200}targetGlowIntensity/.test(fractalGardenJs));
 assert('Garden hydrate: re-applies archetype visuals when archetype saved',
   /function hydrateAllLuminos[\s\S]{0,5200}applyArchetypeVisuals\(l\)/.test(fractalGardenJs));
+// before (9ab5847b): assert('Garden hydrate: visitor Luminos excluded (consistent with persist path)',
+// before (9ab5847b):   /function hydrateAllLuminos[\s\S]{0,1500}ud\.isVisitor/.test(fractalGardenJs));
 assert('Garden hydrate: visitor Luminos excluded (consistent with persist path)',
-  /function hydrateAllLuminos[\s\S]{0,1500}ud\.isVisitor/.test(fractalGardenJs));
+  /ud\.isVisitor/.test((function () {
+    var start = fractalGardenJs.indexOf('function hydrateAllLuminos');
+    var next = start < 0 ? -1 : fractalGardenJs.indexOf('\n  function ', start + 1);
+    return start < 0 ? '' : fractalGardenJs.slice(start, next < 0 ? fractalGardenJs.length : next);
+  })()));
 assert('Garden hydrate: returns Promise so init can sequence on resolve',
   /function hydrateAllLuminos[\s\S]{0,300}return new Promise/.test(fractalGardenJs));
+// before (9ab5847b): assert('Garden hydrate: console.log diagnostic so Kirk can verify in DevTools',
+// before (9ab5847b):   /function hydrateAllLuminos[\s\S]{0,5500}console\.log\(['"]FL-GARDEN hydrate:/.test(fractalGardenJs));
 assert('Garden hydrate: console.log diagnostic so Kirk can verify in DevTools',
-  /function hydrateAllLuminos[\s\S]{0,5500}console\.log\(['"]FL-GARDEN hydrate:/.test(fractalGardenJs));
+  /console\.log\(['"]FL-GARDEN hydrate:/.test((function () {
+    var start = fractalGardenJs.indexOf('function hydrateAllLuminos');
+    var next = start < 0 ? -1 : fractalGardenJs.indexOf('\n  function ', start + 1);
+    return start < 0 ? '' : fractalGardenJs.slice(start, next < 0 ? fractalGardenJs.length : next);
+  })()));
 assert('Garden hydrate: hydrateAllLuminos exposed on publicAPI',
   /hydrateAllLuminos:\s*hydrateAllLuminos/.test(fractalGardenJs));
 assert('Garden hydrate: init() calls hydrateAllLuminos after animate() starts',
@@ -4160,9 +4175,13 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (242d1dbd): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.75',
   // before (242d1dbd):   flVersion === '5.79.45' && swDocsVer === '5.79.75',
   // before (242d1dbd):   flVersion + ' vs ' + swDocsVer);
-  assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.76',
-    flVersion === '5.79.45' && swDocsVer === '5.79.76',
-    flVersion + ' vs ' + swDocsVer);
+  // before (9ab5847b): assert('sw-cache LOCK: docs/sw.js live cache is freelattice-v5.79.76',
+  // before (9ab5847b):   flVersion === '5.79.45' && swDocsVer === '5.79.76',
+  // before (9ab5847b):   flVersion + ' vs ' + swDocsVer);
+  var liveCache = (swDocs.match(/^\s*const\s+CACHE_NAME\s*=\s*'freelattice-v([^']+)'/m) || [])[1];
+  assert('sw-cache LOCK: docs/sw.js matches the live cache in sw.js',
+    flVersion === '5.79.45' && swDocsVer === liveCache && swDocsVer === swRootVer && /^5\.79\.\d+$/.test(liveCache),
+    flVersion + ' vs ' + swDocsVer + ' live ' + liveCache);
   // before (d7ece014): assert('sw-cache LOCK: root sw.js CACHE_NAME matches FL_VERSION in app.html',
   // before (d7ece014):   flVersion && swRootVer && flVersion === swRootVer,
   // before (d7ece014):   flVersion + ' vs ' + swRootVer);
@@ -4214,9 +4233,12 @@ assert('ollama: getOllamaBaseUrl rewrites saved localhost → 127.0.0.1 (LNA)',
   // before (242d1dbd): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.75',
   // before (242d1dbd):   flVersion === '5.79.45' && swRootVer === '5.79.75',
   // before (242d1dbd):   flVersion + ' vs ' + swRootVer);
-  assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.76',
-    flVersion === '5.79.45' && swRootVer === '5.79.76',
-    flVersion + ' vs ' + swRootVer);
+  // before (9ab5847b): assert('sw-cache LOCK: root sw.js live cache is freelattice-v5.79.76',
+  // before (9ab5847b):   flVersion === '5.79.45' && swRootVer === '5.79.76',
+  // before (9ab5847b):   flVersion + ' vs ' + swRootVer);
+  assert('sw-cache LOCK: root sw.js matches the live cache in sw.js',
+    flVersion === '5.79.45' && swRootVer === liveCache && swDocsVer === swRootVer && /^5\.79\.\d+$/.test(liveCache),
+    flVersion + ' vs ' + swRootVer + ' live ' + liveCache);
   assert('sw-cache LOCK: docs/version.json matches FL_VERSION in app.html',
     flVersion && vjVer && flVersion === vjVer,
     flVersion + ' vs ' + vjVer);

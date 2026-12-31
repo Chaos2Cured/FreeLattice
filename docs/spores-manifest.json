@@ -65,9 +65,9 @@
      "bytes": 10859
     },
     "modules/chat-hw-temperature.js": {
-     "sha256": "7cad87398249d8a854a7fe32cb82a27467391786940b78f634eaa0b4526c0ba1",
-     "sri": "sha256-fK2HOYJJ2KhUp/4yy4KidGc5F4aUC3j2NOqgtFJsC6E=",
-     "bytes": 42294
+     "sha256": "9512888dfea129f4b5ad7878bd2ed142c1cd053442b290b7831273dbc37bd86d",
+     "sri": "sha256-lRKIjf6hKfS1rXh4vS7RQsHNBTRCspC3gxJz28N72G0=",
+     "bytes": 53812
     },
     "modules/chat-local-repo.js": {
      "sha256": "b9cb45dc803cbf05f29bbd6eb0e7ca842ba64706ff52c81640a0eb0f8ae20fd7",
@@ -75,9 +75,9 @@
      "bytes": 19995
     },
     "modules/chat-polish.js": {
-     "sha256": "9327e2267bc697a5a5c36476456c74aa9b836c7d21e6471352e9e33cd6ada194",
-     "sri": "sha256-kyfiJnvGl6Wlw2R2RWx0qpuDbH0h5kcTUunjPNatoZQ=",
-     "bytes": 59400
+     "sha256": "b313a296f601011ddeaf44a20349a18269770f9524e23e6d16b771b42f92a924",
+     "sri": "sha256-sxOilvYBAR3er0SiA0mhgml3D5Uk4j5tFrdxtC+SqSQ=",
+     "bytes": 59600
     },
     "modules/chat-reply-heal.js": {
      "sha256": "6c3844b225dd36d47bbbd2447a070a9fba9f015f3b739c4db59557cf4a095f1d",

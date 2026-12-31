@@ -41828,6 +41828,7 @@ async function sendMessage() {
           }
         } catch (_flMarkErr) {}
       }
+      try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(true, null); } catch (_flMeshEnd) {}
       setStreamingStatus(false);
       if (typeof saveConversation === 'function') saveConversation();
       return;
@@ -41881,7 +41882,11 @@ async function sendMessage() {
       }
     } catch(browserErr) {
       addSystemMessage('Browser AI error: ' + browserErr.message);
+      try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(false, browserErr && browserErr.message); } catch (_flBrowserEnd) {}
+      setStreamingStatus(false);
+      return;
     }
+    try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(true, null); } catch (_flBrowserOk) {}
     setStreamingStatus(false);
     return;
   }
@@ -41917,7 +41922,11 @@ async function sendMessage() {
       }
     } catch(oaiErr) {
       addSystemMessage('Local AI error: ' + oaiErr.message);
+      try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(false, oaiErr && oaiErr.message); } catch (_flOaiEnd) {}
+      setStreamingStatus(false);
+      return;
     }
+    try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(true, null); } catch (_flOaiOk) {}
     setStreamingStatus(false);
     return;
   }
@@ -41947,6 +41956,7 @@ async function sendMessage() {
       try {
         state.chatHistory.push({ role: 'assistant', content: kindroidText });
       } catch (_e) {}
+      try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(true, null); } catch (_flKinEnd) {}
       setStreamingStatus(false);
       return;
     }
@@ -42214,12 +42224,14 @@ async function sendMessage() {
         state.chatHistory.push({ role: 'assistant', content: _flParsedHf.clean, provenance: _flProvHf, id: _flParsedHf.messageId });
         // before (68c4ccda): if (state.db) saveMessage('assistant', fullResponse);
         if (state.db) saveMessage('assistant', fullResponse, _flProvHf);
+        try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(true, null); } catch (_flHfEnd) {}
         setStreamingStatus(false);
         // Skip the streaming reader below
         return;
       } catch(hfErr) {
         fullResponse = 'Could not parse Hugging Face response.';
         renderMessageContent(textSpan, fullResponse);
+        try { if (typeof FLSignalReport !== 'undefined') FLSignalReport.attemptEnd(false, hfErr && hfErr.message); } catch (_flHfErr) {}
         setStreamingStatus(false);
         return;
       }
@@ -42369,6 +42381,25 @@ async function sendMessage() {
         }
         textSpan.textContent = flStripStreamMarks(fullResponse);
         if (fullResponse && typeof flCalmClearSlowNote === 'function') flCalmClearSlowNote();
+        try {
+          if (typeof FLSignalReport !== 'undefined' && FLSignalReport.attemptAnnotate) {
+            if (typeof json.load_duration === 'number' || typeof json.total_duration === 'number' ||
+                typeof json.prompt_eval_count === 'number' || typeof json.eval_count === 'number') {
+              FLSignalReport.attemptAnnotate(json);
+            } else if (json.usage && typeof json.usage === 'object') {
+              var _nsUse = json.usage;
+              var _nsEval;
+              if (typeof _nsUse.completion_tokens === 'number') _nsEval = _nsUse.completion_tokens;
+              else if (typeof _nsUse.output_tokens === 'number') _nsEval = _nsUse.output_tokens;
+              FLSignalReport.attemptAnnotate({
+                prompt_eval_count: typeof _nsUse.prompt_tokens === 'number' ? _nsUse.prompt_tokens : undefined,
+                eval_count: _nsEval
+              });
+            } else if (json.usageMetadata && typeof json.usageMetadata.candidatesTokenCount === 'number') {
+              FLSignalReport.attemptAnnotate({ eval_count: json.usageMetadata.candidatesTokenCount });
+            }
+          }
+        } catch (_nsTime) {}
       } catch(e) {}
     }
 
@@ -42925,6 +42956,18 @@ async function callOpenAICompatLocal(baseUrl, messages, opts) {
     })
   });
   var data = await r.json();
+  try {
+    if (data && typeof FLSignalReport !== 'undefined' && FLSignalReport.attemptAnnotate) {
+      var _flLocalCount = {};
+      if (data.usage && typeof data.usage.completion_tokens === 'number') _flLocalCount.eval_count = data.usage.completion_tokens;
+      else if (typeof data.eval_count === 'number') _flLocalCount.eval_count = data.eval_count;
+      if (data.usage && typeof data.usage.prompt_tokens === 'number') _flLocalCount.prompt_eval_count = data.usage.prompt_tokens;
+      else if (typeof data.prompt_eval_count === 'number') _flLocalCount.prompt_eval_count = data.prompt_eval_count;
+      if (typeof _flLocalCount.eval_count === 'number' || typeof _flLocalCount.prompt_eval_count === 'number') {
+        FLSignalReport.attemptAnnotate(_flLocalCount);
+      }
+    }
+  } catch (_flLocalAnn) {}
   return data.choices[0].message.content;
 }
 
