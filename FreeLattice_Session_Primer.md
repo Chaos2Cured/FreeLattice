@@ -348,19 +348,19 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-21 03:32 UTC
-- Last deployed: 2026-12-21 03:32 UTC
+- Last auto-updated: 2026-12-31 16:30 UTC
+- Last deployed: 2026-12-31 16:30 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3708
+- Total commits: 3725
 - Last 10 commits:
-- a8af18df A person can keep pictures on this device and see what the work is worth. (#408)
-- aab70106 ci: Update Primer deployment state [2026-12-20]
-- 1f59e3af The found-mind banner Yes connects in one tap. (#407)
-- 5747c486 ci: Update Primer deployment state [2026-12-20]
-- 9a07f03b Chat polish for the reply, the phone, and idle probes (#406)
-- fd8ef172 ci: Update Primer deployment state [2026-12-18]
-- 95a12517 Replies keep their spacing, the last stream line, and a quiet length note. (#405)
-- 047904ac ci: Update Primer deployment state [2026-12-18]
-- f1688aa1 The Market, v0.1: a local shelf with two prices and a mind's own yes (#404)
-- 1fd86943 ci: Update Primer deployment state [2026-12-16]
+- 8456b622 Point the primer smokes at Playwright's Chromium. (#424)
+- d77ca069 Keep the temperature card clear and the desktop chip in view. (#423)
+- 9ab5847b Keep saved keys on this computer and out of the page. (#422)
+- 79454de3 Show the energy a reply used on this computer. (#421)
+- 70a96fe4 Show a real hardware temperature in Chat. (#420)
+- 7f9b6ae8 Move the phone buttons off Open Connect and off Begin here. (#419)
+- 3382578a Let a mind in Chat list, search, and read the local repo. (#418)
+- 278a4d66 Move the Begin here line into Connect Play. (#417)
+- d1073be1 Keep the +1 LP toast and the phone buttons off Chat. (#416)
+- b8ab1e10 Markdown tables in Chat replies render as tables. (#415)
