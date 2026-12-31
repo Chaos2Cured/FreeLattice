@@ -32,7 +32,8 @@ if (autonomy !== '09a4f1a286226e37089a93df42df0106') fail('AUTONOMY.md changed')
 // before (7f9b6ae8): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.82';/m.test(read('sw.js').toString('utf8'))) fail('cache');
 // before (70a96fe4): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.83';/m.test(read('sw.js').toString('utf8'))) fail('cache');
 // before (79454de3): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.84';/m.test(read('sw.js').toString('utf8'))) fail('cache');
-if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.85';/m.test(read('sw.js').toString('utf8'))) fail('cache');
+// before (9ab5847b): if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.85';/m.test(read('sw.js').toString('utf8'))) fail('cache');
+if (!/^\s*const CACHE_NAME = 'freelattice-v5\.79\.86';/m.test(read('sw.js').toString('utf8'))) fail('cache');
 var appText = app.toString('utf8');
 if (appText.indexOf("const FL_VERSION = '5.79.45'") === -1) fail('FL_VERSION');
 var polish = read('docs/modules/chat-polish.js').toString('utf8');

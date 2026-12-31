@@ -48,6 +48,11 @@
   var booted = false;
   var cardEl = null;
   var generation = 0;
+  var placedW = 0;
+  var placedH = 0;
+  var placedReady = false;
+  var cardPlacing = false;
+  var chipPlacing = false;
 
   function lsGet(k) {
     try { return root.localStorage.getItem(k); } catch (e) { return null; }
@@ -163,6 +168,7 @@
     chip.setAttribute('aria-label', label);
     if (chip.getAttribute('aria-expanded') === 'true') return;
     chip.textContent = chipText();
+    placeChip();
   }
 
   function rememberSample(c) {
@@ -172,6 +178,7 @@
       if (track.peak === null || c > track.peak) track.peak = c;
     }
     if (track.afterUntil && typeof c === 'number') track.after = c;
+    // before (70a96fe4): if (track.afterUntil && Date.now() >= track.afterUntil) track.afterReady = true;
     if (track.afterUntil && Date.now() >= track.afterUntil) {
       track.afterReady = true;
       settleReply();
@@ -385,6 +392,12 @@
       row.insertBefore(chip, row.firstChild);
     }
     chip.style.display = hidden() ? 'none' : '';
+    liftChipIfNeeded(chip);
+  }
+
+  function nudgeChip() {
+    placeChip();
+    if (root.requestAnimationFrame) root.requestAnimationFrame(function () { placeChip(); });
   }
 
   function watchRow() {
@@ -394,10 +407,29 @@
     row.__flTempWatch = true;
     var obs = new root.MutationObserver(function () { placeChip(); });
     obs.observe(row, { childList: true });
+    if (typeof root.ResizeObserver === 'function') {
+      var rowSize = new root.ResizeObserver(function () { placeChip(); });
+      rowSize.observe(row);
+    }
     var tab = doc.getElementById('tab-chat');
     if (tab) {
-      var tabObs = new root.MutationObserver(function () { if (chatOn()) start(); else stop(); });
+      var tabObs = new root.MutationObserver(function () {
+        if (chatOn()) { start(); nudgeChip(); }
+        else stop();
+      });
       tabObs.observe(tab, { attributes: true, attributeFilter: ['class'] });
+    }
+    var banner = doc.getElementById('aiSetupBanner');
+    if (banner && !banner.__flTempWatch) {
+      banner.__flTempWatch = true;
+      if (typeof root.ResizeObserver === 'function') {
+        var bannerSize = new root.ResizeObserver(function () { nudgeChip(); });
+        bannerSize.observe(banner);
+      }
+      if (typeof root.MutationObserver === 'function') {
+        var bannerAttr = new root.MutationObserver(function () { nudgeChip(); });
+        bannerAttr.observe(banner, { attributes: true, attributeFilter: ['style', 'class'] });
+      }
     }
   }
 
@@ -558,18 +590,24 @@
     var y = cr.top - h - 8;
     var guard = 0;
     var li;
-    while (y > 4 && guard < 48) {
+    // before (9ab5847b): while (y > 4 && guard < 48) {
+    while (y > 4 && guard < 80) {
       for (li = 0; li < lefts.length; li++) spots.push({ left: lefts[li], top: y });
-      y -= 12;
+      // before (9ab5847b): y -= 12;
+      y -= 8;
       guard += 1;
     }
     var gx;
     var gy;
-    for (gy = 8; gy + h < root.innerHeight - 4; gy += 20) {
-      for (gx = 8; gx + w < root.innerWidth - 4; gx += 36) spots.push({ left: gx, top: gy });
+    // before (9ab5847b): for (gy = 8; gy + h < root.innerHeight - 4; gy += 20) {
+    for (gy = 8; gy + h < root.innerHeight - 4; gy += 8) {
+      for (li = 0; li < lefts.length; li++) spots.push({ left: lefts[li], top: gy });
+      // before (9ab5847b): for (gx = 8; gx + w < root.innerWidth - 4; gx += 36) spots.push({ left: gx, top: gy });
+      for (gx = 8; gx + w < root.innerWidth - 4; gx += 16) spots.push({ left: gx, top: gy });
     }
     for (li = 0; li < spots.length; li++) {
       var rect = { left: spots[li].left, top: spots[li].top, right: spots[li].left + w, bottom: spots[li].top + h };
+      // before (70a96fe4): if (!hitsControls(rect)) {
       if (!hitsControls(rect)) return rect;
     }
     return null;
@@ -583,15 +621,19 @@
     // before (70a96fe4): var h = card.offsetHeight || 150;
     var natural = card.scrollHeight || card.offsetHeight || 150;
     var ceiling = Math.min(natural, Math.max(160, root.innerHeight - 16));
-    var floor = Math.min(148, ceiling);
+    // before (9ab5847b): var floor = Math.min(148, ceiling);
+    var floor = Math.min(96, ceiling);
     var h = ceiling;
     var step = 0;
-    while (step < 16) {
+    // before (9ab5847b): while (step < 16) {
+    while (step < 48) {
       if (h < natural) card.style.maxHeight = h + 'px';
       var used = card.offsetHeight || h;
       var spot = findSpot(w, used, cr);
       if (spot) {
+        // before (70a96fe4): card.style.left = rect.left + 'px';
         card.style.left = spot.left + 'px';
+        // before (70a96fe4): card.style.top = rect.top + 'px';
         card.style.top = spot.top + 'px';
         card.style.display = 'block';
         return true;
@@ -602,6 +644,242 @@
     }
     card.style.maxHeight = 'calc(100vh - 16px)';
     return false;
+  }
+
+  function cardInMargin(rect) {
+    return rect.left >= 4 && rect.top >= 4 && rect.right <= root.innerWidth - 4 && rect.bottom <= root.innerHeight - 4;
+  }
+
+  function personTyping() {
+    var ae = doc && doc.activeElement;
+    if (!ae || ae === doc.body || ae === doc.documentElement) return false;
+    if (cardEl && cardEl.contains(ae)) return false;
+    if (ae.id === 'chatInput') return true;
+    var tag = String(ae.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+    if (ae.isContentEditable) return true;
+    return false;
+  }
+
+  function focusChip(chip) {
+    if (!chip || personTyping()) return;
+    try { chip.focus({ preventScroll: true }); } catch (eFocus) {
+      try { chip.focus(); } catch (eFocus2) {}
+    }
+  }
+
+  function rememberPlaced(card) {
+    var now = card.getBoundingClientRect();
+    placedW = Math.round(now.width);
+    placedH = Math.round(now.height);
+    placedReady = true;
+  }
+
+  function keepCardClear() {
+    if (cardPlacing) return;
+    if (!cardEl || !cardEl.parentNode) return;
+    if (cardEl.getAttribute('data-open') !== '1') return;
+    if (cardEl.style.display === 'none' || cardEl.style.visibility === 'hidden') return;
+    var rect = cardEl.getBoundingClientRect();
+    var w = Math.round(rect.width);
+    var h = Math.round(rect.height);
+    if (placedReady && Math.abs(placedW - w) < 1 && Math.abs(placedH - h) < 1 && !hitsControls(rect) && cardInMargin(rect)) return;
+    cardPlacing = true;
+    var scroll = cardEl.scrollTop;
+    var focus = doc.activeElement;
+    var inside = !!(focus && cardEl.contains(focus));
+    cardEl.style.maxHeight = '';
+    var ok = placeCard(cardEl);
+    if (!ok) {
+      var maxH = Math.max(32, root.innerHeight - 16);
+      cardEl.style.maxHeight = maxH + 'px';
+      cardEl.style.width = '200px';
+      var left = parseFloat(cardEl.style.left);
+      var top = parseFloat(cardEl.style.top);
+      if (!isFinite(left)) left = 8;
+      if (!isFinite(top)) top = 8;
+      var used = cardEl.offsetHeight || maxH;
+      if (left < 4) left = 4;
+      if (left + 200 > root.innerWidth - 4) left = Math.max(4, root.innerWidth - 204);
+      if (top < 4) top = 4;
+      if (top + used > root.innerHeight - 4) top = Math.max(4, root.innerHeight - 4 - used);
+      cardEl.style.left = left + 'px';
+      cardEl.style.top = top + 'px';
+      var again = cardEl.getBoundingClientRect();
+      if (hitsControls(again) || !cardInMargin(again)) {
+        cardPlacing = false;
+        placedReady = false;
+        closeCard();
+        focusChip(doc.getElementById('flTempChip'));
+        return;
+      }
+    }
+    var maxScroll = Math.max(0, cardEl.scrollHeight - cardEl.clientHeight);
+    cardEl.scrollTop = Math.max(0, Math.min(scroll, maxScroll));
+    if (inside && focus && typeof focus.focus === 'function') {
+      try { focus.focus({ preventScroll: true }); } catch (eBack) {}
+    }
+    rememberPlaced(cardEl);
+    cardPlacing = false;
+  }
+
+  function watchCard() {
+    if (!cardEl || cardEl.__flTempWatch || typeof root.ResizeObserver !== 'function') return;
+    cardEl.__flTempWatch = true;
+    var obs = new root.ResizeObserver(function () { keepCardClear(); });
+    obs.observe(cardEl);
+  }
+
+  function clearChipFixed(chip) {
+    if (!chip) return;
+    chip.style.position = '';
+    chip.style.left = '';
+    chip.style.top = '';
+    chip.style.right = '';
+    chip.style.zIndex = '';
+    chip.style.width = '';
+    chip.style.marginLeft = 'auto';
+  }
+
+  function connectBandTop() {
+    var nodes = doc.querySelectorAll('button, a');
+    var best = 0;
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var node = el;
+      var skip = false;
+      while (node && node.nodeType === 1) {
+        var s = root.getComputedStyle(node);
+        if (s.display === 'none' || s.visibility === 'hidden') { skip = true; break; }
+        node = node.parentElement;
+      }
+      if (skip) continue;
+      var t = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.indexOf('Open Connect') !== 0) continue;
+      var b = el.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1) continue;
+      if (b.bottom > best) best = b.bottom;
+    }
+    return best;
+  }
+
+  function findChipSpot(w, h) {
+    var connectBottom = connectBandTop();
+    var fabTop = root.innerHeight - 8;
+    var help = doc.getElementById('quickHelpBtn');
+    var music = doc.getElementById('musicToggle');
+    if (help && shown(help)) fabTop = Math.min(fabTop, help.getBoundingClientRect().top);
+    if (music && shown(music)) fabTop = Math.min(fabTop, music.getBoundingClientRect().top);
+    var scans = [];
+    // The gap under Open Connect and above ? / ♪ is about 43px. A 32px chip fits with a few px of air, not 8px on both sides.
+    if (connectBottom > 0 && fabTop - connectBottom >= h) {
+      var yBand = connectBottom + Math.max(2, Math.floor((fabTop - connectBottom - h) / 2));
+      if (yBand + h > fabTop - 2) yBand = Math.max(connectBottom + 2, fabTop - 2 - h);
+      scans.push([yBand, yBand]);
+    }
+    // before (9ab5847b): var bandTop = connectBottom > 0 ? Math.max(8, connectBottom + 4) : 8;
+    if (connectBottom > 0) {
+      var bandTop = Math.max(8, connectBottom + 4);
+      var bandBottom = fabTop - 4 - h;
+      if (bandBottom >= bandTop) scans.push([bandTop, bandBottom]);
+    }
+    // Above ? and ♪ before the top corner. The old scan started at y=8 whenever Open Connect was not on screen, so a shown chip landed in the top right.
+    var aboveFab = Math.max(8, fabTop - 4 - h);
+    scans.push([aboveFab, aboveFab]);
+    // before (9ab5847b): scans.push([Math.max(8, root.innerHeight - h - 80), Math.max(8, root.innerHeight - h - 8)]);
+    var lowTop = Math.max(8, root.innerHeight - h - 80);
+    var lowBot = Math.max(lowTop, root.innerHeight - h - 8);
+    scans.push([lowTop, lowBot]);
+    // before (9ab5847b): scans.push([8, Math.max(8, root.innerHeight - h - 8)]);
+    scans.push([8, Math.max(8, aboveFab)]);
+    var s;
+    var y;
+    var x;
+    for (s = 0; s < scans.length; s++) {
+      var y0 = scans[s][0];
+      var y1 = scans[s][1];
+      var prefer = Math.max(8, root.innerWidth - w - 16);
+      for (y = y0; y <= y1; y += 8) {
+        var prefs = [prefer, 8];
+        var p;
+        for (p = 0; p < prefs.length; p++) {
+          var left = prefs[p];
+          var rect = { left: left, top: y, right: left + w, bottom: y + h };
+          if (!hitsControls(rect)) return { left: left, top: y };
+        }
+        for (x = 8; x + w < root.innerWidth - 4; x += 28) {
+          var r2 = { left: x, top: y, right: x + w, bottom: y + h };
+          if (!hitsControls(r2)) return { left: x, top: y };
+        }
+      }
+    }
+    return null;
+  }
+
+  function liftChipIfNeeded(chip) {
+    if (chipPlacing) return;
+    if (!chip || hidden() || chip.style.display === 'none') {
+      if (chip) clearChipFixed(chip);
+      return;
+    }
+    if (chip.style.whiteSpace === 'normal') return;
+    if (root.innerWidth < 601) {
+      clearChipFixed(chip);
+      return;
+    }
+    chipPlacing = true;
+    var wasFixed = chip.style.position === 'fixed';
+    var savedLeft = chip.style.left;
+    var savedTop = chip.style.top;
+    var savedZ = chip.style.zIndex;
+    var savedW = chip.style.width;
+    if (wasFixed) {
+      chip.style.position = '';
+      chip.style.left = '';
+      chip.style.top = '';
+      chip.style.zIndex = '';
+      chip.style.width = '';
+      chip.style.marginLeft = 'auto';
+    }
+    var rowRect = chip.getBoundingClientRect();
+    var inView = rowRect.width >= 1 && rowRect.height >= 1 && rowRect.top >= 0 && rowRect.left >= 0 && rowRect.bottom <= root.innerHeight && rowRect.right <= root.innerWidth;
+    if (inView || !(rowRect.bottom > root.innerHeight)) {
+      chipPlacing = false;
+      return;
+    }
+    var w = Math.ceil(rowRect.width) || 70;
+    var spot = findChipSpot(w, 32);
+    if (!spot) {
+      if (wasFixed) {
+        chip.style.position = 'fixed';
+        chip.style.left = savedLeft;
+        chip.style.top = savedTop;
+        chip.style.zIndex = savedZ;
+        chip.style.width = savedW;
+        chip.style.marginLeft = '0';
+      }
+      chipPlacing = false;
+      return;
+    }
+    chip.style.position = 'fixed';
+    chip.style.left = spot.left + 'px';
+    chip.style.top = spot.top + 'px';
+    chip.style.right = 'auto';
+    chip.style.zIndex = '70';
+    chip.style.marginLeft = '0';
+    chip.style.width = w + 'px';
+    chip.style.height = '32px';
+    chip.style.minHeight = '32px';
+    chip.style.maxHeight = '32px';
+    chipPlacing = false;
+    if (connectBandTop() === 0) {
+      var tries = (chip.__flBandTries || 0) + 1;
+      chip.__flBandTries = tries;
+      if (tries <= 8) root.setTimeout(function () { placeChip(); }, 200);
+    } else {
+      chip.__flBandTries = 0;
+    }
   }
 
   function fillCard() {
@@ -649,6 +927,7 @@
       unit.setAttribute('aria-label', unitF() ? 'Show degrees Celsius' : 'Show degrees Fahrenheit');
     }
     if (canvas && canvas.getContext) drawSpark(canvas);
+    if (cardEl && cardEl.getAttribute('data-open') === '1') keepCardClear();
   }
 
   function drawSpark(canvas) {
@@ -688,6 +967,7 @@
   function expandChip() {
     var chip = doc.getElementById('flTempChip');
     if (!chip) return;
+    clearChipFixed(chip);
     chip.style.whiteSpace = 'normal';
     chip.style.height = 'auto';
     chip.style.maxWidth = '200px';
@@ -726,6 +1006,7 @@
     if (!doc) return;
     if (!cardEl) cardEl = makeCard();
     if (!cardEl.parentNode) doc.body.appendChild(cardEl);
+    watchCard();
     cardEl.setAttribute('data-open', '1');
     cardEl.style.display = 'block';
     cardEl.style.visibility = 'hidden';
@@ -733,6 +1014,7 @@
     var chip = doc.getElementById('flTempChip');
     if (placeCard(cardEl)) {
       cardEl.style.visibility = 'visible';
+      rememberPlaced(cardEl);
       if (chip) chip.setAttribute('aria-expanded', 'true');
       return;
     }
@@ -746,6 +1028,7 @@
       cardEl.setAttribute('data-open', '0');
       cardEl.style.display = 'none';
     }
+    placedReady = false;
     restoreChip();
   }
 
@@ -1173,8 +1456,26 @@
     veilStoredWords();
     placeChip();
     watchRow();
+    root.addEventListener('resize', function () {
+      placedReady = false;
+      keepCardClear();
+      placeChip();
+    });
+    root.addEventListener('scroll', function () { placeChip(); }, true);
+    if (doc) doc.addEventListener('scroll', function () { placeChip(); }, true);
     mountSettings();
     listenBus();
+    if (root.LatticeEvents && typeof root.LatticeEvents.on === 'function') {
+      root.LatticeEvents.on('tabVisible:chat', function () {
+        var chip = doc.getElementById('flTempChip');
+        if (chip) chip.__flBandTries = 0;
+        nudgeChip();
+        root.setTimeout(function () {
+          if (chip) chip.__flBandTries = 0;
+          if (chatOn()) placeChip();
+        }, 320);
+      });
+    }
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) stop();
       else start();

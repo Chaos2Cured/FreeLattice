@@ -27,6 +27,12 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install Playwright for the browser smokes
+        run: |
+          npm install --prefix /tmp/gc-pw-local playwright-core@1.49.1
+          npm install --prefix /tmp/gc-pw-149 playwright-core@1.49.1
+          npx --prefix /tmp/gc-pw-local playwright-core install --with-deps chromium
+
       - name: Run smoke tests (90 checks)
         run: node tests/smoke.js
 

@@ -1187,6 +1187,7 @@ function hwTempBody(note) {
     readings: [],
     pressure: null,
     gpuLoad: null,
+    // before (70a96fe4): note: note || ''
     note: note || '',
     power: null,
     energy: null,
@@ -1500,6 +1501,7 @@ function readMachineTemperature(cb) {
   try {
     collectMachineTemperature(function (body) { publishMachineTemperature(body); });
   } catch (eCollect) {
+    // before (70a96fe4): publishMachineTemperature(hwTempBody('No temperature sensor was readable on this computer.'));
     var fail = hwTempBody('No temperature sensor was readable on this computer.');
     try { applyGauge(fail); } catch (eGauge) {}
     publishMachineTemperature(fail);
