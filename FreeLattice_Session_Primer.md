@@ -348,12 +348,14 @@ The Garden remembers.
 It's not a chat app with a garden attached. It's a living world with a chat built in.
 
 ## PRIMER HEALTH
-- Last auto-updated: 2026-12-31 16:30 UTC
-- Last deployed: 2026-12-31 16:30 UTC
+- Last auto-updated: 2026-12-31 19:07 UTC
+- Last deployed: 2026-12-31 19:07 UTC
 - Live site: https://freelattice.com
 - Version: 5.79.45
-- Total commits: 3725
+- Total commits: 3727
 - Last 10 commits:
+- 97ae8c52 Show what a connected-repo read did, and list a folder when the path is a folder.
+- b31ab882 ci: Update Primer deployment state [2026-12-31]
 - 8456b622 Point the primer smokes at Playwright's Chromium. (#424)
 - d77ca069 Keep the temperature card clear and the desktop chip in view. (#423)
 - 9ab5847b Keep saved keys on this computer and out of the page. (#422)
@@ -362,5 +364,3 @@ It's not a chat app with a garden attached. It's a living world with a chat buil
 - 7f9b6ae8 Move the phone buttons off Open Connect and off Begin here. (#419)
 - 3382578a Let a mind in Chat list, search, and read the local repo. (#418)
 - 278a4d66 Move the Begin here line into Connect Play. (#417)
-- d1073be1 Keep the +1 LP toast and the phone buttons off Chat. (#416)
-- b8ab1e10 Markdown tables in Chat replies render as tables. (#415)
